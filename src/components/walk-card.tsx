@@ -13,7 +13,7 @@ import { legsLoaded, walkDefaults, walkOn, walkTrend, WALK_TYPE } from '@/logic/
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
 export function WalkCard() {
-  const { state, saveActivity, deleteActivity } = useStore();
+  const { state, saveActivity, deleteActivity, setActiveActivity } = useStore();
   const today = localDateKey(new Date());
   const done = walkOn(state.activities, today);
   const def = walkDefaults(state.activities);
@@ -36,7 +36,16 @@ export function WalkCard() {
         </Row>
       ) : (
         <>
-          <Button title={`Caminada feta (${fmtNum(def.km)} km · ${def.minutes} min)`} onPress={save} />
+          {!state.activeActivity && (
+            <Button
+              title="▶ Començar caminada (cronòmetre)"
+              onPress={() => {
+                setActiveActivity({ typeId: WALK_TYPE, startedAt: Date.now() });
+                router.push('/activitats');
+              }}
+            />
+          )}
+          <Button variant="secondary" title={`Ja l’he feta (${fmtNum(def.km)} km · ${def.minutes} min)`} onPress={save} />
           <Button small variant="ghost" title="Una altra distància o activitat ›" onPress={() => router.push('/activitats')} />
         </>
       )}

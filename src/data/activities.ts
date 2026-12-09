@@ -25,13 +25,19 @@ export type Activity = {
   notes?: string;
 };
 
-/** Activitat en marxa (cronòmetre) */
-export type ActiveActivity = { typeId: string; startedAt: number };
+/** Activitat en marxa (cronòmetre). Amb `endedAt`, ja s'ha acabat i falta posar els km i guardar-la. */
+export type ActiveActivity = { typeId: string; startedAt: number; pausedAt?: number | null; pausedMs?: number; endedAt?: number | null };
+
+/** Temps en marxa (sense les pauses), en ms. */
+export function activeElapsed(a: ActiveActivity, now: number): number {
+  const end = a.endedAt ?? a.pausedAt ?? now;
+  return Math.max(0, end - a.startedAt - (a.pausedMs ?? 0));
+}
 
 export const BUILTIN_TYPES: ActivityType[] = [
   { id: 'correr', name: 'Córrer', emoji: '🏃', distance: true, met: 9 },
   { id: 'bici', name: 'Bicicleta / ciclisme', emoji: '🚴', distance: true, met: 7.5 },
-  { id: 'eliptica', name: 'El·líptica', emoji: '⭕', distance: false, met: 5 },
+  { id: 'eliptica', name: 'El·líptica', emoji: '⭕', distance: true, met: 5 },
   { id: 'caminar', name: 'Caminar', emoji: '🚶', distance: true, met: 3.5 },
 ];
 

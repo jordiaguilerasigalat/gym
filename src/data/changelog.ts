@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09h',
+    date: '9/12/2026',
+    title: 'Cronòmetre de caminades i activitats',
+    items: [
+      '«▶ Començar caminada» a l’inici: el temps es compta sol, amb pausa.',
+      'En acabar, poses els km (i pots corregir els minuts) i guardes. Si tanques l’app abans, t’espera a l’inici.',
+      'L’el·líptica també apunta km.',
+    ],
+  },
+  {
     id: '2026-12-09g',
     date: '9/12/2026',
     title: 'Caminades, objectius i més',

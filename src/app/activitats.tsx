@@ -5,6 +5,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { Button, Card, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import {
+  activeElapsed,
   activityKcal,
   activityTotals,
   activityType,
@@ -55,12 +56,21 @@ export default function Activitats() {
   const [creating, setCreating] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
-  const running = state.activeActivity;
+  const active = state.activeActivity;
+  const running = active && !active.endedAt ? active : null;
+  const ended = active?.endedAt ? active : null;
+  const paused = !!running?.pausedAt;
+  // Dades per a guardar l'activitat acabada (temps comptat, km i esforç)
+  const [finMinEdit, setFinMin] = useState<string | null>(null);
+  const [finKm, setFinKm] = useState('');
+  const [finEffort, setFinEffort] = useState<Effort>('moderat');
+  // Minuts comptats pel cronòmetre, si no els has canviat a mà
+  const finMin = finMinEdit ?? (ended ? String(Math.max(1, Math.round(activeElapsed(ended, ended.endedAt!) / 60000))) : '');
   useEffect(() => {
-    if (!running) return;
+    if (!running || paused) return;
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [running]);
+  }, [running, paused]);
 
   const type = activityType(state.activityTypes, typeId);
   const mins = parseNum(minutes);
@@ -90,14 +100,40 @@ export default function Activitats() {
     setActiveActivity({ typeId, startedAt: Date.now() });
     setSaved(null);
   };
+  const togglePause = () => {
+    if (!running) return;
+    const t = Date.now();
+    setActiveActivity(
+      running.pausedAt
+        ? { ...running, pausedAt: null, pausedMs: (running.pausedMs ?? 0) + (t - running.pausedAt) }
+        : { ...running, pausedAt: t },
+    );
+  };
   const stopTimer = () => {
     if (!running) return;
-    const m = Math.max(1, Math.round((Date.now() - running.startedAt) / 60000));
-    setTypeId(running.typeId);
-    setDate(localDateKey(new Date(running.startedAt)));
-    setMinutes(String(m));
+    setFinKm('');
+    setFinMin(null);
+    setFinEffort('moderat');
+    setActiveActivity({ ...running, endedAt: running.pausedAt ?? Date.now() });
+  };
+  const saveEnded = () => {
+    if (!ended) return;
+    const m = parseNum(finMin);
+    if (m == null || m <= 0) return;
+    const t = activityType(state.activityTypes, ended.typeId);
+    const d = parseNum(finKm);
+    const a: Activity = {
+      id: newId(),
+      date: localDateKey(new Date(ended.startedAt)),
+      typeId: ended.typeId,
+      minutes: Math.round(m),
+      km: t.distance && d && d > 0 ? d : undefined,
+      effort: finEffort,
+    };
+    saveActivity(a);
     setActiveActivity(null);
-    setSaved('Cronòmetre parat. Revisa les dades, afig la distància si vols i guarda-la.');
+    const kcal = activityKcal(a, t, weight);
+    setSaved(`Guardat: ${t.emoji} ${t.name}, ${fmtMin(a.minutes)}${a.km ? `, ${fmtNum(a.km)} km` : ''}${kcal ? ` (≈ ${kcal} kcal)` : ''}.`);
   };
 
   // Resum d'esta setmana i d'este mes
@@ -122,10 +158,11 @@ export default function Activitats() {
             {activityType(state.activityTypes, running.typeId).emoji} {activityType(state.activityTypes, running.typeId).name}
           </H2>
           <Text accessibilityRole="timer" style={{ color: c.text, fontSize: 44, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
-            {fmtTimer(now - running.startedAt)}
+            {fmtTimer(activeElapsed(running, now))}
           </Text>
-          <Txt muted style={{ fontSize: 13 }}>Pots tancar l’app: el cronòmetre continua.</Txt>
+          <Txt muted style={{ fontSize: 13 }}>{paused ? 'En pausa.' : 'Pots tancar l’app: el cronòmetre continua.'}</Txt>
           <Row>
+            <Button style={{ flex: 1 }} variant="secondary" title={paused ? '▶ Reprendre' : '❚❚ Pausa'} onPress={togglePause} />
             <Button style={{ flex: 1 }} title="■ Acabar" onPress={stopTimer} />
             <Button
               variant="ghost"
@@ -135,6 +172,63 @@ export default function Activitats() {
           </Row>
         </Card>
       )}
+
+      {ended && (() => {
+        const t = activityType(state.activityTypes, ended.typeId);
+        const m = parseNum(finMin);
+        const d = parseNum(finKm);
+        const extra = m && m > 0
+          ? [paceText({ id: '', date: todayKey, typeId: t.id, minutes: m, km: d ?? undefined }, t), (() => {
+              const k = activityKcal({ id: '', date: todayKey, typeId: t.id, minutes: m, effort: finEffort }, t, weight);
+              return k ? `≈ ${k} kcal` : null;
+            })()].filter(Boolean).join(' · ')
+          : '';
+        return (
+          <Card style={{ borderColor: c.success, borderWidth: 2 }}>
+            <Label>Acabada</Label>
+            <H2>
+              {t.emoji} {t.name}
+            </H2>
+            <Row>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Txt muted style={{ fontSize: 13 }}>Minuts (pots canviar-los)</Txt>
+                <TextInput accessibilityLabel="Minuts de l’activitat acabada" value={finMin} onChangeText={setFinMin} keyboardType="numeric" style={input} />
+              </View>
+              {t.distance && (
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Txt muted style={{ fontSize: 13 }}>Distància (km)</Txt>
+                  <TextInput
+                    autoFocus
+                    accessibilityLabel="Km de l’activitat acabada"
+                    value={finKm}
+                    onChangeText={setFinKm}
+                    keyboardType="decimal-pad"
+                    inputMode="decimal"
+                    placeholder={(() => {
+                      const last = [...state.activities].reverse().find((a) => a.typeId === t.id && a.km);
+                      return last?.km ? fmtNum(last.km) : '—';
+                    })()}
+                    placeholderTextColor={c.textSecondary}
+                    style={input}
+                  />
+                </View>
+              )}
+            </Row>
+            <Row style={{ gap: 6 }}>
+              {(Object.keys(EFFORT_LABEL) as Effort[]).map((e) => (
+                <Toggle key={e} label={EFFORT_LABEL[e]} value={finEffort === e} onChange={() => setFinEffort(e)} />
+              ))}
+            </Row>
+            {extra ? <Txt muted style={{ fontSize: 13 }}>{extra}</Txt> : null}
+            <Button title="Guardar" disabled={!(m && m > 0)} onPress={saveEnded} />
+            <Row>
+              <Button small variant="ghost" title="↩ Continuar el cronòmetre" onPress={() => setActiveActivity({ ...ended, endedAt: null, pausedAt: ended.endedAt, pausedMs: ended.pausedMs })} />
+              <Button small variant="ghost" title="Descartar" onPress={() => confirm('Descartar', 'No es guardarà esta activitat.', 'Descartar', () => setActiveActivity(null))} />
+            </Row>
+          </Card>
+        );
+      })()}
+      {saved && !creating && <Notice tone="up">{saved}</Notice>}
 
       <Card>
         <H2>Què has fet?</H2>
@@ -156,7 +250,7 @@ export default function Activitats() {
           />
         ) : (
           <>
-            {!running && <Button variant="secondary" title={`▶ Començar ara amb cronòmetre (${type.name})`} onPress={startTimer} />}
+            {!active && <Button variant="secondary" title={`▶ Començar ara amb cronòmetre (${type.name})`} onPress={startTimer} />}
             <Label>O apunta-la a mà</Label>
             <Row style={{ justifyContent: 'space-between' }}>
               <Button small variant="secondary" title="‹" onPress={() => setDate((d) => shiftDay(d, -1))} />
@@ -203,7 +297,6 @@ export default function Activitats() {
               </Txt>
             )}
             <Button title="Guardar l’activitat" disabled={!canSave} onPress={save} />
-            {saved && <Notice tone="up">{saved}</Notice>}
             {!weight && <Txt muted style={{ fontSize: 12 }}>Apunta el teu pes en «Cos» per a veure les calories aproximades.</Txt>}
           </>
         )}

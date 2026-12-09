@@ -113,7 +113,7 @@ export default function Home() {
       {state.activeActivity && (
         <Pressable accessibilityRole="button" onPress={() => router.push('/activitats')}>
           <Notice tone="up">
-            {`${activityType(state.activityTypes, state.activeActivity.typeId).emoji} ${activityType(state.activityTypes, state.activeActivity.typeId).name} en marxa · toca per a acabar-la`}
+            {`${activityType(state.activityTypes, state.activeActivity.typeId).emoji} ${activityType(state.activityTypes, state.activeActivity.typeId).name} ${state.activeActivity.endedAt ? 'acabada · toca per a posar els km i guardar-la' : state.activeActivity.pausedAt ? 'en pausa · toca per a continuar o acabar-la' : 'en marxa · toca per a acabar-la'}`}
           </Notice>
         </Pressable>
       )}
