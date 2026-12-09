@@ -5,6 +5,12 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09r',
+    date: '9/12/2026',
+    title: 'Sèrie descendent sense descans',
+    items: ['Quan afegeixes una sèrie descendent (↓ Descendent), ja no salta el descans: es fa seguida, només baixant el pes.'],
+  },
+  {
     id: '2026-12-09q',
     date: '9/12/2026',
     title: 'Ajustos després de provar 2 setmanes',

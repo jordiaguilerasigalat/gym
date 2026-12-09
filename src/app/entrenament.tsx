@@ -171,7 +171,9 @@ export default function Entrenament() {
       // Superserie: entre exercicis del mateix grup no hi ha descans (només en acabar la volta)
       const sameRound = next && next.ex > exIdx && exercises[next.ex].group && exercises[next.ex].group === exercises[exIdx].group;
       const restSec = restFor(ex, done.kind, settings.restScale);
-      const rest = next && !sameRound ? { endsAt: t + restSec * 1000, total: restSec, label: ex.name, next: label(after, next) } : null;
+      // La sèrie descendent es fa seguida, sense descans (només el temps de baixar el pes)
+      const toDrop = !!next && next.ex === exIdx && exercises[exIdx].sets[next.set]?.kind === 'drop';
+      const rest = next && !sameRound && !toDrop ? { endsAt: t + restSec * 1000, total: restSec, label: ex.name, next: label(after, next) } : null;
       const askRir = settings.askRir && ex.kind === 'reps' && done.kind !== 'warmup' && done.kind !== 'failure';
       const pr = livePr(after, exIdx, setIdx, state.workouts);
       prFound = !!pr;
