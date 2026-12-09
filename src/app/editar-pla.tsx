@@ -141,6 +141,7 @@ function ExerciseEditor({ ex, onChange }: { ex: Exercise; onChange: (patch: Part
   return (
     <View style={{ gap: 10, paddingTop: 6, borderTopWidth: 1, borderColor: c.border }}>
       <TextInput
+        accessibilityLabel="Nom de l’exercici"
         value={ex.name}
         onChangeText={(t) => onChange({ name: t })}
         placeholder="Nom"

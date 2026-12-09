@@ -2,14 +2,38 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { useColorScheme, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { type ErrorBoundaryProps } from 'expo-router';
+import { ScrollView, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { StorageBanner } from '@/components/backup';
+import { Button } from '@/components/ui';
+import { saveTextFile } from '@/logic/export';
 import { useColors } from '@/constants/theme';
 import { StoreProvider, useStore } from '@/data/store';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+/** Si alguna pantalla falla: missatge, tornar a provar i descarregar les dades tal com estan guardades. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const c = useColors();
+  const saveRaw = async () => {
+    const raw = await AsyncStorage.getItem('gym/state/v1').catch(() => null);
+    if (raw) await saveTextFile(`gym-dades-${new Date().toISOString().slice(0, 10)}.json`, raw, 'application/json');
+  };
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: c.background }} contentContainerStyle={{ padding: 24, gap: 14, paddingTop: 60 }}>
+      <Text style={{ color: c.text, fontSize: 24, fontWeight: '800' }}>Alguna cosa ha fallat 😕</Text>
+      <Text style={{ color: c.textSecondary, fontSize: 15, lineHeight: 21 }}>
+        Les teues dades continuen guardades. Torna-ho a provar; si torna a passar, descarrega les dades per si de cas.
+      </Text>
+      <Button title="Tornar a provar" onPress={retry} />
+      <Button title="Descarregar les dades" variant="secondary" onPress={saveRaw} />
+      <Text selectable style={{ color: c.textSecondary, fontSize: 12 }}>{error.message}</Text>
+    </ScrollView>
+  );
+}
 
 function Navigator() {
   const c = useColors();

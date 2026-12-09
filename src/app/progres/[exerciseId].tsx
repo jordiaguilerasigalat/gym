@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { ExerciseImage } from '@/components/exercise-image';
 import { LineChart } from '@/components/line-chart';
-import { Button, Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
+import { Button, Card, H2, Row, Screen, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import { getExercise, LOAD_LABEL, muscleOf } from '@/data/plan';
 import { useStore } from '@/data/store';
@@ -132,6 +132,7 @@ export default function ExerciseProgress() {
               {[...series].reverse().map((p) => (
                 <Pressable
                   key={p.workoutId}
+                  accessibilityRole="button"
                   onPress={() => router.push({ pathname: '/historial/[id]', params: { id: p.workoutId } })}
                   style={({ pressed }) => ({ paddingVertical: 6, borderTopWidth: 1, borderColor: c.border, opacity: pressed ? 0.6 : 1 })}>
                   <Txt muted style={{ fontSize: 13, textTransform: 'capitalize' }}>{formatDate(p.date)}</Txt>

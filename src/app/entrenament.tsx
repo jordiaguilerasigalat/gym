@@ -55,7 +55,7 @@ export default function Entrenament() {
   const active = state.active;
   const alerts = state.settings.alerts;
   const [showWarmup, setShowWarmup] = useState(false);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     // Pantalla sempre encesa durant l'entrenament

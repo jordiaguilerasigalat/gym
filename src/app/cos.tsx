@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { LineChart } from '@/components/line-chart';
@@ -30,16 +30,18 @@ export default function Cos() {
   const todayKey = localDateKey(new Date());
   const [date, setDate] = useState(todayKey);
   const entry = state.body.find((b) => b.date === date);
-  const [form, setForm] = useState({ weight: '', waist: '', steps: '', sleep: '' });
+  const str = (n?: number) => (n == null ? '' : fmtNum(n).replace(/\./g, ''));
+  const formFor = (e?: typeof entry) => ({ weight: str(e?.weight), waist: str(e?.waist), steps: str(e?.steps), sleep: str(e?.sleep) });
+  const [form, setForm] = useState(() => formFor(entry));
   const [saved, setSaved] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
-
-  useEffect(() => {
-    const str = (n?: number) => (n == null ? '' : fmtNum(n).replace(/\./g, ''));
-    setForm({ weight: str(entry?.weight), waist: str(entry?.waist), steps: str(entry?.steps), sleep: str(entry?.sleep) });
+  // En canviar de dia, el formulari es torna a omplir amb les dades d'eixe dia
+  const [formDate, setFormDate] = useState(date);
+  if (formDate !== date) {
+    setFormDate(date);
+    setForm(formFor(entry));
     setSaved(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date]);
+  }
 
   const save = () => {
     const n = (t: string) => parseNum(t.replace(/\.(?=\d{3})/g, '')) ?? undefined;
@@ -201,7 +203,7 @@ export default function Cos() {
           <Macro label="Hidrats" value={`~${carbsFor(kcal)} g`} />
         </Row>
         <Txt muted style={{ fontSize: 12 }}>No baixes de {fmtNum(MIN_KCAL)} kcal de manera sostinguda.</Txt>
-        <Pressable onPress={() => setShowMenu((v) => !v)}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: showMenu }} onPress={() => setShowMenu((v) => !v)}>
           <Txt style={{ color: c.accent, fontWeight: '600' }}>{showMenu ? '▾' : '▸'} Menú base i canvis ràpids</Txt>
         </Pressable>
         {showMenu && (
@@ -228,6 +230,7 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
     <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
       <Txt muted style={{ fontSize: 12 }}>{label}</Txt>
       <TextInput
+        accessibilityLabel={label}
         value={value}
         onChangeText={(t) => onChange(t.replace(/[^0-9.,]/g, ''))}
         keyboardType="decimal-pad"

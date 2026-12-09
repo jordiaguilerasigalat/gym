@@ -1,6 +1,6 @@
 import { getExercise, type Exercise } from '@/data/plan';
 import type { ActiveWorkout, DraftExercise, DraftSet, PlateSettings, Workout } from '@/data/types';
-import { draftToLog } from '@/data/store';
+import { draftToLog } from '@/data/draft';
 import { fmtKg, fmtNum } from '@/logic/format';
 import { bestEverE1rm, e1rm, suggestFor, type LastEntry, workSets } from '@/logic/progression';
 

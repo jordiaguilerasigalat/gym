@@ -106,6 +106,7 @@ export default function Ajustos() {
           <Row key={d.key}>
             <Text style={{ color: c.accent, fontWeight: '800', fontSize: 18, width: 22 }}>{d.key}</Text>
             <TextInput
+              accessibilityLabel={`Nom del dia ${d.key}`}
               value={settings.dayNames[d.key] ?? ''}
               onChangeText={(t) => updateSettings({ dayNames: { ...settings.dayNames, [d.key]: t } })}
               placeholder={d.name}

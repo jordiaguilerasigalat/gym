@@ -48,20 +48,43 @@ const files = walk(DIST)
   .filter((p) => !['metadata.json', '404.html', 'sw.js'].includes(p) && !p.endsWith('.map'));
 const precache = files.map((f) => (f === 'index.html' ? base : base + f));
 
+// Els fitxers amb hash en el nom (codi i imatges) no canvien mai: es guarden en una memòria
+// que es conserva entre versions, i en actualitzar només es descarreguen els nous.
+const isImmutable = (f) => f.startsWith('_expo/static/') || f.startsWith('assets/');
+const immutable = precache.filter((u) => isImmutable(u.slice(base.length)));
+const rest = precache.filter((u) => !isImmutable(u.slice(base.length)));
+
 const sw = `// Generat per scripts/pwa.mjs — no l'edites a mà
 const VERSION = ${JSON.stringify(version)};
 const CACHE = 'gym-' + VERSION;
+const STATIC = 'gym-static';
 const BASE = ${JSON.stringify(base)};
-const PRECACHE = ${JSON.stringify(precache)};
+const IMMUTABLE = ${JSON.stringify(immutable)};
+const REST = ${JSON.stringify(rest)};
+const isImmutable = (path) => path.startsWith(BASE + '_expo/static/') || path.startsWith(BASE + 'assets/');
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    Promise.all([
+      caches.open(CACHE).then((c) => c.addAll(REST)),
+      caches.open(STATIC).then(async (c) => {
+        const have = new Set((await c.keys()).map((r) => new URL(r.url).pathname));
+        await c.addAll(IMMUTABLE.filter((u) => !have.has(u)));
+      }),
+    ]).then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gym-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gym-') && k !== CACHE && k !== STATIC).map((k) => caches.delete(k))))
+      // Es lleven de la memòria els fitxers que ja no usa cap versió
+      .then(() => caches.open(STATIC))
+      .then(async (c) => {
+        const keep = new Set(IMMUTABLE);
+        await Promise.all((await c.keys()).filter((r) => !keep.has(new URL(r.url).pathname)).map((r) => c.delete(r)));
+      })
       .then(() => self.clients.claim()),
   );
 });
@@ -103,7 +126,7 @@ self.addEventListener('fetch', (event) => {
         fetch(req).then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
+            caches.open(isImmutable(new URL(req.url).pathname) ? STATIC : CACHE).then((c) => c.put(req, copy));
           }
           return res;
         }),

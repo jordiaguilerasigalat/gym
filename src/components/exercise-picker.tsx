@@ -66,6 +66,7 @@ export function ExercisePicker({
         <View style={{ gap: 8 }}>
           <Label>Exercici nou</Label>
           <TextInput
+            accessibilityLabel="Nom de l’exercici"
             value={name}
             onChangeText={setName}
             placeholder="Nom de l’exercici"
@@ -93,6 +94,7 @@ export function ExercisePicker({
       ) : (
         <>
           <TextInput
+            accessibilityLabel="Buscar exercici"
             value={q}
             onChangeText={setQ}
             placeholder="Busca (p. ex. rem, curl, esquat…)"

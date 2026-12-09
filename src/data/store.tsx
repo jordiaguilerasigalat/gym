@@ -6,10 +6,9 @@ import { loadState } from './migrate';
 import { EMPTY_STATE, type ActiveWorkout, type AppState, type BodyEntry, type Settings, type Workout } from './types';
 import { localDateKey, weekOfBlock } from '@/logic/dates';
 import { lastLog, suggestFor } from '@/logic/progression';
-import { parseNum } from '@/logic/format';
 import { warmupRamp } from '@/logic/plates';
 import { protectStorage } from '@/logic/storage';
-import type { DraftSet, SetLog } from './types';
+import { draftToLog } from './draft';
 
 const fmtInput = (n: number) => String(n).replace('.', ',');
 
@@ -25,20 +24,7 @@ function supersetGroup(list: Exercise[], i: number): string | null {
   return String.fromCharCode(65 + n);
 }
 
-/** Converteix una sèrie en curs (text) en sèrie guardada. */
-export function draftToLog(st: DraftSet, split: boolean): SetLog {
-  const weight = parseNum(st.weight) ?? 0;
-  const left = parseNum(st.reps) ?? 0;
-  const right = split ? parseNum(st.right ?? '') : null;
-  const out: SetLog = { weight, reps: right != null ? Math.min(left, right) : left };
-  if (right != null) {
-    out.left = left;
-    out.right = right;
-  }
-  if (st.kind) out.kind = st.kind;
-  if (st.rir != null) out.rir = st.rir;
-  return out;
-}
+
 
 const STORAGE_KEY = 'gym/state/v1';
 

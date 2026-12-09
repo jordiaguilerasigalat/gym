@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+
+import { draftToLog } from '@/data/draft';
+import { loadState } from '@/data/migrate';
+import { DEFAULT_DAYS, type Exercise } from '@/data/plan';
+import { DEFAULT_PLATES, EMPTY_STATE, STATE_VERSION, type ActiveWorkout, type SetLog, type Workout } from '@/data/types';
+import { platesFor, warmupRamp } from '@/logic/plates';
+import { avgRir, findRecords, suggestFor, workSets, type LastEntry } from '@/logic/progression';
+import { findCurrent } from '@/components/workout/session';
+
+const squat = DEFAULT_DAYS[0].exercises.find((e) => e.id === 'esquat')!;
+
+function entry(sets: SetLog[], id = 'w1', date = '2026-12-01'): LastEntry {
+  const workout: Workout = {
+    id,
+    dayKey: 'A',
+    week: 1,
+    startedAt: `${date}T18:00:00Z`,
+    finishedAt: `${date}T19:00:00Z`,
+    quick: false,
+    deload: false,
+    exercises: [{ exerciseId: squat.id, sets }],
+  };
+  return { log: workout.exercises[0], workout };
+}
+
+describe('doble progressió', () => {
+  it('proposa pujar quan totes les sèries arriben al sostre', () => {
+    const s = suggestFor(squat, [entry([{ weight: 40, reps: squat.repMax }, { weight: 40, reps: squat.repMax }])]);
+    expect(s.tone).toBe('up');
+    expect(s.weight).toBe(40 + squat.increment);
+  });
+
+  it('puja el doble si sobraven moltes repeticions (RIR ≥ 3)', () => {
+    const s = suggestFor(squat, [entry([{ weight: 40, reps: squat.repMax, rir: 3 }, { weight: 40, reps: squat.repMax, rir: 4 }])]);
+    expect(s.weight).toBe(40 + squat.increment * 2);
+  });
+
+  it('ignora les sèries d’escalfament i descendents', () => {
+    const sets: SetLog[] = [
+      { weight: 20, reps: 3, kind: 'warmup' },
+      { weight: 40, reps: squat.repMax },
+      { weight: 30, reps: 4, kind: 'drop' },
+    ];
+    expect(workSets(sets)).toHaveLength(1);
+    expect(suggestFor(squat, [entry(sets)]).tone).toBe('up');
+  });
+
+  it('baixa un 10 % després de dos dies per davall del mínim', () => {
+    const low = [{ weight: 50, reps: squat.repMin - 2 }];
+    const s = suggestFor(squat, [entry(low, 'b'), entry(low, 'a')]);
+    expect(s.tone).toBe('warn');
+    expect(s.weight).toBe(45);
+  });
+
+  it('calcula la mitjana de RIR només de les sèries de treball', () => {
+    expect(avgRir([{ weight: 20, reps: 8, rir: 4, kind: 'warmup' }, { weight: 40, reps: 8, rir: 1 }, { weight: 40, reps: 8, rir: 2 }])).toBe(1.5);
+    expect(avgRir([{ weight: 40, reps: 8 }])).toBeNull();
+  });
+
+  it('detecta rècords sense comptar l’escalfament', () => {
+    const old = entry([{ weight: 40, reps: 8 }], 'old').workout;
+    const now = entry([{ weight: 100, reps: 5, kind: 'warmup' }, { weight: 42.5, reps: 8 }], 'new').workout;
+    const r = findRecords(now, [old]);
+    expect(r).toHaveLength(1);
+    expect(r[0].value).toBeCloseTo(42.5 * (1 + 8 / 30));
+  });
+});
+
+describe('discos i escalfament', () => {
+  it('reparteix els discos per costat', () => {
+    expect(platesFor(60, DEFAULT_PLATES)).toEqual({ perSide: [20], missing: 0 });
+    expect(platesFor(42.5, DEFAULT_PLATES)).toEqual({ perSide: [10, 1.25], missing: 0 });
+    expect(platesFor(20, DEFAULT_PLATES)).toBeNull();
+  });
+
+  it('avisa del pes que no es pot fer', () => {
+    expect(platesFor(41, { bar: 20, plates: [10, 5] })).toEqual({ perSide: [10], missing: 1 });
+  });
+
+  it('fa una rampa d’escalfament per davall del pes de treball', () => {
+    const ramp = warmupRamp(squat, 60, DEFAULT_PLATES);
+    expect(ramp.map((s) => s.weight)).toEqual([30, 42.5, 50]);
+    expect(ramp.every((s) => s.kind === 'warmup' && s.weight < 60)).toBe(true);
+    expect(warmupRamp(squat, 20, DEFAULT_PLATES)).toEqual([]);
+    expect(warmupRamp({ ...squat, accessory: true } as Exercise, 60, DEFAULT_PLATES)).toEqual([]);
+  });
+});
+
+describe('dades guardades', () => {
+  it('migra la versió 1 i completa els camps nous', () => {
+    const res = loadState({ version: 1, startDate: null, workouts: [], body: [], settings: { trainingWeekdays: [2, 4] } });
+    expect('state' in res).toBe(true);
+    if (!('state' in res)) return;
+    expect(res.state.version).toBe(STATE_VERSION);
+    expect(res.state.settings.trainingWeekdays).toEqual([2, 4]);
+    expect(res.state.settings.plates).toEqual(DEFAULT_PLATES);
+    expect(res.state.exerciseNotes).toEqual({});
+    expect(res.state.lastBackupAt).toBeNull();
+  });
+
+  it('rebutja dades d’una versió més nova o mal formades', () => {
+    expect(loadState({ ...EMPTY_STATE, version: STATE_VERSION + 1 })).toEqual({ error: 'newer' });
+    expect(loadState({ version: 1, workouts: 'x' })).toEqual({ error: 'invalid' });
+    expect(loadState(null)).toEqual({ error: 'invalid' });
+  });
+
+  it('guarda cada costat i el mínim com a repeticions', () => {
+    expect(draftToLog({ weight: '10', reps: '10', right: '8', done: true }, true)).toEqual({ weight: 10, reps: 8, left: 10, right: 8 });
+    expect(draftToLog({ weight: '22,5', reps: '8', done: true, rir: 2, kind: 'failure' }, false)).toEqual({
+      weight: 22.5,
+      reps: 8,
+      rir: 2,
+      kind: 'failure',
+    });
+  });
+});
+
+describe('superseries', () => {
+  const set = (done: boolean) => ({ weight: '', reps: '', done });
+  const active = (groups: (string | null)[], done: number[][]): ActiveWorkout => ({
+    id: 'x',
+    dayKey: 'A',
+    week: 1,
+    startedAt: new Date().toISOString(),
+    quick: false,
+    deload: false,
+    notes: '',
+    exercises: groups.map((g, i) => ({ exerciseId: `e${i}`, pain: false, group: g, sets: done[i].map((d) => set(!!d)) })),
+  });
+
+  it('alterna els exercicis del mateix grup', () => {
+    expect(findCurrent(active([null, 'A', 'A'], [[1, 1], [0, 0], [0, 0]]))).toEqual({ ex: 1, set: 0 });
+    expect(findCurrent(active([null, 'A', 'A'], [[1, 1], [1, 0], [0, 0]]))).toEqual({ ex: 2, set: 0 });
+    expect(findCurrent(active([null, 'A', 'A'], [[1, 1], [1, 0], [1, 0]]))).toEqual({ ex: 1, set: 1 });
+  });
+
+  it('sense grups va en ordre', () => {
+    expect(findCurrent(active([null, null], [[1, 0], [0, 0]]))).toEqual({ ex: 0, set: 1 });
+    expect(findCurrent(active([null, null], [[1, 1], [1, 1]]))).toBeNull();
+  });
+});

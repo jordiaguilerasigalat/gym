@@ -22,17 +22,21 @@ export function RestTimer({
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const warned = useRef(false);
   const buzzed = useRef(false);
 
   useEffect(() => {
     warned.current = false;
     buzzed.current = false;
-    setNow(Date.now());
     if (!rest) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(id);
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const id = setInterval(tick, 250);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
   }, [rest]);
 
   const left = rest ? Math.ceil((rest.endsAt - now) / 1000) : 0;
