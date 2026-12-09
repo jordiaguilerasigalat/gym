@@ -22,6 +22,8 @@ import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
 import { unlockAudio, vibrate } from '@/logic/alerts';
 import { confirm } from '@/logic/confirm';
 import { weightStep } from '@/logic/plates';
+import { fmtNum, parseNum } from '@/logic/format';
+import { loadCap } from '@/data/today';
 import { lastLogs } from '@/logic/progression';
 import { fmtMinutes, paceFactor, remainingSec, restAdjustForRir, restFor, workoutEstimateSec } from '@/logic/time';
 
@@ -125,6 +127,7 @@ export default function Entrenament() {
       rest: null,
       rirAsk: null,
       pr: null,
+      exDone: null,
       pausedAt: null,
       pausedMs: (a.pausedMs ?? 0) + (a.pausedAt ? Date.now() - a.pausedAt : 0),
       exercises: a.exercises.map((e, i) =>
@@ -172,7 +175,9 @@ export default function Entrenament() {
       const askRir = settings.askRir && ex.kind === 'reps' && done.kind !== 'warmup' && done.kind !== 'failure';
       const pr = livePr(after, exIdx, setIdx, state.workouts);
       prFound = !!pr;
-      return { ...after, rest, rirAsk: askRir ? { ex: exIdx, set: setIdx } : null, pr: pr ? { text: pr } : null };
+      // Acaba d'acabar totes les sèries d'este exercici: avís abans de passar al següent
+      const finished = exercises[exIdx].sets.every((s) => s.done);
+      return { ...after, rest, rirAsk: askRir ? { ex: exIdx, set: setIdx } : null, pr: pr ? { text: pr } : null, exDone: finished ? { ex: exIdx } : null };
     }, true);
     if (prFound && alerts.vibrate) vibrate([80, 60, 80, 60, 200]);
   };
@@ -183,6 +188,18 @@ export default function Entrenament() {
       (e) => ({
         ...e,
         sets: e.sets.map((s, j) => (j === setIdx ? { ...s, done: false, doneAt: undefined, startedAt: undefined, rir: undefined } : s)),
+      }),
+      true,
+    );
+
+  /** Una sèrie més de l'exercici acabat (amb el mateix pes o pujant), i es queda en ell. */
+  const oneMore = (exIdx: number, weight: string) =>
+    updateActive(
+      (a) => ({
+        ...a,
+        exDone: null,
+        focus: exIdx,
+        exercises: a.exercises.map((e, i) => (i === exIdx ? { ...e, skipped: false, sets: [...e.sets, { weight, reps: '', done: false }] } : e)),
       }),
       true,
     );
@@ -271,6 +288,42 @@ export default function Entrenament() {
         : { ...a, pausedAt: Date.now(), rest: null },
     );
   };
+
+  // Avís de canvi d'exercici: una sèrie més, pujar pes o passar al següent
+  const exDone = active.exDone && active.exercises[active.exDone.ex] ? active.exDone.ex : null;
+  const doneCard = (() => {
+    if (exDone == null) return null;
+    const d = active.exercises[exDone];
+    const def = getExercise(d.exerciseId);
+    if (!def) return null;
+    const work = d.sets.filter((s) => s.done && s.kind !== 'warmup');
+    const lastSet = work.at(-1);
+    const w = parseNum(lastSet?.weight ?? '');
+    const reps = Number(lastSet?.reps) || 0;
+    const step = def.increment || weightStep(def);
+    const cap = loadCap(def);
+    const up = w != null && w > 0 && step > 0 && def.load !== 'corporal' && (cap == null || w + step <= cap) ? w + step : null;
+    const nextName = current && current.ex !== exDone ? getExercise(active.exercises[current.ex].exerciseId)?.name : null;
+    const unit = def.kind === 'time' ? 's' : 'reps';
+    return (
+      <View style={{ gap: 6, padding: Spacing.md, backgroundColor: c.card, borderTopWidth: 2, borderColor: c.success }}>
+        <Txt style={{ fontWeight: '800', fontSize: 16 }}>{`✅ Acabat: ${def.name}`}</Txt>
+        <Txt muted style={{ fontSize: 13 }}>
+          {`${work.length} ${work.length === 1 ? 'sèrie' : 'sèries'}${lastSet ? ` · l’última: ${w != null && w > 0 ? `${fmtNum(w)} kg × ` : ''}${lastSet.reps} ${unit}` : ''}.`}
+          {reps >= def.repMax && def.kind === 'reps' ? ' Has arribat al màxim de repeticions: si et veus fort, prova una sèrie amb més pes.' : ' Abans de canviar, vols fer-ne una més?'}
+        </Txt>
+        <Row style={{ flexWrap: 'wrap' }}>
+          <Button small variant="secondary" title="＋ Una sèrie més" onPress={() => oneMore(exDone, lastSet?.weight ?? '')} />
+          {up != null && <Button small variant="secondary" title={`＋ Una més amb ${fmtNum(up)} kg`} onPress={() => oneMore(exDone, fmtNum(up))} />}
+        </Row>
+        <Button
+          small
+          title={nextName ? `Passar al següent: ${nextName} ›` : 'D’acord ›'}
+          onPress={() => updateActive((a) => ({ ...a, exDone: null }))}
+        />
+      </View>
+    );
+  })();
 
   const finish = () => setAsk('choose');
   const save = () => {
@@ -367,7 +420,9 @@ export default function Entrenament() {
       <Stack.Screen options={{ title: active.extra ? `Sessió extra · Setmana ${active.week}` : active.adapted ? `Sessió adaptada · Setmana ${active.week}` : `${dayName(day.key)} · Setmana ${active.week}` }} />
       <Screen
         header={header}
-        footer={<RestTimer rest={active.rest} alerts={alerts} onChange={(r) => updateActive((a) => ({ ...a, rest: r }))} />}>
+        footer={
+          <RestTimer top={doneCard} rest={active.rest} alerts={alerts} onChange={(r) => updateActive((a) => ({ ...a, rest: r }))} />
+        }>
         {active.pr && <PrBanner text={active.pr.text} onClose={() => updateActive((a) => ({ ...a, pr: null }))} />}
         {rirAsk && rirEx && (
           <RirPrompt

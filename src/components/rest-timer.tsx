@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,10 +16,13 @@ export function RestTimer({
   rest,
   alerts,
   onChange,
+  top,
 }: {
   rest: RestTimerState | null | undefined;
   alerts: Alerts;
   onChange: (r: RestTimerState | null) => void;
+  /** Avís que es mostra just damunt del descans (p. ex. «exercici acabat») */
+  top?: ReactNode;
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -59,15 +63,17 @@ export function RestTimer({
     }
   }, [finished, alerts, rest]);
 
-  if (!rest) return null;
+  if (!rest) return top ? <View style={[styles.bar, styles.wrap]}>{top}</View> : null;
   const over = Math.max(0, Math.floor((now - rest.endsAt) / 1000));
   const progress = Math.min(1, Math.max(0, 1 - (rest.endsAt - now) / (rest.total * 1000)));
 
   return (
+    <View style={[styles.bar, styles.wrap]}>
+    {top}
     <View
       style={[
         styles.bar,
-        { backgroundColor: finished ? c.success : c.card, borderColor: c.border, paddingBottom: 12 + insets.bottom },
+        { position: 'relative', backgroundColor: finished ? c.success : c.card, borderColor: c.border, paddingBottom: 12 + insets.bottom },
       ]}>
       <View style={[styles.progress, { backgroundColor: c.border }]}>
         <View style={{ width: `${progress * 100}%`, height: '100%', backgroundColor: finished ? '#fff' : c.accent }} />
@@ -91,6 +97,7 @@ export function RestTimer({
         <TimerBtn label={finished ? 'Tancar' : 'Saltar'} onPress={() => onChange(null)} />
       </View>
     </View>
+    </View>
   );
 }
 
@@ -107,6 +114,7 @@ function TimerBtn({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  wrap: { padding: 0, paddingTop: 0, paddingHorizontal: 0, borderTopWidth: 0, gap: 0 },
   bar: {
     position: 'absolute',
     left: 0,

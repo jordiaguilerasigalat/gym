@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09p',
+    date: '9/12/2026',
+    title: 'Avís en acabar cada exercici',
+    items: [
+      'Quan fas l’última sèrie d’un exercici, t’avisa abans de passar al següent: «✅ Acabat».',
+      'Pots fer «＋ Una sèrie més» amb el mateix pes o «＋ Una més» pujant el pes, o passar al següent.',
+      'Si has arribat al màxim de repeticions, t’ho diu per si vols provar amb més pes.',
+    ],
+  },
+  {
     id: '2026-12-09o',
     date: '9/12/2026',
     title: 'Guardar o no en acabar',

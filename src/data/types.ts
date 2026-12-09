@@ -94,6 +94,8 @@ export type ActiveWorkout = {
   focus?: number | null;
   /** Rècord batut en la sèrie acabada de fer */
   pr?: { text: string } | null;
+  /** Exercici que s'acaba d'acabar (per a oferir una sèrie més o pujar pes abans de passar al següent) */
+  exDone?: { ex: number } | null;
   /** Minuts disponibles triats en començar (mode «tinc poc temps») */
   minutes?: number | null;
   /** Sessió redissenyada per a esta setmana (p. ex. «Setmana de 2 dies · sessió 1 de 2») */
