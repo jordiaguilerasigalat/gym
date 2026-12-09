@@ -5,6 +5,17 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09b',
+    date: '9/12/2026',
+    title: 'Tu tries l’ordre',
+    items: [
+      'Durant l’entrenament pots fer els exercicis en l’ordre que vulgues: «☰ Fer un altre exercici» o «▶ Fer-lo ara» en la llista. Si no tries res, se segueix l’ordre del pla.',
+      'Colors més neutres (blau gris) en lloc del taronja, també en la icona.',
+      'Esforç (RIR), escalfament calculat, discos, rècords en directe, superseries, notes, «Desfer», «Ocupat? Canviar», «Com es fa», escalfament i estiraments guiats.',
+      'Bloc 2 (volum i força), resum de la setmana, gràfica Força i pes, mesures, proteïna, fotos de progrés, tema fosc i còpia de seguretat més segura.',
+    ],
+  },
+  {
     id: '2026-12-09',
     date: '9/12/2026',
     title: 'Gran actualització',

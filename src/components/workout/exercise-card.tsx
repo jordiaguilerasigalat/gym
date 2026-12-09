@@ -22,6 +22,7 @@ type CardProps = {
   canLink: boolean;
   linkedNext: boolean;
   onLink: () => void;
+  onDoNow: () => void;
   onChange: (fn: (e: DraftExercise) => DraftExercise, undoable?: boolean) => void;
   onComplete: (setIdx: number) => void;
   onUndo: (setIdx: number) => void;
@@ -31,7 +32,7 @@ type CardProps = {
 const NEXT_KIND: Record<string, SetKind | undefined> = { normal: 'warmup', warmup: 'drop', drop: 'failure', failure: undefined };
 const KIND_NAME: Record<string, string> = { normal: 'normal', warmup: 'escalfament', drop: 'descendent', failure: 'al fallo' };
 
-export function ExerciseCard({ index, ex, draft, isCurrent, canLink, linkedNext, onLink, onChange, onComplete, onUndo, onRepeat }: CardProps) {
+export function ExerciseCard({ index, ex, draft, isCurrent, canLink, linkedNext, onLink, onDoNow, onChange, onComplete, onUndo, onRepeat }: CardProps) {
   const c = useColors();
   const { state, setExerciseNote } = useStore();
   const history = lastLogs(state.workouts, ex.id);
@@ -85,9 +86,8 @@ export function ExerciseCard({ index, ex, draft, isCurrent, canLink, linkedNext,
         </Row>
       </Pressable>
 
-      {draft.skipped && (
-        <Button small variant="secondary" title="Desfer: vull fer-lo" onPress={() => onChange((e) => ({ ...e, skipped: false }), true)} />
-      )}
+      {draft.skipped && <Button small variant="secondary" title="Desfer: vull fer-lo ara" onPress={onDoNow} />}
+      {!draft.skipped && !isCurrent && !allDone && <Button small variant="secondary" title="▶ Fer-lo ara" onPress={onDoNow} />}
 
       {open && !draft.skipped && (
         <>

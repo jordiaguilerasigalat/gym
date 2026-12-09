@@ -34,7 +34,7 @@ const manifest = {
   ],
   orientation: 'portrait',
   background_color: '#F4F5F7',
-  theme_color: '#E8590C',
+  theme_color: '#3D5A73',
   icons: [
     { src: `${base}icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
     { src: `${base}icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' },

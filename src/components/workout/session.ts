@@ -10,10 +10,15 @@ const pending = (e: DraftExercise) => (e.skipped ? -1 : e.sets.findIndex((s) => 
 const doneCount = (e: DraftExercise) => e.sets.filter((s) => s.done).length;
 
 /**
- * Següent sèrie pendent. En una superserie s'alternen els exercicis del grup:
+ * Següent sèrie pendent: la de l'exercici triat a mà o, si no, la primera seguint l'ordre del pla. En una superserie s'alternen els exercicis del grup:
  * es tria el que porta menys sèries fetes.
  */
 export function findCurrent(a: ActiveWorkout): Pos | null {
+  // Exercici triat a mà: mentre li queden sèries, és el que toca
+  if (a.focus != null && a.exercises[a.focus]) {
+    const j = pending(a.exercises[a.focus]);
+    if (j >= 0) return { ex: a.focus, set: j };
+  }
   for (let i = 0; i < a.exercises.length; i++) {
     const e = a.exercises[i];
     const j = pending(e);

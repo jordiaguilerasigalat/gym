@@ -28,10 +28,12 @@ type NowProps = {
   onSkip: () => void;
   onDrop: () => void;
   onSwap: (ex: Exercise) => void;
+  /** Triar un altre exercici per a fer ara (null = tornar a l'ordre del pla) */
+  onChoose: (idx: number | null) => void;
   onChange: (fn: (e: DraftExercise) => DraftExercise, undoable?: boolean) => void;
 };
 
-export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, onRepeat, onSkip, onDrop, onSwap, onChange }: NowProps) {
+export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, onRepeat, onSkip, onDrop, onSwap, onChoose, onChange }: NowProps) {
   const c = useColors();
   const { state, setExerciseNote } = useStore();
   const big = state.settings.bigText;
@@ -51,6 +53,11 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
   const note = state.exerciseNotes[ex.id] ?? '';
   const [editNote, setEditNote] = useState(false);
   const [swapping, setSwapping] = useState<'list' | 'search' | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const others = active.exercises
+    .map((e, i) => ({ e, i }))
+    .filter(({ e, i }) => i !== exIdx && e.sets.some((s) => !s.done));
+  const manual = active.focus === exIdx;
   const used = active.exercises.map((e) => e.exerciseId);
   const muscle = muscleOf(ex.id);
   const alternatives = catalog()
@@ -69,11 +76,55 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
       <Row style={{ justifyContent: 'space-between' }}>
         <Label>
           Ara · exercici {exIdx + 1} de {active.exercises.length}
+          {manual ? ' · triat per tu' : ''}
           {draft.group ? ` · superserie ${draft.group}` : ''}
         </Label>
         <Txt muted style={{ fontSize: 13 }}>descans {fmtSeconds(isWarm ? Math.min(60, ex.restSec) : ex.restSec)}</Txt>
       </Row>
       <H2 style={{ fontSize: big ? 25 : 21, lineHeight: big ? 31 : 27 }}>{ex.name}</H2>
+      {others.length > 0 && (
+        <Row style={{ flexWrap: 'wrap' }}>
+          <Button
+            small
+            variant="secondary"
+            title={choosing ? '✕ Tancar' : '☰ Fer un altre exercici'}
+            onPress={() => setChoosing((v) => !v)}
+          />
+          {manual && <Button small variant="ghost" title="↩ Tornar a l’ordre del pla" onPress={() => onChoose(null)} />}
+        </Row>
+      )}
+      {choosing && (
+        <View style={{ gap: 6, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.border, paddingVertical: 8 }}>
+          <Txt muted style={{ fontSize: 13 }}>Tria el que vols fer ara (per si la màquina està ocupada o prefereixes un altre ordre):</Txt>
+          {others.map(({ e, i }) => {
+            const o = getExercise(e.exerciseId);
+            if (!o) return null;
+            const doneN = e.sets.filter((s) => s.done && s.kind !== 'warmup').length;
+            const totalN = e.sets.filter((s) => s.kind !== 'warmup').length;
+            return (
+              <Pressable
+                key={`${e.exerciseId}-${i}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Fer ara ${o.name}`}
+                onPress={() => {
+                  setChoosing(false);
+                  onChoose(i);
+                }}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.6 : 1 })}>
+                <Text style={{ color: c.accent, fontWeight: '800', width: 18 }}>{i + 1}</Text>
+                <ExerciseThumb id={o.id} size={40} />
+                <View style={{ flex: 1 }}>
+                  <Txt numberOfLines={1}>{o.name}</Txt>
+                  <Txt muted style={{ fontSize: 12 }}>
+                    {e.skipped ? 'Saltat' : `${doneN}/${totalN} sèries`}
+                  </Txt>
+                </View>
+                <Txt style={{ color: c.accent, fontWeight: '700' }}>▶</Txt>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
       {partner.length > 0 && <Txt muted style={{ fontSize: 13 }}>🔗 Alterna amb: {partner.join(', ')} (sense descans entre ells)</Txt>}
       <ExerciseImage id={ex.id} height={big ? 160 : 190} />
       <TechniqueBox id={ex.id} />

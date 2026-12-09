@@ -143,7 +143,9 @@ export default function Entrenament() {
         });
         return { ...e, sets, skipped: false };
       });
-      const after = { ...a, exercises };
+      // Si l'exercici triat a mà ja està acabat, es torna a l'ordre del pla
+      const focusDone = a.focus != null && exercises[a.focus]?.sets.every((s) => s.done);
+      const after = { ...a, exercises, focus: focusDone ? null : a.focus };
       const next = findCurrent(after);
       const done = exercises[exIdx].sets[setIdx];
       // Superserie: entre exercicis del mateix grup no hi ha descans (només en acabar la volta)
@@ -213,6 +215,17 @@ export default function Entrenament() {
       }
       return { ...a, exercises: list };
     }, true);
+
+  /** Tria quin exercici fer ara (o torna a l'ordre del pla amb null). */
+  const chooseExercise = (idx: number | null) =>
+    updateActive(
+      (a) => ({
+        ...a,
+        focus: idx,
+        exercises: idx == null ? a.exercises : a.exercises.map((e, i) => (i === idx ? { ...e, skipped: false } : e)),
+      }),
+      true,
+    );
 
   const answerRir = (rir: number) =>
     updateActive((a) => {
@@ -309,6 +322,7 @@ export default function Entrenament() {
             onRepeat={() => repeatSet(current.ex)}
             onDrop={() => addDrop(current.ex, current.set)}
             onSwap={(ex) => swapActiveExercise(current.ex, ex)}
+            onChoose={chooseExercise}
             onSkip={() => updateExercise(current.ex, (e) => ({ ...e, skipped: true }), true)}
             onChange={(fn, undoable) => updateExercise(current.ex, fn, undoable)}
           />
@@ -351,6 +365,7 @@ export default function Entrenament() {
               canLink={!!nextDraft}
               linkedNext={!!draft.group && draft.group === nextDraft?.group}
               onLink={() => toggleLink(idx)}
+              onDoNow={() => chooseExercise(idx)}
               onChange={(fn, undoable) => updateExercise(idx, fn, undoable)}
               onComplete={(j) => completeSet(idx, j)}
               onUndo={(j) => undoSet(idx, j)}

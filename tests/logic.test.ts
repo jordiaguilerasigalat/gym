@@ -138,6 +138,13 @@ describe('superseries', () => {
     expect(findCurrent(active([null, 'A', 'A'], [[1, 1], [1, 0], [1, 0]]))).toEqual({ ex: 1, set: 1 });
   });
 
+  it('l’exercici triat a mà va primer mentre li queden sèries', () => {
+    const a = active([null, null, null], [[0, 0], [0, 0], [0, 0]]);
+    expect(findCurrent({ ...a, focus: 2 })).toEqual({ ex: 2, set: 0 });
+    const done = active([null, null, null], [[0, 0], [0, 0], [1, 1]]);
+    expect(findCurrent({ ...done, focus: 2 })).toEqual({ ex: 0, set: 0 });
+  });
+
   it('sense grups va en ordre', () => {
     expect(findCurrent(active([null, null], [[1, 0], [0, 0]]))).toEqual({ ex: 0, set: 1 });
     expect(findCurrent(active([null, null], [[1, 1], [1, 1]]))).toBeNull();

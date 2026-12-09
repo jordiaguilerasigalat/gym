@@ -83,6 +83,8 @@ export type ActiveWorkout = {
   rest?: RestTimerState | null;
   /** Sèrie acabada de fer a la qual falta preguntar l'esforç */
   rirAsk?: { ex: number; set: number } | null;
+  /** Exercici triat per a fer ara (fora de l'ordre del pla); null = seguir l'ordre */
+  focus?: number | null;
   /** Rècord batut en la sèrie acabada de fer */
   pr?: { text: string } | null;
 };
