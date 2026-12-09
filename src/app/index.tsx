@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { BackupReminder } from '@/components/backup';
 import { ExerciseThumb } from '@/components/exercise-image';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
@@ -55,6 +56,8 @@ export default function Home() {
           <Txt muted>Però si hi vas, et toca el {dayName(next)}. Pots canviar els teus dies en Ajustos.</Txt>
         )}
       </View>
+
+      {!state.active && <BackupReminder />}
 
       {state.active && (
         <Card style={{ borderColor: c.accent, borderWidth: 1.5 }}>

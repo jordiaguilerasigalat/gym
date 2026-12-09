@@ -22,6 +22,41 @@ export async function saveTextFile(name: string, text: string, mime: string) {
   await Share.share({ title: name, message: text });
 }
 
+type ShareNavigator = {
+  canShare?: (d: { files: File[] }) => boolean;
+  share?: (d: { files: File[]; title?: string }) => Promise<void>;
+};
+
+/**
+ * Còpia de seguretat: en el mòbil obri el menú de compartir (per a guardar-la a Drive, enviar-la per correu…);
+ * si no es pot, la descarrega. Retorna false si l'usuari cancel·la.
+ */
+export async function shareOrSaveFile(name: string, text: string, mime: string): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    const nav = (globalThis as { navigator?: ShareNavigator }).navigator;
+    const touch = typeof globalThis.matchMedia === 'function' && globalThis.matchMedia('(pointer: coarse)').matches;
+    if (touch && nav?.share && nav.canShare && typeof File !== 'undefined') {
+      const file = new File([text], name, { type: mime });
+      if (nav.canShare({ files: [file] })) {
+        try {
+          await nav.share({ files: [file], title: name });
+          return true;
+        } catch (e) {
+          if ((e as { name?: string })?.name === 'AbortError') return false;
+          // Si falla per un altre motiu, es descarrega
+        }
+      }
+    }
+  }
+  await saveTextFile(name, text, mime);
+  return true;
+}
+
+/** Text de la còpia de seguretat (sense la sessió en curs). */
+export function backupJson(state: AppState): string {
+  return JSON.stringify({ ...state, active: null }, null, 1);
+}
+
 const csvCell = (v: unknown) => {
   const s = v == null ? '' : String(v);
   return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

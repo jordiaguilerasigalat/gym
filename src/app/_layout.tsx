@@ -2,9 +2,10 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { StorageBanner } from '@/components/backup';
 import { useColors } from '@/constants/theme';
 import { StoreProvider, useStore } from '@/data/store';
 
@@ -19,6 +20,7 @@ function Navigator() {
   }, [ready]);
 
   return (
+    <View style={{ flex: 1 }}>
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: c.background },
@@ -38,6 +40,8 @@ function Navigator() {
       <Stack.Screen name="ajustos" options={{ title: 'Ajustos' }} />
       <Stack.Screen name="editar-pla" options={{ title: 'Editar el pla' }} />
     </Stack>
+    <StorageBanner />
+    </View>
   );
 }
 

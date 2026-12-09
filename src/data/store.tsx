@@ -2,15 +2,24 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { getDay, plannedSets, setActivePlan, type DayKey, type Exercise } from './plan';
-import { DEFAULT_SETTINGS, EMPTY_STATE, type ActiveWorkout, type AppState, type BodyEntry, type Settings, type Workout } from './types';
+import { loadState } from './migrate';
+import { EMPTY_STATE, type ActiveWorkout, type AppState, type BodyEntry, type Settings, type Workout } from './types';
 import { localDateKey, weekOfBlock } from '@/logic/dates';
 import { lastLog, suggestFor } from '@/logic/progression';
 import { parseNum } from '@/logic/format';
+import { protectStorage } from '@/logic/storage';
 
 const STORAGE_KEY = 'gym/state/v1';
 
 type Store = {
   ready: boolean;
+  /** No s'han pogut guardar els últims canvis */
+  saveError: boolean;
+  /** No s'han pogut llegir les dades guardades (no se sobreescriuen) */
+  loadError: boolean;
+  /** El navegador ha promés no esborrar les dades (null = no se sap) */
+  storageProtected: boolean | null;
+  markBackup: () => void;
   state: AppState;
   startWorkout: (dayKey: DayKey, opts: { quick: boolean; deload: boolean }) => void;
   updateActive: (fn: (a: ActiveWorkout) => ActiveWorkout) => void;
@@ -28,15 +37,6 @@ type Store = {
   addExerciseToActive: (ex: Exercise) => void;
 };
 
-/** Comprova i completa un estat importat (còpia de seguretat). */
-export function normalizeState(raw: unknown): AppState | null {
-  const parsed = raw as Partial<AppState> | null;
-  if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.workouts)) return null;
-  const st = { ...DEFAULT_SETTINGS, ...parsed.settings };
-  st.alerts = { ...DEFAULT_SETTINGS.alerts, ...parsed.settings?.alerts };
-  st.reminders = { ...DEFAULT_SETTINGS.reminders, ...parsed.settings?.reminders };
-  return { ...EMPTY_STATE, ...parsed, settings: st } as AppState;
-}
 
 const StoreContext = createContext<Store | null>(null);
 
@@ -49,6 +49,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // El pla actiu (amb els canvis de l'editor) es fixa abans de pintar les pantalles
   setActivePlan(state.customDays, state.customExercises);
   const [ready, setReady] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [storageProtected, setProtected] = useState<boolean | null>(null);
   const loaded = useRef(false);
   const stateRef = useRef(state);
   useEffect(() => {
@@ -56,23 +59,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [state]);
 
   useEffect(() => {
+    protectStorage().then(setProtected);
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
-        if (raw) {
-          const parsed = normalizeState(JSON.parse(raw));
-          if (parsed) setState(parsed);
+        if (!raw) {
+          loaded.current = true;
+          return;
+        }
+        const res = loadState(JSON.parse(raw));
+        if ('state' in res) {
+          setState(res.state);
+          loaded.current = true;
+        } else {
+          // Dades que no s'entenen: no les sobreescrivim, per si es poden recuperar
+          setLoadError(true);
         }
       })
-      .catch(() => {})
-      .finally(() => {
-        loaded.current = true;
-        setReady(true);
-      });
+      .catch(() => setLoadError(true))
+      .finally(() => setReady(true));
   }, []);
 
   useEffect(() => {
     if (!loaded.current) return;
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).then(
+      () => setSaveError(false),
+      () => setSaveError(true),
+    );
   }, [state]);
 
   const startWorkout = useCallback<Store['startWorkout']>((dayKey, opts) => {
@@ -173,7 +185,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((s) => (s.reviewsDone.includes(key) ? s : { ...s, reviewsDone: [...s.reviewsDone, key] }));
   }, []);
 
-  const replaceState = useCallback((next: AppState) => setState(next), []);
+  const replaceState = useCallback((next: AppState) => {
+    // Restaurar una còpia sí que pot sobreescriure dades il·legibles
+    loaded.current = true;
+    setLoadError(false);
+    setState(next);
+  }, []);
+
+  const markBackup = useCallback(() => setState((s) => ({ ...s, lastBackupAt: new Date().toISOString() })), []);
 
   const archive = (s: AppState, list: Exercise[]) => {
     const custom = list.filter((e) => e.id.startsWith('custom-') && !s.customExercises.some((c) => c.id === e.id));
@@ -216,6 +235,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(
     () => ({
       ready,
+      saveError,
+      loadError,
+      storageProtected,
+      markBackup,
       state,
       startWorkout,
       updateActive,
@@ -232,7 +255,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       resetPlan,
       addExerciseToActive,
     }),
-    [ready, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, resetPlan, addExerciseToActive],
+    [ready, saveError, loadError, storageProtected, markBackup, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, resetPlan, addExerciseToActive],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

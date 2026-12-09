@@ -1,13 +1,26 @@
 import type { CustomDays, DayKey, Exercise } from './plan';
 
 /** Sèrie guardada. En exercicis per temps, `reps` són segons. */
-export type SetLog = { weight: number; reps: number };
+export type SetKind = 'warmup' | 'drop' | 'failure';
+
+export type SetLog = {
+  weight: number;
+  reps: number;
+  /** Repeticions en recambra (0–4) que has notat al final de la sèrie */
+  rir?: number;
+  /** Sense valor = sèrie normal */
+  kind?: SetKind;
+  /** Exercicis d'una cama o braç: reps de cada costat (reps = el mínim) */
+  left?: number;
+  right?: number;
+};
 
 export type ExerciseLog = {
   exerciseId: string;
   sets: SetLog[];
   pain?: boolean;
   skipped?: boolean;
+  group?: string;
   /** Temps des de la primera sèrie fins a l'última (segons) */
   durationSec?: number;
 };
@@ -35,6 +48,10 @@ export type DraftSet = {
   startedAt?: number;
   /** Quan es va marcar feta (ms) */
   doneAt?: number;
+  rir?: number | null;
+  kind?: SetKind;
+  /** Reps de l'altre costat quan es porten per separat */
+  right?: string;
 };
 
 export type DraftExercise = {
@@ -42,6 +59,10 @@ export type DraftExercise = {
   sets: DraftSet[];
   pain: boolean;
   skipped?: boolean;
+  /** Superserie: exercicis amb la mateixa lletra van seguits i el descans va al final */
+  group?: string | null;
+  /** Portar cada costat per separat (esquerra / dreta) */
+  splitSides?: boolean;
 };
 
 export type RestTimerState = { endsAt: number; total: number; label: string; next?: string };
@@ -68,10 +89,13 @@ export type BodyEntry = {
   waist?: number; // cm, a l'altura del melic
   steps?: number;
   sleep?: number; // hores
+  protein?: number; // g
 };
 
+export const STATE_VERSION = 2;
+
 export type AppState = {
-  version: 1;
+  version: number;
   /** Data (AAAA-MM-DD) del primer entrenament: marca l'inici del bloc. */
   startDate: string | null;
   workouts: Workout[];
@@ -86,6 +110,23 @@ export type AppState = {
   customDays: CustomDays | null;
   /** Exercicis creats per l'usuari (es guarden encara que es lleven del pla, per a l'historial) */
   customExercises: Exercise[];
+  /** Notes que es recorden per a cada exercici (seient, agarre...) */
+  exerciseNotes: Record<string, string>;
+  /** Última vegada que es va fer una còpia de seguretat (ISO) */
+  lastBackupAt: string | null;
+  /** Número del bloc actual (1 = primer mes) */
+  block: number;
+  /** Mesures corporals extra i fotos */
+  measures: MeasureEntry[];
+};
+
+/** Mesures del cos en cm (opcionals) */
+export type MeasureEntry = {
+  date: string;
+  chest?: number;
+  arm?: number;
+  hip?: number;
+  thigh?: number;
 };
 
 export type Settings = {
@@ -95,7 +136,27 @@ export type Settings = {
   trainingWeekdays: number[];
   alerts: Alerts;
   reminders: Reminders;
+  plates: PlateSettings;
+  /** Preguntar l'esforç (RIR) en cada sèrie */
+  askRir: boolean;
+  /** Sèries d'escalfament calculades als exercicis bàsics */
+  warmupSets: boolean;
+  /** Aparença: automàtica, clara o fosca */
+  theme: 'auto' | 'light' | 'dark';
+  /** Lletra més gran en l'entrenament */
+  bigText: boolean;
+  /** Objectiu diari de proteïna (g) */
+  proteinTarget: number;
 };
+
+export type PlateSettings = {
+  /** Pes de la barra olímpica (kg) */
+  bar: number;
+  /** Discos disponibles (kg); se'n suposa un parell de cada */
+  plates: number[];
+};
+
+export const DEFAULT_PLATES: PlateSettings = { bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25] };
 
 export type Alerts = { sound: boolean; vibrate: boolean; notify: boolean; warn10: boolean };
 
@@ -125,12 +186,18 @@ export const DEFAULT_SETTINGS: Settings = {
   trainingWeekdays: [1, 3, 5],
   alerts: DEFAULT_ALERTS,
   reminders: DEFAULT_REMINDERS,
+  plates: DEFAULT_PLATES,
+  askRir: true,
+  warmupSets: true,
+  theme: 'auto',
+  bigText: false,
+  proteinTarget: 140,
 };
 
 export const DEFAULT_KCAL = 2300;
 
 export const EMPTY_STATE: AppState = {
-  version: 1,
+  version: STATE_VERSION,
   startDate: null,
   workouts: [],
   active: null,
@@ -140,4 +207,8 @@ export const EMPTY_STATE: AppState = {
   settings: DEFAULT_SETTINGS,
   customDays: null,
   customExercises: [],
+  exerciseNotes: {},
+  lastBackupAt: null,
+  block: 1,
+  measures: [],
 };

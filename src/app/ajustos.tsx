@@ -4,13 +4,16 @@ import { Linking, Platform, Pressable, Text, TextInput, View } from 'react-nativ
 import { Button, Card, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import { getDays } from '@/data/plan';
-import { normalizeState, useDayName, useStore } from '@/data/store';
+import { useBackup } from '@/components/backup';
+import { loadState } from '@/data/migrate';
+import { useDayName, useStore } from '@/data/store';
 import type { Alerts, Reminders } from '@/data/types';
 import { beep, notificationPermission, notificationsSupported, requestNotifications, unlockAudio, vibrate } from '@/logic/alerts';
 import { googleCalendarLinks, remindersIcs } from '@/logic/reminders';
 import { confirm } from '@/logic/confirm';
 import { localDateKey } from '@/logic/dates';
 import { bodyCsv, pickTextFileWeb, saveTextFile, workoutsCsv } from '@/logic/export';
+import { daysSinceBackup, isInstalled } from '@/logic/storage';
 
 const WEEKDAYS = [
   { d: 1, label: 'Dl' },
@@ -24,7 +27,8 @@ const WEEKDAYS = [
 
 export default function Ajustos() {
   const c = useColors();
-  const { state, updateSettings, replaceState, resetBlock } = useStore();
+  const { state, updateSettings, replaceState, resetBlock, storageProtected } = useStore();
+  const backup = useBackup();
   const { settings } = state;
   const [msg, setMsg] = useState<string | null>(null);
   const today = localDateKey(new Date());
@@ -58,20 +62,27 @@ export default function Ajustos() {
     if (settings.alerts.vibrate) vibrate([400, 200, 400]);
   };
 
-  const exportBackup = () =>
-    saveTextFile(`gym-copia-${today}.json`, JSON.stringify({ ...state, active: null }, null, 1), 'application/json');
+  const exportBackup = async () => {
+    if (await backup()) setMsg('Còpia feta. Guarda el fitxer en un lloc segur (Drive, correu…).');
+  };
+  const sinceBackup = daysSinceBackup(state.lastBackupAt);
 
   const importBackup = async () => {
     const text = await pickTextFileWeb();
     if (!text) return;
-    let next = null;
+    let res: ReturnType<typeof loadState> = { error: 'invalid' };
     try {
-      next = normalizeState(JSON.parse(text));
+      res = loadState(JSON.parse(text));
     } catch {}
-    if (!next) {
-      setMsg('Este fitxer no és una còpia de seguretat de Gym.');
+    if (!('state' in res)) {
+      setMsg(
+        res.error === 'newer'
+          ? 'Esta còpia és d’una versió més nova de l’app. Tanca i torna a obrir l’app perquè s’actualitze i torna-ho a provar.'
+          : 'Este fitxer no és una còpia de seguretat de Gym.',
+      );
       return;
     }
+    const next = res.state;
     const n = next.workouts.length;
     confirm(
       'Restaurar còpia',
@@ -187,7 +198,18 @@ export default function Ajustos() {
           Tot es guarda només en este mòbil{Platform.OS === 'web' ? ' (en el navegador)' : ''}. Fes de tant en tant una còpia de seguretat
           per si canvies de mòbil o esborres les dades del navegador.
         </Txt>
-        <Button title="Descarregar còpia de seguretat" onPress={exportBackup} />
+        <Txt style={{ fontSize: 13 }}>
+          Última còpia:{' '}
+          {sinceBackup == null ? 'mai' : sinceBackup === 0 ? 'hui' : sinceBackup === 1 ? 'ahir' : `fa ${sinceBackup} dies`}
+        </Txt>
+        {Platform.OS === 'web' && (
+          <Txt style={{ fontSize: 13 }}>
+            Protecció de les dades:{' '}
+            {storageProtected ? '✓ el navegador no les esborrarà' : storageProtected === false ? '⚠ no protegides' : 'no se sap'}
+            {!isInstalled() ? '. Instal·la l’app a la pantalla d’inici (menú del navegador → «Afegir a la pantalla d’inici») perquè estiguen més segures.' : ''}
+          </Txt>
+        )}
+        <Button title="Fer còpia de seguretat" onPress={exportBackup} />
         {Platform.OS === 'web' && <Button title="Restaurar una còpia" variant="secondary" onPress={importBackup} />}
         <Label>Exportar a full de càlcul (CSV)</Label>
         <Row>
