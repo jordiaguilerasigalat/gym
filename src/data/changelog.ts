@@ -12,6 +12,7 @@ export const CHANGELOG: Release[] = [
       '«▶ Començar caminada» a l’inici: el temps es compta sol, amb pausa.',
       'En acabar, poses els km (i pots corregir els minuts) i guardes. Si tanques l’app abans, t’espera a l’inici.',
       'L’el·líptica també apunta km.',
+      'Si se t’oblida el cronòmetre: «✎ Ja l’he feta» a l’inici i poses els km i els minuts.',
     ],
   },
   {

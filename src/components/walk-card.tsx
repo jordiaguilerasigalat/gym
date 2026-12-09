@@ -2,12 +2,16 @@
 'use no memo';
 
 import { router } from 'expo-router';
+import { useState } from 'react';
+import { TextInput, View } from 'react-native';
 
-import { Button, Card, Label, Notice, Row, Txt } from '@/components/ui';
+import { Button, Card, Label, Notice, Row, Toggle, Txt } from '@/components/ui';
+import { useColors } from '@/constants/theme';
+import { EFFORT_LABEL, type Effort } from '@/data/activities';
 import { getExercise, muscleOf } from '@/data/plan';
 import { useStore } from '@/data/store';
 import { localDateKey } from '@/logic/dates';
-import { fmtNum } from '@/logic/format';
+import { fmtNum, parseNum } from '@/logic/format';
 import { legsLoaded, walkDefaults, walkOn, walkTrend, WALK_TYPE } from '@/logic/walks';
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -20,8 +24,26 @@ export function WalkCard() {
   const legs = legsLoaded(state.workouts, getExercise, muscleOf, today);
   const trend = walkTrend(state.activities, today);
 
-  const save = () =>
-    saveActivity({ id: newId(), date: today, typeId: WALK_TYPE, minutes: def.minutes, km: def.km, effort: legs ? 'suau' : 'moderat' });
+  const c = useColors();
+  // Apuntar-la a mà (si no has posat el cronòmetre): km i minuts de l'última, que pots canviar
+  const [manual, setManual] = useState(false);
+  const [km, setKm] = useState('');
+  const [min, setMin] = useState('');
+  const [effort, setEffort] = useState<Effort>('moderat');
+  const kmN = parseNum(km);
+  const minN = parseNum(min);
+  const open = () => {
+    setKm(fmtNum(def.km));
+    setMin(String(def.minutes));
+    setEffort(legs ? 'suau' : 'moderat');
+    setManual(true);
+  };
+  const save = () => {
+    if (!minN || minN <= 0) return;
+    saveActivity({ id: newId(), date: today, typeId: WALK_TYPE, minutes: Math.round(minN), km: kmN && kmN > 0 ? kmN : undefined, effort });
+    setManual(false);
+  };
+  const input = { color: c.text, backgroundColor: c.input, borderRadius: 10, padding: 12, fontSize: 16 } as const;
 
   return (
     <Card>
@@ -45,7 +67,31 @@ export function WalkCard() {
               }}
             />
           )}
-          <Button variant="secondary" title={`Ja l’he feta (${fmtNum(def.km)} km · ${def.minutes} min)`} onPress={save} />
+          {manual ? (
+            <View style={{ gap: 8 }}>
+              <Row>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Txt muted style={{ fontSize: 13 }}>Km</Txt>
+                  <TextInput accessibilityLabel="Km de la caminada" value={km} onChangeText={setKm} keyboardType="decimal-pad" inputMode="decimal" style={input} />
+                </View>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Txt muted style={{ fontSize: 13 }}>Minuts</Txt>
+                  <TextInput accessibilityLabel="Minuts de la caminada" value={min} onChangeText={setMin} keyboardType="numeric" inputMode="numeric" style={input} />
+                </View>
+              </Row>
+              <Row style={{ gap: 6 }}>
+                {(Object.keys(EFFORT_LABEL) as Effort[]).map((e) => (
+                  <Toggle key={e} label={EFFORT_LABEL[e]} value={effort === e} onChange={() => setEffort(e)} />
+                ))}
+              </Row>
+              <Row>
+                <Button style={{ flex: 1 }} title="Guardar caminada" disabled={!minN || minN <= 0} onPress={save} />
+                <Button variant="ghost" title="Cancel·lar" onPress={() => setManual(false)} />
+              </Row>
+            </View>
+          ) : (
+            <Button variant="secondary" title="✎ Ja l’he feta: apuntar-la" onPress={open} />
+          )}
           <Button small variant="ghost" title="Una altra distància o activitat ›" onPress={() => router.push('/activitats')} />
         </>
       )}
