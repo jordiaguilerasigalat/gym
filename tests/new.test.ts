@@ -195,3 +195,35 @@ describe('el teu camí', () => {
     expect(half[0].end.getTime()).toBeGreaterThan(full[0].end.getTime());
   });
 });
+
+describe('revisió del pla', async () => {
+  const { rirFor } = await import('@/logic/blocks');
+  const { loadState } = await import('@/data/migrate');
+  const { weeklySets } = await import('@/data/splits');
+
+  it('RIR per exercici', () => {
+    expect(rirFor({}, { rir: '1' })).toBe('1–2');
+    expect(rirFor({ accessory: true }, { rir: '2–3' })).toBe('1–2');
+    expect(rirFor({ accessory: true }, { rir: '1' })).toBe('0–1');
+    expect(rirFor({ accessory: true }, { rir: '3–4', deload: true })).toBe('3–4');
+    expect(rirFor({}, { rir: '2' })).toBe('2');
+  });
+
+  it('migra la proteïna i les calories només si eren els de fàbrica', () => {
+    const r = loadState({ version: 2, workouts: [], kcalTarget: 2300, settings: { proteinTarget: 140, reminders: { trainingTime: '18:00' } } });
+    expect('state' in r && r.state.settings.proteinTarget).toBe(165);
+    expect('state' in r && r.state.kcalTarget).toBe(2400);
+    expect('state' in r && r.state.settings.reminders.trainingTime).toBe('18:00');
+    const k = loadState({ version: 2, workouts: [], kcalTarget: 2150, settings: { proteinTarget: 180, reminders: { trainingTime: '19:00' } } });
+    expect('state' in k && k.state.settings.proteinTarget).toBe(180);
+    expect('state' in k && k.state.kcalTarget).toBe(2150);
+    expect('state' in k && k.state.settings.reminders.trainingTime).toBe('19:00');
+  });
+
+  it('el pla de 3 dies té més pit i espatla i el romanés antic es pot trobar', () => {
+    const w = Object.fromEntries(weeklySets(DEFAULT_DAYS).map((x) => [x.muscle, x.sets]));
+    expect(w['Pit']).toBeGreaterThanOrEqual(8);
+    expect(w['Espatles']).toBeGreaterThanOrEqual(10);
+    expect(getExercise('romanes-manuelles')?.name).toContain('romanés');
+  });
+});

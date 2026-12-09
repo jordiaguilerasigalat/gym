@@ -11,6 +11,13 @@ const MIGRATIONS: Record<number, (s: Raw) => Raw> = {
   // v2: notes per exercici, data de l'última còpia, número de bloc, mesures i ajustos nous.
   // Tots són camps nous amb valor per defecte, que posa normalizeState.
   1: (s) => ({ ...s, version: 2 }),
+  // v3: revisió del pla (camines 6–7 km cada dia). Només es canvien els valors que encara eren
+  // els de fàbrica: proteïna 140 → 165 g i calories 2300 → 2400 (la caminada gasta 350–400 kcal).
+  2: (s) => {
+    const settings = { ...((s.settings as Record<string, unknown>) ?? {}) };
+    if (settings.proteinTarget == null || settings.proteinTarget === 140) settings.proteinTarget = 165;
+    return { ...s, version: 3, settings, kcalTarget: s.kcalTarget == null || s.kcalTarget === 2300 ? 2400 : s.kcalTarget };
+  },
 };
 
 export type LoadResult = { state: AppState } | { error: 'invalid' | 'newer' };

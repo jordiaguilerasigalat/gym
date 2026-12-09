@@ -16,7 +16,7 @@ import { findCurrent, fmtClock, livePr, targetReps, workIndex, type Pos } from '
 import { Spacing, useColors } from '@/constants/theme';
 import { COOLDOWN_STEPS, GuidedRoutine, WARMUP_STEPS } from '@/components/guided';
 import { getDay, getExercise } from '@/data/plan';
-import { weekInfo } from '@/logic/blocks';
+import { rirFor, weekInfo } from '@/logic/blocks';
 import { activeSeconds, useDayName, useStore } from '@/data/store';
 import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
 import { unlockAudio, vibrate } from '@/logic/alerts';
@@ -98,6 +98,8 @@ export default function Entrenament() {
   const doneSets = live.reduce((n, e) => n + e.sets.filter((s) => s.done && isWork(s)).length, 0);
   const current = findCurrent(active);
   const paused = !!active.pausedAt;
+  const currentEx = current ? getExercise(active.exercises[current.ex]?.exerciseId) : null;
+  const rirNow = rirFor(currentEx, info);
   const elapsed = activeSeconds(active, now);
   // Temps que falta, ajustat al teu ritme de les últimes sessions
   const pace = paceFactor(state.workouts, (w) => workoutEstimateSec(w, getExercise));
@@ -298,7 +300,7 @@ export default function Entrenament() {
         </View>
         <View style={{ alignItems: 'flex-end', gap: 4 }}>
           <Txt muted style={{ fontSize: 12 }}>
-            {doneSets}/{totalSets} sèries · RIR {info.rir}
+            {doneSets}/{totalSets} sèries · RIR {rirNow}
           </Txt>
 
           <Row style={{ gap: 6 }}>
@@ -332,7 +334,8 @@ export default function Entrenament() {
         {rirAsk && rirEx && (
           <RirPrompt
             title={`${rirEx.name} · sèrie ${workIndex(active.exercises[rirAsk.ex].sets, rirAsk.set) + 1}`}
-            target={info.rir}
+            target={rirFor(rirEx, info)}
+            accessory={!!rirEx.accessory}
             onAnswer={answerRir}
             onDismiss={() => updateActive((a) => ({ ...a, rirAsk: null }))}
           />

@@ -156,7 +156,7 @@ export function currentReview(state: AppState, today: string): Review | { pendin
 }
 
 export const MACROS = {
-  protein: '140–190 g',
+  protein: '150–175 g',
   fat: '60–80 g',
 };
 
@@ -166,6 +166,15 @@ export function carbsFor(kcal: number): number {
 }
 
 export const MIN_KCAL = 1800;
+
+/** Com repartir els menjars al voltant de l'entrenament (servix per a qualsevol horari). */
+export const TIMING = [
+  '2–3 h abans d’entrenar: el menjar amb més hidrats (civada, pa, arròs o fruita) + proteïna.',
+  'Si tens gana just abans: 1 fruita o 1 iogurt, res més.',
+  'Després d’entrenar (en 1–2 h): la ració d’hidrats més gran del dia i 40 g de proteïna.',
+  'Caminada de 6–7 km: és el teu cardio, no en cal més. El dia de cames, a ritme suau.',
+  'Proteïna repartida en 4 menjars de 35–45 g; al sopar, proteïna i verdura amb hidrats moderats.',
+];
 
 export const MENU = [
   { meal: 'Desdejuni', text: '250 g de iogurt grec desnatat o skyr + 60 g de civada + 1 peça de fruita + 15 g de nous.' },

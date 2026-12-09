@@ -5,6 +5,19 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09f',
+    date: '9/12/2026',
+    title: 'Pla de 3 dies revisat',
+    items: [
+      'Dia A: hip thrust en lloc del segon pes mort romanés (més gluti i menys càrrega a l’esquena baixa).',
+      'Dia B: face pull per a la part de darrere de l’espatla i la postura. Dia C: creuats en politja (pit) i elevacions laterals en politja.',
+      'Superseries als accessoris (🔗) perquè la sessió no s’allargue.',
+      'Esforç per exercici: als principals, RIR 2–3 (mai al límit amb dèficit); als accessoris pots apurar més.',
+      'Escalfament complet només al primer exercici de cada múscul; als següents, 1 sèrie d’aproximació.',
+      'Menjar en segon pla: a Cos només veus 3 consells senzills; les calories, el menú i la llista de la compra queden plegats per si algun dia els vols.',
+    ],
+  },
+  {
     id: '2026-12-09e',
     date: '9/12/2026',
     title: 'Pla que s’adapta a tu',

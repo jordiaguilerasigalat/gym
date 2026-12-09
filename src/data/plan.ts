@@ -1,4 +1,5 @@
 // Pla del mes 1 — Recomposició corporal (3 dies/setmana: dilluns, dimecres i divendres)
+// Revisat: hip thrust en lloc del 2n romanés, més laterals, pit i part posterior de l'espatla, i superseries als accessoris.
 import { LIBRARY } from './library';
 
 export type LoadType = 'barra' | 'manuelles' | 'maquina' | 'corporal';
@@ -98,15 +99,16 @@ export const DEFAULT_DAYS: TrainingDay[] = [
         cue: 'Tronc ferm sense estirades, colzes arrere i muscles lluny de les orelles.',
       },
       {
-        id: 'romanes-manuelles',
-        name: 'Pes mort romanés amb manuelles',
+        id: 'lib-hip-thrust',
+        name: 'Hip thrust amb barra o en màquina',
         kind: 'reps',
-        load: 'manuelles',
-        sets: 3, repMin: 8, repMax: 10, restSec: 90, increment: 1,
-        start: '8–12 kg per mà',
-        warmup: ['8 reps amb 4–6 kg per mà · descansa 45–60 s'],
-        cue: 'Genolls quasi rectes, maluc arrere fregant les cuixes i esquena neutra.',
-        alternative: 'Si vols no repetir el romanés dos dies, canvia’l per hip thrust (3 × 8–10).',
+        load: 'barra',
+        muscle: 'Isquiotibials i glutis',
+        sets: 3, repMin: 8, repMax: 12, restSec: 90, increment: 2.5,
+        start: '30–40 kg total (o la màquina amb 20–30 kg)',
+        warmup: ['10 reps de pont de glutis a terra', '6 reps amb la barra sola (20 kg) · descansa 1 min'],
+        cue: 'Esquena alta recolzada al banc, barbeta avall i empeny amb els talons. Dalt, apreta el gluti 1 s sense arquejar la zona lumbar.',
+        alternative: 'Si no hi ha lloc per a la barra: pont de glutis amb una manuella o hip thrust en màquina.',
       },
       {
         id: 'elevacions-laterals',
@@ -117,6 +119,7 @@ export const DEFAULT_DAYS: TrainingDay[] = [
         start: '4–6 kg per mà',
         warmup: [],
         accessory: true,
+        superset: true,
       },
       {
         id: 'planxa',
@@ -181,6 +184,7 @@ export const DEFAULT_DAYS: TrainingDay[] = [
         start: '6–8 kg per mà',
         warmup: [],
         accessory: true,
+        superset: true,
       },
       {
         id: 'extensio-triceps',
@@ -190,6 +194,18 @@ export const DEFAULT_DAYS: TrainingDay[] = [
         sets: 2, repMin: 10, repMax: 12, restSec: 60, increment: 2.5,
         start: '15–20 kg',
         warmup: [],
+        accessory: true,
+      },
+      {
+        id: 'lib-face-pull',
+        name: 'Face pull en politja',
+        kind: 'reps',
+        load: 'maquina',
+        muscle: 'Espatles',
+        sets: 2, repMin: 15, repMax: 20, restSec: 60, increment: 2.5,
+        start: '10–15 kg',
+        warmup: [],
+        cue: 'Corda a l’altura dels ulls: estira cap a la cara obrint els colzes i acaba amb les mans al costat de les orelles.',
         accessory: true,
       },
     ],
@@ -238,6 +254,32 @@ export const DEFAULT_DAYS: TrainingDay[] = [
         warmup: ['8 reps amb 10–15 kg · descansa 45–60 s'],
       },
       {
+        id: 'lib-creuats-politja',
+        name: 'Creuats en politja',
+        kind: 'reps',
+        load: 'maquina',
+        muscle: 'Pit',
+        sets: 2, repMin: 10, repMax: 15, restSec: 60, increment: 2.5,
+        start: '5–10 kg per costat',
+        warmup: [],
+        cue: 'Colzes lleugerament doblegats i fixos: ajunta les mans davant del pit sense que els muscles vagen avant.',
+        accessory: true,
+        superset: true,
+      },
+      {
+        id: 'lib-laterals-politja',
+        name: 'Elevacions laterals en politja',
+        kind: 'reps',
+        perSide: true,
+        load: 'maquina',
+        muscle: 'Espatles',
+        sets: 2, repMin: 12, repMax: 20, restSec: 60, increment: 2.5,
+        start: '2,5–5 kg',
+        warmup: [],
+        cue: 'Puja el braç fins a l’altura del muscle, amb el colze un poc doblegat, i baixa a poc a poc.',
+        accessory: true,
+      },
+      {
         id: 'bessons',
         name: 'Bessons en premsa',
         kind: 'reps',
@@ -246,6 +288,7 @@ export const DEFAULT_DAYS: TrainingDay[] = [
         start: '30–50 kg',
         warmup: [],
         accessory: true,
+        superset: true,
       },
       {
         id: 'abdomen',
@@ -259,6 +302,20 @@ export const DEFAULT_DAYS: TrainingDay[] = [
       },
     ],
   },
+];
+
+/** Exercicis que estaven en el pla original i ja no hi són (per a l'historial i els altres plans). */
+export const RETIRED_DEFAULTS: Exercise[] = [
+      {
+        id: 'romanes-manuelles',
+        name: 'Pes mort romanés amb manuelles',
+        kind: 'reps',
+        load: 'manuelles',
+        sets: 3, repMin: 8, repMax: 10, restSec: 90, increment: 1,
+        start: '8–12 kg per mà',
+        warmup: ['8 reps amb 4–6 kg per mà · descansa 45–60 s'],
+        cue: 'Genolls quasi rectes, maluc arrere fregant les cuixes i esquena neutra.',
+      },
 ];
 
 export type CustomDays = Partial<Record<DayKey, Exercise[]>>;
@@ -294,6 +351,7 @@ export function getExercise(id: string): Exercise | undefined {
   return (
     archive.find((e) => e.id === id) ??
     DEFAULT_DAYS.flatMap((d) => d.exercises).find((e) => e.id === id) ??
+    RETIRED_DEFAULTS.find((e) => e.id === id) ??
     LIBRARY.find((e) => e.id === id)
   );
 }
@@ -302,7 +360,7 @@ export function getExercise(id: string): Exercise | undefined {
 export function catalog(): Exercise[] {
   const seen = new Set<string>();
   const out: Exercise[] = [];
-  for (const e of [...DEFAULT_DAYS.flatMap((d) => d.exercises), ...LIBRARY, ...archive]) {
+  for (const e of [...DEFAULT_DAYS.flatMap((d) => d.exercises), ...RETIRED_DEFAULTS, ...LIBRARY, ...archive]) {
     if (seen.has(e.id)) continue;
     seen.add(e.id);
     out.push(e);
@@ -322,7 +380,9 @@ export const RULES = [
   'RIR (repeticions en reserva): quantes repeticions et guardes abans de la fallada.',
   'Doble progressió: primer puges repeticions dins del rang; quan arribes al sostre en totes les sèries, puges pes i tornes al mínim.',
   'Quant pujar: barra o màquina +2,5–5 kg; manuelles +1–2 kg per mà.',
-  'Si vas amb pressa: retalla 1 sèrie dels exercicis 5 i 6, no dels 3 primers.',
+  'Si vas amb pressa: retalla 1 sèrie dels accessoris (els del final), no dels exercicis principals.',
+  'Esforç: als principals deixa’n 1–3 en recambra segons la setmana (amb dèficit de calories no cal arribar al límit); als accessoris apura més (RIR 0–2).',
+  'Superseries (🔗): fes una sèrie de cada exercici seguit i descansa després dels dos.',
   'Després de la setmana 4: 2 setmanes més pujant càrregues i després 1 setmana de descàrrega (2 sèries per exercici). Després, el bloc 2.',
   'Senyals de fre: la rigidesa muscular difusa l’endemà és normal; una punxada articular, un dolor que empitjora en escalfar o marejos demanen parar eixe exercici i revisar-lo.',
 ];

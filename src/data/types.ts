@@ -107,7 +107,7 @@ export type BodyEntry = {
   protein?: number; // g
 };
 
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 
 export type AppState = {
   version: number;
@@ -224,13 +224,13 @@ export const DEFAULT_SETTINGS: Settings = {
   warmupSets: true,
   theme: 'auto',
   bigText: false,
-  proteinTarget: 140,
+  proteinTarget: 165,
   restScale: 'normal',
   smartRest: true,
   heightCm: null,
 };
 
-export const DEFAULT_KCAL = 2300;
+export const DEFAULT_KCAL = 2400;
 
 export const EMPTY_STATE: AppState = {
   version: STATE_VERSION,

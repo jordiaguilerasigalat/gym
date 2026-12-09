@@ -16,6 +16,7 @@ import {
   MENU,
   MENU_ALTS,
   MIN_KCAL,
+  TIMING,
   rollingWeight,
   SHOPPING,
   SWAPS,
@@ -46,6 +47,7 @@ export default function Cos() {
   const [saved, setSaved] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showShop, setShowShop] = useState(false);
+  const [showDiet, setShowDiet] = useState(false);
   // En canviar de dia, el formulari es torna a omplir amb les dades d'eixe dia
   const [formDate, setFormDate] = useState(date);
   if (formDate !== date) {
@@ -213,89 +215,105 @@ export default function Cos() {
           goal="7–8 h"
           ok={sleep7.value != null ? sleep7.value >= 7 : null}
         />
-        <Habit
-          label="Proteïna"
-          value={protein7.value != null ? `${Math.round(protein7.value)} g` : '—'}
-          goal={`${proteinTarget} g`}
-          ok={protein7.value != null ? protein7.value >= proteinTarget * 0.9 : null}
-        />
+        {protein7.value != null && (
+          <Habit
+            label="Proteïna"
+            value={protein7.value != null ? `${Math.round(protein7.value)} g` : '—'}
+            goal={`${proteinTarget} g`}
+            ok={protein7.value != null ? protein7.value >= proteinTarget * 0.9 : null}
+          />
+        )}
       </Card>
 
       <Card>
-        <H2>Dieta</H2>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Button small variant="secondary" title="−50" disabled={kcal - 50 < MIN_KCAL} onPress={() => setKcalTarget(kcal - 50)} />
-          <View style={{ alignItems: 'center' }}>
-            <Txt style={{ fontSize: 26, lineHeight: 32, fontWeight: '800' }}>{fmtNum(kcal)} kcal</Txt>
-            <Txt muted style={{ fontSize: 12 }}>objectiu diari (rang 2.200–2.450)</Txt>
-          </View>
-          <Button small variant="secondary" title="+50" onPress={() => setKcalTarget(kcal + 50)} />
-        </Row>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Button
-            small
-            variant="secondary"
-            title="−10"
-            onPress={() => updateSettings({ proteinTarget: Math.max(80, proteinTarget - 10) })}
-          />
-          <Txt>
-            Objectiu de proteïna: <Txt style={{ fontWeight: '800' }}>{proteinTarget} g/dia</Txt>
-          </Txt>
-          <Button small variant="secondary" title="+10" onPress={() => updateSettings({ proteinTarget: proteinTarget + 10 })} />
-        </Row>
-        <Row style={{ justifyContent: 'space-around' }}>
-          <Macro label="Proteïna" value={MACROS.protein} />
-          <Macro label="Greixos" value={MACROS.fat} />
-          <Macro label="Hidrats" value={`~${carbsFor(kcal)} g`} />
-        </Row>
-        <Txt muted style={{ fontSize: 12 }}>No baixes de {fmtNum(MIN_KCAL)} kcal de manera sostinguda.</Txt>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: showMenu }} onPress={() => setShowMenu((v) => !v)}>
-          <Txt style={{ color: c.accent, fontWeight: '600' }}>{showMenu ? '▾' : '▸'} Menú base i canvis ràpids</Txt>
+        <H2>🍽️ Menjar (opcional)</H2>
+        <Txt muted style={{ fontSize: 14 }}>
+          Sense comptar res: proteïna en cada menjar (carn, peix, ous, iogurt o llegums), verdura al dinar i al sopar, i poc de picar. Amb això i l’entrenament ja vas bé.
+        </Txt>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: showDiet }} onPress={() => setShowDiet((v) => !v)}>
+          <Txt style={{ color: c.accent, fontWeight: '600' }}>{showDiet ? '▾ Amagar' : '▸ Calories, menú i llista de la compra'}</Txt>
         </Pressable>
-        {showMenu && (
-          <View style={{ gap: 6 }}>
-            {MENU.map((m) => (
-              <Txt key={m.meal} style={{ fontSize: 14 }}>
-                <Txt style={{ fontWeight: '700', fontSize: 14 }}>{m.meal}: </Txt>
-                {m.text}
-              </Txt>
-            ))}
-            {SWAPS.map((s) => (
-              <Txt key={s} muted style={{ fontSize: 13 }}>↔︎ {s}</Txt>
-            ))}
-            {MENU_ALTS.map((m) => (
-              <View key={m.name} style={{ gap: 4, marginTop: 6 }}>
-                <Txt style={{ fontWeight: '800' }}>{m.name}</Txt>
-                {m.meals.map((x) => (
-                  <Txt key={x.meal} style={{ fontSize: 14 }}>
-                    <Txt style={{ fontWeight: '700', fontSize: 14 }}>{x.meal}: </Txt>
-                    {x.text}
-                  </Txt>
-                ))}
+        {showDiet && (
+          <View style={{ gap: 12 }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Button small variant="secondary" title="−50" disabled={kcal - 50 < MIN_KCAL} onPress={() => setKcalTarget(kcal - 50)} />
+              <View style={{ alignItems: 'center' }}>
+                <Txt style={{ fontSize: 26, lineHeight: 32, fontWeight: '800' }}>{fmtNum(kcal)} kcal</Txt>
+                <Txt muted style={{ fontSize: 12 }}>objectiu diari (rang 2.300–2.550)</Txt>
               </View>
-            ))}
-          </View>
-        )}
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: showShop }} onPress={() => setShowShop((v) => !v)}>
-          <Txt style={{ color: c.accent, fontWeight: '600' }}>{showShop ? '▾' : '▸'} Llista de la compra (setmana del menú base)</Txt>
-        </Pressable>
-        {showShop && (
-          <View style={{ gap: 6 }}>
-            {SHOPPING.map((g) => (
-              <View key={g.group} style={{ gap: 2 }}>
-                <Txt style={{ fontWeight: '700' }}>{g.group}</Txt>
-                {g.items.map((i) => (
-                  <Txt key={i} muted style={{ fontSize: 14 }}>☐ {i}</Txt>
-                ))}
-              </View>
-            ))}
-            {Platform.OS === 'web' && (
+              <Button small variant="secondary" title="+50" onPress={() => setKcalTarget(kcal + 50)} />
+            </Row>
+            <Row style={{ justifyContent: 'space-between' }}>
               <Button
                 small
                 variant="secondary"
-                title="Copiar la llista"
-                onPress={() => copyText(SHOPPING.map((g) => `${g.group}:\n${g.items.map((i) => `- ${i}`).join('\n')}`).join('\n\n'))}
+                title="−10"
+                onPress={() => updateSettings({ proteinTarget: Math.max(80, proteinTarget - 10) })}
               />
+              <Txt>
+                Objectiu de proteïna: <Txt style={{ fontWeight: '800' }}>{proteinTarget} g/dia</Txt>
+              </Txt>
+              <Button small variant="secondary" title="+10" onPress={() => updateSettings({ proteinTarget: proteinTarget + 10 })} />
+            </Row>
+            <Row style={{ justifyContent: 'space-around' }}>
+              <Macro label="Proteïna" value={MACROS.protein} />
+              <Macro label="Greixos" value={MACROS.fat} />
+              <Macro label="Hidrats" value={`~${carbsFor(kcal)} g`} />
+            </Row>
+            <Txt muted style={{ fontSize: 12 }}>No baixes de {fmtNum(MIN_KCAL)} kcal de manera sostinguda.</Txt>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: showMenu }} onPress={() => setShowMenu((v) => !v)}>
+              <Txt style={{ color: c.accent, fontWeight: '600' }}>{showMenu ? '▾' : '▸'} Menú base i canvis ràpids</Txt>
+            </Pressable>
+            {showMenu && (
+              <View style={{ gap: 6 }}>
+                <Txt style={{ fontWeight: '800' }}>Menjars i entrenament</Txt>
+                {TIMING.map((t) => (
+                  <Txt key={t} muted style={{ fontSize: 13 }}>• {t}</Txt>
+                ))}
+                {MENU.map((m) => (
+                  <Txt key={m.meal} style={{ fontSize: 14 }}>
+                    <Txt style={{ fontWeight: '700', fontSize: 14 }}>{m.meal}: </Txt>
+                    {m.text}
+                  </Txt>
+                ))}
+                {SWAPS.map((s) => (
+                  <Txt key={s} muted style={{ fontSize: 13 }}>↔︎ {s}</Txt>
+                ))}
+                {MENU_ALTS.map((m) => (
+                  <View key={m.name} style={{ gap: 4, marginTop: 6 }}>
+                    <Txt style={{ fontWeight: '800' }}>{m.name}</Txt>
+                    {m.meals.map((x) => (
+                      <Txt key={x.meal} style={{ fontSize: 14 }}>
+                        <Txt style={{ fontWeight: '700', fontSize: 14 }}>{x.meal}: </Txt>
+                        {x.text}
+                      </Txt>
+                    ))}
+                  </View>
+                ))}
+              </View>
+            )}
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: showShop }} onPress={() => setShowShop((v) => !v)}>
+              <Txt style={{ color: c.accent, fontWeight: '600' }}>{showShop ? '▾' : '▸'} Llista de la compra (setmana del menú base)</Txt>
+            </Pressable>
+            {showShop && (
+              <View style={{ gap: 6 }}>
+                {SHOPPING.map((g) => (
+                  <View key={g.group} style={{ gap: 2 }}>
+                    <Txt style={{ fontWeight: '700' }}>{g.group}</Txt>
+                    {g.items.map((i) => (
+                      <Txt key={i} muted style={{ fontSize: 14 }}>☐ {i}</Txt>
+                    ))}
+                  </View>
+                ))}
+                {Platform.OS === 'web' && (
+                  <Button
+                    small
+                    variant="secondary"
+                    title="Copiar la llista"
+                    onPress={() => copyText(SHOPPING.map((g) => `${g.group}:\n${g.items.map((i) => `- ${i}`).join('\n')}`).join('\n\n'))}
+                  />
+                )}
+              </View>
             )}
           </View>
         )}

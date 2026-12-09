@@ -1,5 +1,5 @@
 // Què toca fer hui: sèries, escalfament i pes proposat, ajustat als modes i al temps disponible.
-import { getExercise, plannedSets, type Exercise } from './plan';
+import { getExercise, muscleOf, plannedSets, type Exercise } from './plan';
 import type { AppState } from './types';
 import { warmupRamp } from '@/logic/plates';
 import { lastLog, suggestFor } from '@/logic/progression';
@@ -30,9 +30,16 @@ export function planTodayInfo(
   // El teu ritme real (últimes sessions): els minuts que tens es corregeixen amb ell
   const pace = paceFactor(s.workouts, (w) => workoutEstimateSec(w, getExercise));
   const scale = s.settings.restScale ?? 'normal';
+  // Escalfament complet per al primer exercici de cada múscul; si el múscul ja ha treballat, n'hi ha prou amb 1 sèrie d'aproximació
+  const warmed = new Set<string>();
   const base = exercises.map((ex) => {
     const suggestion = suggestFor(ex, lastLog(s.workouts, ex.id));
-    const warmups = s.settings.warmupSets && suggestion.weight ? warmupRamp(ex, suggestion.weight, s.settings.plates) : [];
+    let warmups = s.settings.warmupSets && suggestion.weight ? warmupRamp(ex, suggestion.weight, s.settings.plates) : [];
+    const muscle = ex.muscle ?? muscleOf(ex.id);
+    if (muscle && warmups.length) {
+      if (warmed.has(muscle)) warmups = warmups.slice(-1);
+      warmed.add(muscle);
+    }
     // Amb un temps límit no es retalla per «pressa»: ho decideix el càlcul de temps
     const sets = plannedSets(ex, { quick: opts.minutes != null ? false : opts.quick, deload: opts.deload });
     return { ex, sets, warmups, weight: suggestion.weight != null ? fmtInput(suggestion.weight) : '' };

@@ -161,3 +161,22 @@ export function deloadAdvice(workouts: Workout[], days: TrainingDay[], today = n
   const suggest = (checked > 0 && stalled.length >= Math.max(2, Math.ceil(checked * 0.4))) || painCount >= 3;
   return { suggest, stalled, painCount };
 }
+
+/**
+ * Esforç objectiu d'un exercici concret: els principals segueixen el de la setmana (mai per davall de RIR 1),
+ * i els accessoris s'apuren una repetició més (són segurs prop de la fallada). En descàrrega, el de la setmana.
+ */
+export function rirFor(ex: { accessory?: boolean } | null | undefined, info: Pick<WeekInfo, 'rir' | 'deload'>): string {
+  if (!ex || info.deload) return info.rir;
+  const nums = info.rir.split(/[–-]/).map((n) => parseInt(n, 10)).filter((n) => !Number.isNaN(n));
+  if (!nums.length) return info.rir;
+  let lo = Math.min(...nums);
+  let hi = Math.max(...nums);
+  if (ex.accessory) {
+    lo = Math.max(0, lo - 1);
+    hi = Math.max(1, hi - 1);
+  } else if (hi <= 1) {
+    hi = 2; // amb dèficit, els principals mai a RIR 1 just
+  }
+  return lo === hi ? String(lo) : `${lo}–${hi}`;
+}

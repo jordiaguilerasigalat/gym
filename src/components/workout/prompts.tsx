@@ -11,13 +11,15 @@ const RIR_OPTIONS = [
 ];
 
 /** Pregunta ràpida després de cada sèrie: quantes repeticions més podies fer? */
-export function RirPrompt({ title, target, onAnswer, onDismiss }: { title: string; target: string; onAnswer: (rir: number) => void; onDismiss: () => void }) {
+export function RirPrompt({ title, target, accessory, onAnswer, onDismiss }: { title: string; target: string; accessory?: boolean; onAnswer: (rir: number) => void; onDismiss: () => void }) {
   const c = useColors();
   return (
     <Card style={{ borderColor: c.accent, borderWidth: 1 }}>
       <Label>Esforç de la sèrie</Label>
       <Txt style={{ fontWeight: '700' }}>{title}: quantes repeticions més podies fer amb bona tècnica?</Txt>
-      <Txt muted style={{ fontSize: 13 }}>Esta setmana l’objectiu és deixar-ne {target} en recambra (RIR {target}).</Txt>
+      <Txt muted style={{ fontSize: 13 }}>
+        Objectiu {accessory ? 'en este accessori' : 'en este exercici'}: deixar-ne {target} en recambra (RIR {target}).
+      </Txt>
       <Chips label="Repeticions en recambra" options={RIR_OPTIONS} value={null} onChange={onAnswer} />
       <Row>
         <Button small variant="ghost" title="Ara no" onPress={onDismiss} />
