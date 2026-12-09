@@ -2,8 +2,10 @@
 'use no memo';
 
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 
-import { Button, Card, H1, H2, Label, Notice, Row, Screen, Txt } from '@/components/ui';
+import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
+import { compareTargets } from '@/logic/compare';
 import { getExercise } from '@/data/plan';
 import { useDayName, useStore } from '@/data/store';
 import { formatDate, workoutDuration } from '@/logic/dates';
@@ -16,6 +18,7 @@ export default function Sessio() {
   const { state, deleteWorkout } = useStore();
   const dayName = useDayName();
   const w = state.workouts.find((x) => x.id === id);
+  const [cmpPick, setCmpPick] = useState<'prev' | 'month' | null>(null);
 
   if (!w) {
     return (
@@ -30,6 +33,14 @@ export default function Sessio() {
   const records = findRecords(w, before);
   const sets = w.exercises.reduce((n, e) => n + effectiveSets(e.sets).length, 0);
   const vol = w.exercises.reduce((n, e) => n + volume(effectiveSets(e.sets)), 0);
+
+  // Comparació amb la mateixa sessió d'abans (l'anterior o la de fa unes 4 setmanes)
+  const targets = compareTargets(w, state.workouts);
+  const cmpKind = cmpPick ?? (targets.month ? 'month' : 'prev');
+  const cmp = cmpKind === 'month' ? targets.month : targets.prev;
+  const cmpVol = cmp ? cmp.exercises.reduce((n, e) => n + volume(effectiveSets(e.sets)), 0) : 0;
+  const pct = (a: number, b: number) => (b > 0 ? Math.round(((a - b) / b) * 100) : null);
+  const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
 
   const remove = () =>
     confirm('Esborrar sessió', 'Esta sessió desapareixerà de l’historial.', 'Esborrar', () => {
@@ -54,6 +65,41 @@ export default function Sessio() {
             </Txt>
           )}
         </Card>
+
+        {cmp && (
+          <Card>
+            <H2>Comparat amb abans</H2>
+            {targets.month && targets.prev && targets.month.id !== targets.prev.id && (
+              <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+                <Toggle label="L’anterior" value={cmpKind === 'prev'} onChange={() => setCmpPick('prev')} />
+                <Toggle label="Fa ~4 setmanes" value={cmpKind === 'month'} onChange={() => setCmpPick('month')} />
+              </Row>
+            )}
+            <Txt muted style={{ fontSize: 13, textTransform: 'capitalize' }}>{formatDate(cmp.finishedAt)}</Txt>
+            {(() => {
+              const p = pct(vol, cmpVol);
+              return p != null ? (
+                <Notice tone={p >= 0 ? 'up' : 'keep'}>{`Volum total: ${fmtNum(Math.round(vol))} kg (${sign(p)} %)`}</Notice>
+              ) : null;
+            })()}
+            {w.exercises.map((log) => {
+              const ex = getExercise(log.exerciseId);
+              const old = cmp.exercises.find((e) => e.exerciseId === log.exerciseId);
+              if (!ex || !old || ex.kind !== 'reps') return null;
+              const a = bestE1rm(workSets(log.sets));
+              const b = bestE1rm(workSets(old.sets));
+              const p = pct(a, b);
+              if (p == null || a === 0) return null;
+              return (
+                <Txt key={log.exerciseId} style={{ fontSize: 14 }}>
+                  {p > 0 ? '⬆︎' : p < 0 ? '⬇︎' : '＝'} {ex.name}: {formatSets(ex, workSets(old.sets))} → {formatSets(ex, workSets(log.sets))}
+                  {p !== 0 ? ` (${sign(p)} %)` : ''}
+                </Txt>
+              );
+            })}
+            <Txt muted style={{ fontSize: 12 }}>El percentatge compara la força estimada (1RM) de la millor sèrie.</Txt>
+          </Card>
+        )}
 
         {records.length > 0 && (
           <Card>

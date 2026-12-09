@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { activityKcal, activityType, paceText, type Activity } from '@/data/activities';
 import { loadState } from '@/data/migrate';
-import { DEFAULT_DAYS, getExercise } from '@/data/plan';
+import { DEFAULT_DAYS, getExercise, muscleOf } from '@/data/plan';
 import { planTodayInfo } from '@/data/today';
 import { EMPTY_STATE, type Workout } from '@/data/types';
 import { musclesFor } from '@/logic/muscles';
@@ -225,5 +225,60 @@ describe('revisió del pla', async () => {
     expect(w['Pit']).toBeGreaterThanOrEqual(8);
     expect(w['Espatles']).toBeGreaterThanOrEqual(10);
     expect(getExercise('romanes-manuelles')?.name).toContain('romanés');
+  });
+});
+
+describe('caminades, objectius i comparar', async () => {
+  const { legsLoaded, walkDefaults, walkTrend } = await import('@/logic/walks');
+  const { goalProgress } = await import('@/logic/goals');
+  const { compareTargets } = await import('@/logic/compare');
+  const { backupJson, splitBackup } = await import('@/logic/backup-format');
+  const { EMPTY_STATE } = await import('@/data/types');
+  const walk = (date: string, km = 6.5) => ({ id: date, date, typeId: 'caminar', minutes: 80, km });
+
+  it('recorda la distància i detecta setmanes fluixes', () => {
+    expect(walkDefaults([]).km).toBe(6.5);
+    expect(walkDefaults([walk('2026-12-01', 7)]).km).toBe(7);
+    const days = Array.from({ length: 35 }, (_, i) => {
+      const d = new Date(Date.UTC(2026, 10, 4 + i));
+      return d.toISOString().slice(0, 10);
+    });
+    const habit = days.filter((d) => d < '2026-12-03').map((d) => walk(d));
+    const t = walkTrend([...habit, walk('2026-12-05')], '2026-12-09');
+    expect(t.avg).toBeGreaterThanOrEqual(5);
+    expect(t.low).toBe(true);
+    expect(walkTrend([], '2026-12-09').low).toBe(false);
+  });
+
+  it('avisa si ahir vas fer cames', () => {
+    const w = { id: 'x', dayKey: 'A', week: 1, startedAt: '2026-12-08T11:30:00', finishedAt: '2026-12-08T12:30:00', quick: false, deload: false,
+      exercises: [{ exerciseId: 'esquat', sets: [{ weight: 60, reps: 8 }] }, { exerciseId: 'lib-hip-thrust', sets: [{ weight: 60, reps: 10 }] }] };
+    expect(legsLoaded([w as never], getExercise, muscleOf, '2026-12-09')).toBe('ahir');
+    expect(legsLoaded([w as never], getExercise, muscleOf, '2026-12-11')).toBe(null);
+  });
+
+  it('progrés dels objectius (pujar i baixar)', () => {
+    const base = { id: 'g', createdAt: '2026-12-01' };
+    expect(goalProgress({ ...base, kind: 'lift', target: 100, start: 60 }, 80)).toBeCloseTo(0.5);
+    expect(goalProgress({ ...base, kind: 'bodyweight', target: 80, start: 86 }, 83)).toBeCloseTo(0.5);
+    expect(goalProgress({ ...base, kind: 'waist', target: 90, start: 98 }, 89)).toBe(1);
+    expect(goalProgress({ ...base, kind: 'lift', target: 100, start: null }, null)).toBe(0);
+  });
+
+  it('troba la sessió anterior i la de fa ~4 setmanes', () => {
+    const mk = (id: string, date: string) => ({ id, dayKey: 'A', week: 1, startedAt: date, finishedAt: date, quick: false, deload: false, exercises: [] });
+    const all = [mk('a', '2026-11-09T12:00:00'), mk('b', '2026-11-30T12:00:00'), mk('c', '2026-12-07T12:00:00')];
+    const r = compareTargets(all[2] as never, all as never);
+    expect(r.prev?.id).toBe('b');
+    expect(r.month?.id).toBe('a');
+  });
+
+  it('la còpia porta les fotos i es poden separar', () => {
+    const photos = [{ id: 'p1', date: '2026-12-01', pose: 'front' as const, data: 'data:image/jpeg;base64,AAAA' }];
+    const raw = JSON.parse(backupJson(EMPTY_STATE, photos));
+    const { data, photos: back } = splitBackup(raw);
+    expect(back).toHaveLength(1);
+    expect('photos' in (data as object)).toBe(false);
+    expect(splitBackup(JSON.parse(backupJson(EMPTY_STATE))).photos).toHaveLength(0);
   });
 });

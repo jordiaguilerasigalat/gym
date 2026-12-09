@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { getDay, getDays, setActivePlan, type DayKey, type Exercise } from './plan';
 import { splitCustomDays, splitDays, type SplitId } from './splits';
 import { loadState } from './migrate';
-import { EMPTY_STATE, type ActiveWorkout, type AppState, type BodyEntry, type MeasureEntry, type Settings, type Workout } from './types';
+import { EMPTY_STATE, type ActiveWorkout, type AppState, type BodyEntry, type Goal, type MeasureEntry, type Settings, type Workout } from './types';
 import { effectiveBlockWeek, localDateKey } from '@/logic/dates';
 import { lastLog, suggestFor } from '@/logic/progression';
 import { adjustForBlock, blockKind, nextBlockDays } from '@/logic/blocks';
@@ -80,6 +80,8 @@ type Store = {
   saveActivityType: (t: ActivityType) => void;
   deleteActivityType: (id: string) => void;
   setActiveActivity: (a: ActiveActivity | null) => void;
+  saveGoal: (g: Goal) => void;
+  deleteGoal: (id: string) => void;
 };
 
 
@@ -342,6 +344,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [],
   );
   const setActiveActivity = useCallback((a: ActiveActivity | null) => setState((s) => ({ ...s, activeActivity: a })), []);
+  const saveGoal = useCallback(
+    (g: Goal) => setState((s) => ({ ...s, goals: s.goals.some((x) => x.id === g.id) ? s.goals.map((x) => (x.id === g.id ? g : x)) : [...s.goals, g] })),
+    [],
+  );
+  const deleteGoal = useCallback((id: string) => setState((s) => ({ ...s, goals: s.goals.filter((x) => x.id !== id) })), []);
 
   const setWeekDays = useCallback((week: string, days: number | null) => {
     setState((s) => ({ ...s, weekOverride: days == null ? null : { week, days } }));
@@ -451,8 +458,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       saveActivityType,
       deleteActivityType,
       setActiveActivity,
+      saveGoal,
+      deleteGoal,
     }),
-    [ready, saveError, loadError, storageProtected, markBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity],
+    [ready, saveError, loadError, storageProtected, markBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity, saveGoal, deleteGoal],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

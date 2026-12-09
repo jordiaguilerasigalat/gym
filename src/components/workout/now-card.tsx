@@ -2,9 +2,10 @@
 'use no memo';
 
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 
 import { TechniqueBox } from '@/components/technique';
+import { videoSearchUrl } from '@/data/videos';
 import { Button, Card, H2, Label, Notice, Row, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
 import { ExerciseImage, ExerciseThumb } from '@/components/exercise-image';
@@ -131,7 +132,20 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
       )}
       {partner.length > 0 && <Txt muted style={{ fontSize: 13 }}>🔗 Alterna amb: {partner.join(', ')} (sense descans entre ells)</Txt>}
       <ExerciseImage id={ex.id} height={big ? 160 : 190} />
-      <TechniqueBox id={ex.id} />
+      {history.length === 0 && !isWarm && (
+        <Notice tone="first">
+          {`🆕 Exercici nou per a tu: mira el vídeo o «Com es fa» abans de la 1a sèrie. La 1a sèrie és per a aprendre el moviment; ajusta el pes a partir de la 2a.${ex.cue ? `\nClau: ${ex.cue}` : ''}`}
+        </Notice>
+      )}
+      {history.length === 0 && (
+        <Button
+          small
+          variant="secondary"
+          title="▶ Veure vídeo de com es fa"
+          onPress={() => Linking.openURL(videoSearchUrl(ex.id, ex.name)).catch(() => {})}
+        />
+      )}
+      <TechniqueBox key={`${ex.id}-${history.length === 0}`} id={ex.id} initiallyOpen={history.length === 0 && k === 0 && !isWarm} />
 
       {note && !editNote ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Editar la nota de l’exercici" onPress={() => setEditNote(true)}>

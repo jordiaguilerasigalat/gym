@@ -52,10 +52,7 @@ export async function shareOrSaveFile(name: string, text: string, mime: string):
   return true;
 }
 
-/** Text de la còpia de seguretat (sense la sessió en curs). */
-export function backupJson(state: AppState): string {
-  return JSON.stringify({ ...state, active: null }, null, 1);
-}
+export { backupJson, splitBackup } from './backup-format';
 
 const csvCell = (v: unknown) => {
   const s = v == null ? '' : String(v);

@@ -16,7 +16,8 @@ import { beep, notificationPermission, notificationsSupported, requestNotificati
 import { googleCalendarLinks, remindersIcs } from '@/logic/reminders';
 import { confirm } from '@/logic/confirm';
 import { localDateKey } from '@/logic/dates';
-import { bodyCsv, copyText, pickTextFileWeb, saveTextFile, workoutsCsv, workoutsTsv } from '@/logic/export';
+import { bodyCsv, copyText, pickTextFileWeb, saveTextFile, splitBackup, workoutsCsv, workoutsTsv } from '@/logic/export';
+import { importPhotos, type PhotoBackup } from '@/logic/photos';
 import { daysSinceBackup, isInstalled } from '@/logic/storage';
 
 const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5];
@@ -78,8 +79,11 @@ export default function Ajustos() {
     const text = await pickTextFileWeb();
     if (!text) return;
     let res: ReturnType<typeof loadState> = { error: 'invalid' };
+    let photos: PhotoBackup[] = [];
     try {
-      res = loadState(JSON.parse(text));
+      const parts = splitBackup(JSON.parse(text));
+      photos = parts.photos;
+      res = loadState(parts.data);
     } catch {}
     if (!('state' in res)) {
       setMsg(
@@ -93,11 +97,15 @@ export default function Ajustos() {
     const n = next.workouts.length;
     confirm(
       'Restaurar còpia',
-      `Se substituiran totes les dades actuals per les de la còpia (${n} entrenaments).`,
+      `Se substituiran totes les dades actuals per les de la còpia (${n} entrenaments${photos.length ? ` i ${photos.length} fotos` : ''}).`,
       'Restaurar',
       () => {
         replaceState(next);
         setMsg(`Còpia restaurada: ${n} entrenaments.`);
+        if (photos.length)
+          importPhotos(photos)
+            .then((k) => setMsg(`Còpia restaurada: ${n} entrenaments i ${k} fotos.`))
+            .catch(() => setMsg(`Còpia restaurada: ${n} entrenaments. Les fotos no s’han pogut guardar en este navegador.`));
       },
     );
   };
@@ -281,7 +289,7 @@ export default function Ajustos() {
         <H2>Les teues dades</H2>
         <Txt muted style={{ fontSize: 13 }}>
           Tot es guarda només en este mòbil{Platform.OS === 'web' ? ' (en el navegador)' : ''}. Fes de tant en tant una còpia de seguretat
-          per si canvies de mòbil o esborres les dades del navegador.
+          per si canvies de mòbil o esborres les dades del navegador. La còpia inclou les fotos.
         </Txt>
         <Txt style={{ fontSize: 13 }}>
           Última còpia:{' '}

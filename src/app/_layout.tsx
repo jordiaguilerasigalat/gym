@@ -19,6 +19,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const c = useColors();
   useEffect(() => {
     (globalThis as { __gymReady?: boolean }).__gymReady = true;
+    if (typeof document !== 'undefined') document.getElementById('gym-splash')?.remove();
   }, []);
   const saveRaw = async () => {
     const raw = await AsyncStorage.getItem('gym/state/v1').catch(() => null);
@@ -45,6 +46,7 @@ const PARENT: Record<string, Href> = {
   'editar-pla': '/pla',
   fotos: '/cos',
   records: '/progres',
+  objectius: '/progres',
 };
 
 function BackButton({ route }: { route: string }) {
@@ -75,6 +77,7 @@ function Navigator() {
     SplashScreen.hideAsync().catch(() => {});
     // Avisa la pàgina que l'app ha arrancat (amaga el botó «Reparar»)
     (globalThis as { __gymReady?: boolean }).__gymReady = true;
+    if (typeof document !== 'undefined') document.getElementById('gym-splash')?.remove();
   }, [ready]);
 
   return (
@@ -104,6 +107,8 @@ function Navigator() {
       <Stack.Screen name="records" options={{ title: 'Rècords personals' }} />
       <Stack.Screen name="activitats" options={{ title: 'Altres activitats' }} />
       <Stack.Screen name="cami" options={{ title: 'El teu camí' }} />
+      <Stack.Screen name="mobilitat" options={{ title: 'Mobilitat' }} />
+      <Stack.Screen name="objectius" options={{ title: 'Objectius' }} />
       <Stack.Screen name="exercicis/nou" options={{ title: 'Exercici propi' }} />
     </Stack>
     <StorageBanner />

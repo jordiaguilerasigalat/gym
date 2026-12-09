@@ -166,6 +166,7 @@ const head = `
       .gym-bar .p{background:#fff;color:#2F5D50}.gym-bar .s{background:transparent;color:#fff;opacity:.85}
     </style>
     <script>
+      window.__gymBuilt = ${Date.now()};
       (function () {
         var sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
         // Arregla l'app sense tocar les dades: esborra els fitxers guardats i la torna a descarregar
@@ -239,7 +240,22 @@ const head = `
 let html = readFileSync(join(DIST, 'index.html'), 'utf8');
 html = html.replace('<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />',
   '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />');
-html = html.replace('</head>', head);
+// Arrencada més ràpida: les peces de la pantalla d'inici es descarreguen alhora que el motor de l'app
+// (sense esperar que aquest les demane), i una pantalla de càrrega es veu al moment.
+const JS_DIR = join(DIST, '_expo/static/js/web');
+const preloads = readdirSync(JS_DIR)
+  .filter((f) => /^_layout-[0-9a-f]+\.js$/.test(f) || (/^index-[0-9a-f]+\.js$/.test(f) && readFileSync(join(JS_DIR, f), 'utf8').includes('Hui toca entrenar')))
+  .map((f) => `<link rel="preload" as="script" href="${base}_expo/static/js/web/${f}" />`)
+  .join('\n    ');
+html = html.replace('</head>', `    ${preloads}\n` + head);
+html = html.replace(
+  '<div id="root">',
+  `<div id="gym-splash" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font:600 17px system-ui,-apple-system,Roboto,sans-serif;background:#F4F5F7;color:#2F5D50;z-index:1">
+      <div style="font-size:44px">🏋️</div><div>Gym</div><div style="font-weight:400;font-size:14px;opacity:.7">Carregant…</div>
+    </div>
+    <style>@media (prefers-color-scheme: dark){#gym-splash{background:#111418!important;color:#9fd3c0!important}}</style>
+    <div id="root">`,
+);
 writeFileSync(join(DIST, 'index.html'), html);
 copyFileSync(join(DIST, 'index.html'), join(DIST, '404.html'));
 writeFileSync(join(DIST, '.nojekyll'), '');

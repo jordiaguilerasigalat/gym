@@ -143,6 +143,8 @@ export type AppState = {
   activities: Activity[];
   /** Tipus d'activitat creats per l'usuari */
   activityTypes: ActivityType[];
+  /** Objectius personals (marca en un exercici, pes, cintura, km caminats per setmana) */
+  goals: Goal[];
   /** Activitat amb el cronòmetre en marxa */
   activeActivity: ActiveActivity | null;
 };
@@ -249,7 +251,22 @@ export const EMPTY_STATE: AppState = {
   measures: [],
   activities: [],
   activityTypes: [],
+  goals: [],
   activeActivity: null,
   // Una instal·lació nova no ha de veure novetats antigues
   seenRelease: CHANGELOG[0]?.id ?? null,
+};
+
+export type GoalKind = 'lift' | 'bodyweight' | 'waist' | 'walkKm';
+export type Goal = {
+  id: string;
+  kind: GoalKind;
+  /** Només per a 'lift' */
+  exerciseId?: string;
+  target: number;
+  /** Valor quan es va crear (per a calcular el percentatge) */
+  start: number | null;
+  createdAt: string;
+  /** Data en què es va aconseguir */
+  doneAt?: string;
 };

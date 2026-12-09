@@ -49,6 +49,7 @@ export function loadState(raw: unknown): LoadResult {
       block: p.block ?? 1,
       activities: p.activities ?? [],
       activityTypes: p.activityTypes ?? [],
+      goals: p.goals ?? [],
       activeActivity: p.activeActivity ?? null,
       // Dades guardades d'abans de les novetats: se'ls ensenyaran
       seenRelease: p.seenRelease ?? null,

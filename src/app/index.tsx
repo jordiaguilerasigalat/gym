@@ -7,6 +7,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { BackupReminder } from '@/components/backup';
 import { WhatsNew } from '@/components/whats-new';
+import { WalkCard } from '@/components/walk-card';
 import { ExerciseThumb } from '@/components/exercise-image';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
@@ -323,6 +324,11 @@ export default function Home() {
         </Card>
       )}
 
+      {!state.active && <WalkCard />}
+      {!state.active && !trainingToday && !trainedToday && (
+        <Button variant="secondary" title="🧘 Dia de descans: mobilitat de 10 min" onPress={() => router.push('/mobilitat')} />
+      )}
+
       <Row>
         <Button style={{ flex: 1 }} variant="secondary" title="Progrés" onPress={() => router.push('/progres')} />
         <Button style={{ flex: 1 }} variant="secondary" title="Cos" onPress={() => router.push('/cos')} />
@@ -338,12 +344,30 @@ export default function Home() {
         <Button style={{ flex: 1 }} variant="secondary" title="🗺️ El teu camí" onPress={() => router.push('/cami')} />
         <Button style={{ flex: 1 }} variant="secondary" title="🏃 Altra activitat" onPress={() => router.push('/activitats')} />
       </Row>
+      <Row>
+        <Button style={{ flex: 1 }} variant="secondary" title="🎯 Objectius" onPress={() => router.push('/objectius')} />
+        <Button style={{ flex: 1 }} variant="secondary" title="🧘 Mobilitat" onPress={() => router.push('/mobilitat')} />
+      </Row>
 
       {last && (
         <Txt muted style={{ textAlign: 'center', fontSize: 13 }}>
           Últim entrenament: {dayName(last.dayKey)}, {formatDate(last.finishedAt)} · {state.workouts.length} en total
         </Txt>
       )}
+      <BuildStamp />
     </Screen>
+  );
+}
+
+/** Data i hora en què es va publicar la versió que tens (la posa el script de la PWA). */
+function BuildStamp() {
+  const built = (globalThis as { __gymBuilt?: number }).__gymBuilt;
+  if (!built) return null;
+  const d = new Date(built);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return (
+    <Txt muted style={{ textAlign: 'center', fontSize: 11, opacity: 0.7 }}>
+      {`Última actualització: ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} a les ${two(d.getHours())}:${two(d.getMinutes())}`}
+    </Txt>
   );
 }

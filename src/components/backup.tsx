@@ -5,13 +5,15 @@ import { Spacing, useColors } from '@/constants/theme';
 import { useStore } from '@/data/store';
 import { localDateKey } from '@/logic/dates';
 import { backupJson, shareOrSaveFile } from '@/logic/export';
+import { exportPhotos } from '@/logic/photos';
 import { BACKUP_REMINDER_DAYS, daysSinceBackup, isInstalled } from '@/logic/storage';
 
 /** Fa la còpia de seguretat (compartir o descarregar) i apunta la data. */
 export function useBackup() {
   const { state, markBackup } = useStore();
   return async () => {
-    const ok = await shareOrSaveFile(`gym-copia-${localDateKey(new Date())}.json`, backupJson(state), 'application/json');
+    const photos = await exportPhotos().catch(() => []);
+    const ok = await shareOrSaveFile(`gym-copia-${localDateKey(new Date())}.json`, backupJson(state, photos), 'application/json');
     if (ok) markBackup();
     return ok;
   };

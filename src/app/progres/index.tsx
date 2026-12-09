@@ -26,6 +26,7 @@ import {
   weekStreak,
 } from '@/logic/stats';
 import { strengthVsWeight, weekSummary } from '@/logic/summary';
+import { addDays } from '@/logic/body';
 
 const MONTHS = ['Gener', 'Febrer', 'Març', 'Abril', 'Maig', 'Juny', 'Juliol', 'Agost', 'Setembre', 'Octubre', 'Novembre', 'Desembre'];
 const WEEK_HEAD = ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'];
@@ -79,6 +80,7 @@ export default function Progres() {
       </Txt>
 
       <Button variant="secondary" title="🏆 Rècords personals" onPress={() => router.push('/records')} />
+      <Button variant="secondary" title="🎯 Objectius" onPress={() => router.push('/objectius')} />
 
       <WeekCard />
 
@@ -275,6 +277,10 @@ function WeekCard() {
   const pct = s.prevVolume > 0 ? Math.round(((s.volume - s.prevVolume) / s.prevVolume) * 100) : null;
   const dw = s.weightAvg != null && s.prevWeightAvg != null ? s.weightAvg - s.prevWeightAvg : null;
   const f1 = (n: number) => n.toFixed(1).replace('.', ',');
+  const mon = mondayKey(new Date());
+  const acts = state.activities.filter((a) => a.date >= mon);
+  const prevActs = state.activities.filter((a) => a.date >= addDays(mon, -7) && a.date < mon);
+  const km = acts.reduce((n, a) => n + (a.km ?? 0), 0);
   return (
     <Card>
       <H2>Resum de la setmana</H2>
@@ -292,6 +298,12 @@ function WeekCard() {
           value={s.weightAvg != null ? `${f1(s.weightAvg)} kg` : '—'}
           sub={dw == null ? 'pesa’t 3–4 dies' : `${dw > 0 ? '+' : ''}${f1(dw)} kg`}
           ok={dw == null ? null : dw <= 0 && dw >= -0.6}
+        />
+        <Mini
+          label="Caminades i altres"
+          value={`${acts.length}${km > 0 ? ` · ${f1(km)} km` : ''}`}
+          sub={`l’anterior: ${prevActs.length}`}
+          ok={acts.length > 0 ? true : null}
         />
       </Row>
       <Txt muted style={{ fontSize: 12, color: c.textSecondary }}>Volum = kg × repeticions de les sèries de treball (sense escalfament).</Txt>

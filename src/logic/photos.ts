@@ -1,6 +1,6 @@
 /**
  * Fotos de progrés: es guarden només en este navegador (IndexedDB), mai s'envien enlloc.
- * Són massa grans per a la còpia de seguretat JSON: es poden descarregar una a una.
+ * Van dins de la còpia de seguretat (codificades en el JSON) perquè es puguen passar a un altre mòbil.
  */
 export type Pose = 'front' | 'side' | 'back';
 export const POSE_LABEL: Record<Pose, string> = { front: 'Davant', side: 'Perfil', back: 'Esquena' };
@@ -135,4 +135,40 @@ export async function exercisePhotoUrl(exerciseId: string): Promise<string | nul
   const url = row ? URL.createObjectURL(row.blob) : null;
   urlCache.set(exerciseId, url);
   return url;
+}
+
+// ---------- Còpia de seguretat de les fotos ----------
+
+export type PhotoBackup = { id: string; date: string; pose: Pose; data: string };
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+/** Totes les fotos (progrés i exercicis propis) en format de text per a la còpia. */
+export async function exportPhotos(): Promise<PhotoBackup[]> {
+  if (!photosSupported()) return [];
+  const rows = await tx<PhotoRow[]>('readonly', (s) => s.getAll() as IDBRequest<PhotoRow[]>);
+  return Promise.all(rows.map(async (r) => ({ id: r.id, date: r.date, pose: r.pose, data: await blobToDataUrl(r.blob) })));
+}
+
+/** Substitueix les fotos per les d'una còpia. */
+export async function importPhotos(list: PhotoBackup[]): Promise<number> {
+  if (!photosSupported()) return 0;
+  await tx('readwrite', (s) => s.clear());
+  let n = 0;
+  for (const p of list) {
+    if (!p || typeof p.id !== 'string' || typeof p.data !== 'string' || !p.data.startsWith('data:image/')) continue;
+    const blob = await (await fetch(p.data)).blob();
+    await tx('readwrite', (s) => s.put({ id: p.id, date: p.date ?? '', pose: p.pose ?? 'front', blob } satisfies PhotoRow));
+    n++;
+  }
+  urlCache.clear();
+  listeners.forEach((f) => f());
+  return n;
 }

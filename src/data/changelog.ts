@@ -5,6 +5,20 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09g',
+    date: '9/12/2026',
+    title: 'Caminades, objectius i més',
+    items: [
+      '🚶 «Caminada feta» d’un toc a l’inici (recorda la teua distància). Si el dia abans vas fer cames, t’avisa que la faces suau, i si una setmana camines menys del normal, també.',
+      'Les caminades i les altres activitats ara surten a l’historial i al resum de la setmana.',
+      '🆕 Exercicis nous: la primera vegada et mostra el vídeo i «Com es fa» obert.',
+      '🎯 Objectius: marca en un exercici, pes, cintura o km caminats, amb barra de progrés.',
+      '🧘 Mobilitat guiada de 10 min per als dies de descans.',
+      'Cada sessió de l’historial es compara amb l’anterior o amb la de fa unes 4 setmanes.',
+      'La còpia de seguretat ara inclou les fotos, i l’app arranca el doble de ràpid. Baix de tot de l’inici veus quan es va actualitzar.',
+    ],
+  },
+  {
     id: '2026-12-09f',
     date: '9/12/2026',
     title: 'Pla de 3 dies revisat',
