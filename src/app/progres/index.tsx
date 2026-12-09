@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Button, Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
-import { DAYS } from '@/data/plan';
+import { getDays, getExercise, type Exercise } from '@/data/plan';
 import { useDayName, useStore } from '@/data/store';
 import { localDateKey } from '@/logic/dates';
 import { fmtKg, fmtNum } from '@/logic/format';
@@ -34,6 +34,17 @@ export default function Progres() {
   const thisWeek = mondayKey(today);
   const muscles = setsPerMuscle(workouts, thisWeek);
   const maxMuscle = Math.max(1, ...muscles.map((m) => m.sets));
+
+  // Exercicis del pla per dies i, a banda, els que tenen historial però ja no estan en el pla
+  const inPlan = new Set(getDays().flatMap((d) => d.exercises.map((e) => e.id)));
+  const others = [...new Set(workouts.flatMap((w) => w.exercises.filter((e) => e.sets.length > 0).map((e) => e.exerciseId)))]
+    .filter((id) => !inPlan.has(id))
+    .map((id) => getExercise(id))
+    .filter((e): e is Exercise => !!e);
+  const groups = [
+    ...getDays().map((d) => ({ key: d.key as string, label: `Dia ${d.key} · ${dayName(d.key)}`, exercises: d.exercises })),
+    ...(others.length ? [{ key: 'altres', label: 'Altres exercicis (fora del pla)', exercises: others }] : []),
+  ];
 
   if (workouts.length === 0) {
     return (
@@ -75,9 +86,9 @@ export default function Progres() {
         ))}
       </Card>
 
-      {DAYS.map((d) => (
+      {groups.map((d) => (
         <Card key={d.key}>
-          <Label>Dia {d.key} · {dayName(d.key)}</Label>
+          <Label>{d.label}</Label>
           {d.exercises.map((ex) => {
             const series = exerciseSeries(workouts, ex.id);
             const pr = personalRecords(series);

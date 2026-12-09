@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
-import { DAYS, getDay, weekInfo, type DayKey } from '@/data/plan';
+import { getDays, getDay, weekInfo, type DayKey } from '@/data/plan';
 import { useDayName, useStore } from '@/data/store';
 import { currentReview, waistDue } from '@/logic/body';
 import { formatDate, localDateKey, weekdayName, weekOfBlock } from '@/logic/dates';
@@ -98,7 +98,7 @@ export default function Home() {
         <Card>
           <Label>Pròxim entrenament</Label>
           <Row style={{ gap: Spacing.sm, alignItems: 'stretch' }}>
-            {DAYS.map((d) => {
+            {getDays().map((d) => {
               const sel = d.key === dayKey;
               return (
                 <Pressable

@@ -1,4 +1,4 @@
-import type { DayKey } from './plan';
+import type { CustomDays, DayKey, Exercise } from './plan';
 
 /** Sèrie guardada. En exercicis per temps, `reps` són segons. */
 export type SetLog = { weight: number; reps: number };
@@ -82,6 +82,10 @@ export type AppState = {
   /** Revisions ja aplicades, p. ex. «2026-12-01/15» (inici del bloc / dia). */
   reviewsDone: string[];
   settings: Settings;
+  /** Exercicis de cada dia modificats en l'editor (null = pla original) */
+  customDays: CustomDays | null;
+  /** Exercicis creats per l'usuari (es guarden encara que es lleven del pla, per a l'historial) */
+  customExercises: Exercise[];
 };
 
 export type Settings = {
@@ -134,4 +138,6 @@ export const EMPTY_STATE: AppState = {
   kcalTarget: DEFAULT_KCAL,
   reviewsDone: [],
   settings: DEFAULT_SETTINGS,
+  customDays: null,
+  customExercises: [],
 };

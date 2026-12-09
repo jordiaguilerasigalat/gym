@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { getDay, plannedSets, type DayKey } from './plan';
+import { getDay, plannedSets, setActivePlan, type DayKey, type Exercise } from './plan';
 import { DEFAULT_SETTINGS, EMPTY_STATE, type ActiveWorkout, type AppState, type BodyEntry, type Settings, type Workout } from './types';
 import { localDateKey, weekOfBlock } from '@/logic/dates';
 import { lastLog, suggestFor } from '@/logic/progression';
@@ -23,6 +23,9 @@ type Store = {
   markReview: (key: string) => void;
   replaceState: (next: AppState) => void;
   updateSettings: (patch: Partial<Settings>) => void;
+  setDayExercises: (key: DayKey, list: Exercise[]) => void;
+  resetPlan: () => void;
+  addExerciseToActive: (ex: Exercise) => void;
 };
 
 /** Comprova i completa un estat importat (còpia de seguretat). */
@@ -43,6 +46,8 @@ function newId() {
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(EMPTY_STATE);
+  // El pla actiu (amb els canvis de l'editor) es fixa abans de pintar les pantalles
+  setActivePlan(state.customDays, state.customExercises);
   const [ready, setReady] = useState(false);
   const loaded = useRef(false);
   const stateRef = useRef(state);
@@ -170,6 +175,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const replaceState = useCallback((next: AppState) => setState(next), []);
 
+  const archive = (s: AppState, list: Exercise[]) => {
+    const custom = list.filter((e) => e.id.startsWith('custom-') && !s.customExercises.some((c) => c.id === e.id));
+    return custom.length ? [...s.customExercises, ...custom] : s.customExercises;
+  };
+
+  const setDayExercises = useCallback((key: DayKey, list: Exercise[]) => {
+    setState((s) => ({
+      ...s,
+      customDays: { ...(s.customDays ?? {}), [key]: list },
+      customExercises: archive(s, list).map((c) => list.find((e) => e.id === c.id) ?? c),
+    }));
+  }, []);
+
+  const resetPlan = useCallback(() => setState((s) => ({ ...s, customDays: null })), []);
+
+  const addExerciseToActive = useCallback((ex: Exercise) => {
+    setState((s) => {
+      if (!s.active) return s;
+      const suggestion = suggestFor(ex, lastLog(s.workouts, ex.id));
+      const weight = suggestion.weight != null ? String(suggestion.weight).replace('.', ',') : '';
+      return {
+        ...s,
+        customExercises: archive(s, [ex]),
+        active: {
+          ...s.active,
+          exercises: [
+            ...s.active.exercises,
+            { exerciseId: ex.id, pain: false, sets: Array.from({ length: ex.sets }, () => ({ weight, reps: '', done: false })) },
+          ],
+        },
+      };
+    });
+  }, []);
+
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
   }, []);
@@ -189,8 +228,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       markReview,
       replaceState,
       updateSettings,
+      setDayExercises,
+      resetPlan,
+      addExerciseToActive,
     }),
-    [ready, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, setKcalTarget, markReview, replaceState, updateSettings],
+    [ready, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, resetPlan, addExerciseToActive],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { LineChart } from '@/components/line-chart';
 import { Button, Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
-import { getExercise, LOAD_LABEL, MUSCLE_OF } from '@/data/plan';
+import { getExercise, LOAD_LABEL, muscleOf } from '@/data/plan';
 import { useStore } from '@/data/store';
 import { formatDate } from '@/logic/dates';
 import { fmtKg, fmtNum } from '@/logic/format';
@@ -57,7 +57,7 @@ export default function ExerciseProgress() {
       <Stack.Screen options={{ title: ex.name }} />
       <Screen>
         <Txt muted style={{ fontSize: 13 }}>
-          {MUSCLE_OF[ex.id]} · {ex.sets} × {ex.repMin}–{ex.repMax}
+          {muscleOf(ex.id) ?? 'Altres'} · {ex.sets} × {ex.repMin}–{ex.repMax}
           {ex.kind === 'time' ? ' s' : ''} · {LOAD_LABEL[ex.load]}
         </Txt>
 

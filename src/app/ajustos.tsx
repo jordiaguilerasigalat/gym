@@ -3,7 +3,7 @@ import { Linking, Platform, Pressable, Text, TextInput, View } from 'react-nativ
 
 import { Button, Card, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
-import { DAYS } from '@/data/plan';
+import { getDays } from '@/data/plan';
 import { normalizeState, useDayName, useStore } from '@/data/store';
 import type { Alerts, Reminders } from '@/data/types';
 import { beep, notificationPermission, notificationsSupported, requestNotifications, unlockAudio, vibrate } from '@/logic/alerts';
@@ -41,7 +41,7 @@ export default function Ajustos() {
   const setAlerts = (patch: Partial<Alerts>) => updateSettings({ alerts: { ...settings.alerts, ...patch } });
   const setRem = (patch: Partial<Reminders>) => updateSettings({ reminders: { ...settings.reminders, ...patch } });
   const r = settings.reminders;
-  const namesText = DAYS.map((d) => dayName(d.key)).join(' → ');
+  const namesText = getDays().map((d) => dayName(d.key)).join(' → ');
 
   const askNotify = async (on: boolean) => {
     if (on) {
@@ -89,7 +89,7 @@ export default function Ajustos() {
       <Card>
         <H2>Noms dels dies</H2>
         <Txt muted style={{ fontSize: 13 }}>Posa-li a cada dia el nom que vulgues. Els exercicis no canvien.</Txt>
-        {DAYS.map((d) => (
+        {getDays().map((d) => (
           <Row key={d.key}>
             <Text style={{ color: c.accent, fontWeight: '800', fontSize: 18, width: 22 }}>{d.key}</Text>
             <TextInput

@@ -1,4 +1,4 @@
-import { DAYS, type DayKey } from '@/data/plan';
+import { DEFAULT_DAYS as DAYS, type DayKey } from '@/data/plan';
 import type { Workout } from '@/data/types';
 import { daysBetween, localDateKey } from './dates';
 

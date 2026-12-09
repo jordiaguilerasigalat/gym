@@ -1,4 +1,4 @@
-import { MUSCLE_OF, MUSCLES, type Exercise, type Muscle } from '@/data/plan';
+import { muscleOf, MUSCLES, type Exercise, type Muscle } from '@/data/plan';
 import type { SetLog, Workout } from '@/data/types';
 import { daysBetween, localDateKey } from './dates';
 import { bestE1rm, e1rm, maxWeight, volume } from './progression';
@@ -140,7 +140,7 @@ export function setsPerMuscle(workouts: Workout[], sinceKey: string): { muscle: 
   for (const w of workouts) {
     if (daysBetween(sinceKey, localDateKey(new Date(w.finishedAt))) < 0) continue;
     for (const e of w.exercises) {
-      const m = MUSCLE_OF[e.exerciseId];
+      const m = muscleOf(e.exerciseId);
       if (m) counts.set(m, (counts.get(m) ?? 0) + e.sets.length);
     }
   }

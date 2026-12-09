@@ -18,6 +18,7 @@ Per a tindre-la com una app: en Android (Chrome) menú ⋮ → *Afegeix a la pan
 - **Molèstia**: marca un exercici amb dolor i t’avisarà el pròxim dia.
 - **Historial** de sessions amb volum, 1RM estimat i **rècords nous**.
 - **Cos i hàbits**: pes en dejú amb mitjana de 7 dies i ritme setmanal, cintura (dies 1, 15 i 29), passos i son, revisió automàtica del dia 15 (ajust de calories) i dieta amb macros i menú base.
+- **Editor del pla** (Pla → Editar): afegir exercicis (biblioteca de més de 40 o un de nou), llevar-los, canviar-los per altres, ordenar-los i ajustar sèries, repeticions, descans i increment de pes. Es pot tornar al pla original.
 - **Ajustos**: noms dels dies, dies que vas al gimnàs (la rotació A → B → C no es perd si canvies de dia), avisos del descans, recordatoris al calendari del mòbil (entrenament, pesar-se, cintura), còpia de seguretat i exportació a CSV.
 - **Progrés**: gràfica de cada exercici (1RM estimat, pes màxim, volum, reps), rècords personals, calendari d'entrenaments, ratxa de setmanes amb 3 sessions i sèries per grup muscular de la setmana.
 

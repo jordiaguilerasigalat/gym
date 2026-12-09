@@ -1,4 +1,5 @@
 // Pla del mes 1 — Recomposició corporal (3 dies/setmana: dilluns, dimecres i divendres)
+import { LIBRARY } from './library';
 
 export type LoadType = 'barra' | 'manuelles' | 'maquina' | 'corporal';
 
@@ -21,6 +22,8 @@ export type Exercise = {
   alternative?: string;
   /** Els accessoris són els que es retallen en «mode pressa» */
   accessory?: boolean;
+  /** Grup muscular principal (per als exercicis afegits) */
+  muscle?: Muscle;
 };
 
 export type DayKey = 'A' | 'B' | 'C';
@@ -58,7 +61,8 @@ export function weekInfo(week: number) {
   return { week, rir: '1–2', goal: 'Continuar pujant càrregues', weight: 'Doble progressió en cada exercici' };
 }
 
-export const DAYS: TrainingDay[] = [
+/** Pla original. El pla actiu (amb els canvis de l'editor) s'obté amb getDays(). */
+export const DEFAULT_DAYS: TrainingDay[] = [
   {
     key: 'A',
     name: 'Dia A',
@@ -257,14 +261,48 @@ export const DAYS: TrainingDay[] = [
   },
 ];
 
-export const ALL_EXERCISES: Exercise[] = DAYS.flatMap((d) => d.exercises);
+export type CustomDays = Partial<Record<DayKey, Exercise[]>>;
 
-export function getDay(key: string): TrainingDay | undefined {
-  return DAYS.find((d) => d.key === key);
+let activeDays: TrainingDay[] = DEFAULT_DAYS;
+let archive: Exercise[] = [];
+
+/** El magatzem crida açò amb els canvis de l'editor del pla. */
+export function setActivePlan(custom: CustomDays | null | undefined, archived: Exercise[] = []) {
+  activeDays = DEFAULT_DAYS.map((d) => (custom?.[d.key] ? { ...d, exercises: custom[d.key]! } : d));
+  archive = archived;
 }
 
+export function getDays(): TrainingDay[] {
+  return activeDays;
+}
+
+export function getDay(key: string): TrainingDay | undefined {
+  return activeDays.find((d) => d.key === key);
+}
+
+/** Busca un exercici: primer en el pla actiu, després els creats, l'original i la biblioteca. */
 export function getExercise(id: string): Exercise | undefined {
-  return ALL_EXERCISES.find((e) => e.id === id);
+  for (const d of activeDays) {
+    const e = d.exercises.find((x) => x.id === id);
+    if (e) return e;
+  }
+  return (
+    archive.find((e) => e.id === id) ??
+    DEFAULT_DAYS.flatMap((d) => d.exercises).find((e) => e.id === id) ??
+    LIBRARY.find((e) => e.id === id)
+  );
+}
+
+/** Tots els exercicis que es poden triar en l'editor (pla original + biblioteca + creats). */
+export function catalog(): Exercise[] {
+  const seen = new Set<string>();
+  const out: Exercise[] = [];
+  for (const e of [...DEFAULT_DAYS.flatMap((d) => d.exercises), ...LIBRARY, ...archive]) {
+    if (seen.has(e.id)) continue;
+    seen.add(e.id);
+    out.push(e);
+  }
+  return out;
 }
 
 /** Quantes sèries toquen hui segons els modes actius. */
@@ -319,3 +357,7 @@ export const MUSCLE_OF: Record<string, Muscle> = {
   bessons: 'Bessons',
   abdomen: 'Abdomen',
 };
+
+export function muscleOf(id: string): Muscle | undefined {
+  return getExercise(id)?.muscle ?? MUSCLE_OF[id];
+}

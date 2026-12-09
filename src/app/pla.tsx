@@ -1,8 +1,9 @@
+import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
+import { Button, Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
-import { DAYS, GENERAL_WARMUP, LOAD_LABEL, RULES, WEEKS } from '@/data/plan';
+import { getDays, GENERAL_WARMUP, LOAD_LABEL, RULES, WEEKS } from '@/data/plan';
 import { useDayName } from '@/data/store';
 import { fmtSeconds } from '@/logic/format';
 
@@ -11,6 +12,7 @@ export default function Pla() {
   const dayName = useDayName();
   return (
     <Screen>
+      <Button title="✎ Editar exercicis del pla" onPress={() => router.push('/editar-pla')} />
       <Card>
         <Label>Mes 1 · Recomposició corporal</Label>
         <Txt>3 dies per setmana (per defecte dilluns, dimecres i divendres; es pot canviar en Ajustos), 65–80 min per sessió.</Txt>
@@ -46,7 +48,7 @@ export default function Pla() {
         ))}
       </Card>
 
-      {DAYS.map((d) => (
+      {getDays().map((d) => (
         <Card key={d.key}>
           <Label>Dia {d.key}</Label>
           <H2>{dayName(d.key)}</H2>

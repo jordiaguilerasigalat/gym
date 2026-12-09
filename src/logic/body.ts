@@ -1,4 +1,4 @@
-import { DAYS } from '@/data/plan';
+import { getDays } from '@/data/plan';
 import type { AppState, BodyEntry } from '@/data/types';
 import { daysBetween, localDateKey } from './dates';
 import { bestE1rm } from './progression';
@@ -71,7 +71,7 @@ export function waistDue(state: AppState, today: string): number | null {
 export function strengthTrend(state: AppState): { up: number; down: number } {
   let up = 0;
   let down = 0;
-  for (const day of DAYS) {
+  for (const day of getDays()) {
     for (const ex of day.exercises.slice(0, 3)) {
       const s = exerciseSeries(state.workouts, ex.id);
       if (s.length < 2) continue;

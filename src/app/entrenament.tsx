@@ -3,6 +3,7 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 
+import { ExercisePicker } from '@/components/exercise-picker';
 import { RestTimer } from '@/components/rest-timer';
 import { Button, Card, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
@@ -11,7 +12,7 @@ import { activeSeconds, useDayName, useStore } from '@/data/store';
 import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
 import { unlockAudio } from '@/logic/alerts';
 import { confirm } from '@/logic/confirm';
-import { fmtSeconds } from '@/logic/format';
+import { fmtSeconds, parseNum } from '@/logic/format';
 import { formatSets, lastLogs, suggestFor, type LastEntry } from '@/logic/progression';
 
 const KEEP_AWAKE_TAG = 'entrenament';
@@ -64,7 +65,8 @@ function targetReps(ex: Exercise, history: LastEntry[], setIdx: number): string 
 
 export default function Entrenament() {
   const c = useColors();
-  const { state, updateActive, finishWorkout, discardActive } = useStore();
+  const { state, updateActive, finishWorkout, discardActive, addExerciseToActive } = useStore();
+  const [adding, setAdding] = useState(false);
   const dayName = useDayName();
   const active = state.active;
   const alerts = state.settings.alerts;
@@ -277,6 +279,20 @@ export default function Entrenament() {
           );
         })}
 
+        {adding ? (
+          <ExercisePicker
+            title="Afegir exercici a hui"
+            exclude={active.exercises.map((e) => e.exerciseId)}
+            onPick={(ex) => {
+              addExerciseToActive(ex);
+              setAdding(false);
+            }}
+            onCancel={() => setAdding(false)}
+          />
+        ) : (
+          <Button variant="secondary" title="+ Afegir un exercici només per a hui" onPress={() => setAdding(true)} />
+        )}
+
         <Card>
           <Label>Notes de la sessió</Label>
           <TextInput
@@ -356,12 +372,14 @@ function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, onRepeat
           label="Pes (kg)"
           value={set.weight}
           placeholder={ex.load === 'corporal' ? '0' : '—'}
+          step={weightStep(ex)}
           onChange={(t) => setField({ weight: t })}
         />
         <BigInput
           label={ex.kind === 'time' ? 'Segons' : 'Reps'}
           value={set.reps}
           placeholder={ex.kind === 'time' && set.startedAt ? String(setElapsed) : targetReps(ex, history, setIdx)}
+          step={ex.kind === 'time' ? 5 : 1}
           onChange={(t) => setField({ reps: t })}
         />
       </Row>
@@ -396,21 +414,55 @@ function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, onRepeat
   );
 }
 
+/** Quant puja o baixa el pes amb els botons −/+ */
+function weightStep(ex: Exercise): number {
+  if (ex.load === 'manuelles') return 1;
+  if (ex.increment > 0) return ex.increment;
+  return 2.5;
+}
+
 function BigInput({
   label,
   value,
   placeholder,
+  step,
   onChange,
 }: {
   label: string;
   value: string;
   placeholder: string;
+  step: number;
   onChange: (t: string) => void;
 }) {
   const c = useColors();
+  const bump = (dir: 1 | -1) => {
+    const base = parseNum(value) ?? parseNum(placeholder) ?? 0;
+    const next = Math.max(0, Math.round((base + dir * step) * 100) / 100);
+    onChange(String(next).replace('.', ','));
+  };
+  const btn = (dir: 1 | -1) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${dir > 0 ? 'Pujar' : 'Baixar'} ${label}`}
+      onPress={() => bump(dir)}
+      style={({ pressed }) => ({
+        width: 40,
+        height: 56,
+        borderRadius: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: c.input,
+        opacity: pressed ? 0.6 : 1,
+      })}>
+      <Text style={{ color: c.accent, fontSize: 24, fontWeight: '800' }}>{dir > 0 ? '+' : '−'}</Text>
+    </Pressable>
+  );
   return (
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
       <Txt muted style={{ fontSize: 12, textAlign: 'center' }}>{label}</Txt>
+      <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+      {btn(-1)}
+      <View style={{ flex: 1, minWidth: 0 }}>
       <TextInput
         value={value}
         onChangeText={(t) => onChange(t.replace(/[^0-9.,]/g, ''))}
@@ -423,13 +475,16 @@ function BigInput({
           width: '100%',
           height: 56,
           borderRadius: 12,
-          fontSize: 26,
+          fontSize: 24,
           fontWeight: '700',
           color: c.text,
           backgroundColor: c.input,
           textAlign: 'center',
         }}
       />
+      </View>
+      {btn(1)}
+      </View>
     </View>
   );
 }
