@@ -69,13 +69,17 @@ const IMMUTABLE = ${JSON.stringify(immutable)};
 const REST = ${JSON.stringify(rest)};
 const isImmutable = (path) => path.startsWith(BASE + '_expo/static/') || path.startsWith(BASE + 'assets/');
 
+// Guarda cada fitxer per separat: si un falla (mala cobertura), no para la instal·lació;
+// es descarregarà la primera vegada que es demane.
+const fill = (cache, urls) => Promise.allSettled(urls.map((u) => cache.add(u)));
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     Promise.all([
-      caches.open(CACHE).then((c) => c.addAll(REST)),
+      caches.open(CACHE).then((c) => fill(c, REST)),
       caches.open(STATIC).then(async (c) => {
         const have = new Set((await c.keys()).map((r) => new URL(r.url).pathname));
-        await c.addAll(IMMUTABLE.filter((u) => !have.has(u)));
+        await fill(c, IMMUTABLE.filter((u) => !have.has(u)));
       }),
     ]).then(() => self.skipWaiting()),
   );
