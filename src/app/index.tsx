@@ -28,7 +28,7 @@ import { dayAfter, isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/s
 
 export default function Home() {
   const c = useColors();
-  const { ready, state, startWorkout, startNextBlock, setWeekDays, setPlace } = useStore();
+  const { ready, state, startWorkout, startNextBlock, setWeekDays, setPlace, trial, startTrial } = useStore();
   const dayName = useDayName();
   const today = new Date();
   const todayKey = localDateKey(today);
@@ -414,6 +414,9 @@ export default function Home() {
         <Button style={{ flex: 1 }} variant="secondary" title="🎯 Objectius" onPress={() => router.push('/objectius')} />
         <Button style={{ flex: 1 }} variant="secondary" title="🧘 Mobilitat" onPress={() => router.push('/mobilitat')} />
       </Row>
+      {!state.active && !trial && (
+        <Button small variant="ghost" title="🧪 Fer una prova sense guardar" onPress={startTrial} />
+      )}
 
       {last && (
         <Txt muted style={{ textAlign: 'center', fontSize: 13 }}>

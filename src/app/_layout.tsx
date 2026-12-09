@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StorageBanner } from '@/components/backup';
 import { Button } from '@/components/ui';
 import { saveTextFile } from '@/logic/export';
+import { confirm } from '@/logic/confirm';
 import { ThemeChoice, useColors, useScheme } from '@/constants/theme';
 import { StoreProvider, useStore } from '@/data/store';
 
@@ -113,6 +114,7 @@ function Navigator() {
       <Stack.Screen name="objectius" options={{ title: 'Objectius' }} />
       <Stack.Screen name="exercicis/nou" options={{ title: 'Exercici propi' }} />
     </Stack>
+    <TrialBar />
     <StorageBanner />
     </View>
   );
@@ -146,5 +148,28 @@ export default function RootLayout() {
         </Themed>
       </StoreProvider>
     </SafeAreaProvider>
+  );
+}
+
+/** Barra fixa mentre dura el mode prova: res no es guarda i en eixir tornen les dades d'abans. */
+function TrialBar() {
+  const c = useColors();
+  const { trial, endTrial } = useStore();
+  if (!trial) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: c.warning }}>
+      <Text style={{ flex: 1, color: '#000', fontWeight: '700', fontSize: 14 }}>🧪 Prova: no es guarda res</Text>
+      <Button
+        small
+        variant="secondary"
+        title="Eixir de la prova"
+        onPress={() =>
+          confirm('Eixir del mode prova', 'Tot el que has fet en la prova s’esborra i tornen les teues dades tal com estaven.', 'Eixir', () => {
+            endTrial();
+            router.replace('/');
+          })
+        }
+      />
+    </View>
   );
 }

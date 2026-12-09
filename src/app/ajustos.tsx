@@ -35,7 +35,7 @@ const WEEKDAYS = [
 
 export default function Ajustos() {
   const c = useColors();
-  const { state, updateSettings, replaceState, resetBlock, storageProtected, startNextBlock } = useStore();
+  const { state, updateSettings, replaceState, resetBlock, storageProtected, startNextBlock, trial, startTrial } = useStore();
   const days = getDays();
   const backup = useBackup();
   const { settings } = state;
@@ -113,6 +113,26 @@ export default function Ajustos() {
 
   return (
     <Screen>
+      <Card>
+        <H2>🧪 Mode prova</H2>
+        <Txt muted style={{ fontSize: 13 }}>
+          Per a simular sense por: entrenar, canviar el material, provar sessions extra o el pla… Mentre dura no es guarda res, i en eixir les teues
+          dades tornen exactament com estaven (també si tanques l’app).
+        </Txt>
+        {trial ? (
+          <Notice tone="keep">Estàs en mode prova. Per a eixir, toca «Eixir de la prova» a la barra de baix.</Notice>
+        ) : (
+          <Button
+            variant="secondary"
+            title="Començar una prova"
+            onPress={() => {
+              startTrial();
+              router.replace('/');
+            }}
+          />
+        )}
+      </Card>
+
       <Card>
         <H2>Llocs d’entrenament</H2>
         <Txt muted style={{ fontSize: 13 }}>
@@ -312,7 +332,7 @@ export default function Ajustos() {
           </Txt>
         )}
         <Button title="Fer còpia de seguretat" onPress={exportBackup} />
-        {Platform.OS === 'web' && <Button title="Restaurar una còpia" variant="secondary" onPress={importBackup} />}
+        {Platform.OS === 'web' && !trial && <Button title="Restaurar una còpia" variant="secondary" onPress={importBackup} />}
         <Label>Exportar a full de càlcul (CSV)</Label>
         <Row>
           <Button

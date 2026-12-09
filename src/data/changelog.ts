@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09n',
+    date: '9/12/2026',
+    title: 'Mode prova',
+    items: [
+      '🧪 Per a simular sense guardar res: a baix de l’inici («Fer una prova sense guardar») o en Ajustos.',
+      'Pots entrenar, canviar el material, provar sessions extra o el pla. Una barra groga et recorda que estàs en prova.',
+      'En eixir (o si tanques l’app), les teues dades tornen exactament com estaven.',
+    ],
+  },
+  {
     id: '2026-12-09m',
     date: '9/12/2026',
     title: 'Material nou i alternar exercicis',

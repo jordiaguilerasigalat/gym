@@ -3,6 +3,7 @@ import { Image, Pressable, Text, View } from 'react-native';
 
 import { Button, Card, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
+import { useStore } from '@/data/store';
 import { confirm } from '@/logic/confirm';
 import { daysBetween, formatDate, localDateKey } from '@/logic/dates';
 import {
@@ -28,6 +29,7 @@ export default function Fotos() {
   const [error, setError] = useState<string | null>(null);
   const [pick, setPick] = useState<{ a: string | null; b: string | null }>({ a: null, b: null });
   const supported = photosSupported();
+  const { trial } = useStore();
 
   const reload = useCallback(async () => {
     try {
@@ -99,7 +101,11 @@ export default function Fotos() {
             <Toggle key={p} label={POSE_LABEL[p]} value={pose === p} onChange={() => setPose(p)} />
           ))}
         </Row>
-        <Button title={busy ? 'Guardant…' : `📷 Afegir foto (${POSE_LABEL[pose].toLowerCase()})`} disabled={busy} onPress={add} />
+        {trial ? (
+          <Notice tone="keep">En mode prova no es poden afegir ni esborrar fotos (es guardarien de veritat).</Notice>
+        ) : (
+          <Button title={busy ? 'Guardant…' : `📷 Afegir foto (${POSE_LABEL[pose].toLowerCase()})`} disabled={busy} onPress={add} />
+        )}
         {error && <Notice tone="warn">{error}</Notice>}
       </Card>
 
@@ -144,12 +150,12 @@ export default function Fotos() {
                 </Text>
                 <Row style={{ justifyContent: 'center', gap: 4 }}>
                   <Button small variant="ghost" title="⬇" onPress={() => downloadBlob(p.blob, `gym-foto-${p.date}-${p.pose}.jpg`)} />
-                  <Button
+                  {!trial && <Button
                     small
                     variant="ghost"
                     title="✕"
                     onPress={() => confirm('Esborrar foto', 'Esta foto s’esborrarà d’este mòbil.', 'Esborrar', () => deletePhoto(p.id).then(reload))}
-                  />
+                  />}
                 </Row>
               </View>
             );

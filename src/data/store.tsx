@@ -40,6 +40,10 @@ type Store = {
   loadError: boolean;
   /** El navegador ha promés no esborrar les dades (null = no se sap) */
   storageProtected: boolean | null;
+  /** Mode prova: es pot fer de tot, però no es guarda res; en eixir tornen les dades d'abans */
+  trial: boolean;
+  startTrial: () => void;
+  endTrial: () => void;
   markBackup: () => void;
   markReleaseSeen: (id: string) => void;
   state: AppState;
@@ -109,6 +113,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loadError, setLoadError] = useState(false);
   const [storageProtected, setProtected] = useState<boolean | null>(null);
   const loaded = useRef(false);
+  // Dades reals mentre dura el mode prova (null = no estem en prova)
+  const trialSnap = useRef<AppState | null>(null);
+  const [trial, setTrial] = useState(false);
   // Estats anteriors de la sessió en curs, per a «Desfer»
   const undoStack = useRef<ActiveWorkout[]>([]);
   const [undoCount, setUndoCount] = useState(0);
@@ -139,12 +146,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!loaded.current) return;
+    if (!loaded.current || trialSnap.current) return;
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).then(
       () => setSaveError(false),
       () => setSaveError(true),
     );
   }, [state]);
+
+  const startTrial = useCallback(() => {
+    if (trialSnap.current) return;
+    trialSnap.current = stateRef.current;
+    undoStack.current = [];
+    setUndoCount(0);
+    setTrial(true);
+  }, []);
+
+  const endTrial = useCallback(() => {
+    const snap = trialSnap.current;
+    trialSnap.current = null;
+    undoStack.current = [];
+    setUndoCount(0);
+    setTrial(false);
+    if (snap) setState(snap);
+  }, []);
 
   const startWorkout = useCallback<Store['startWorkout']>((dayKey, opts) => {
     setState((s) => {
@@ -523,8 +547,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       deletePlace,
       setPlaceSwap,
       setPlaceAlternate,
+      trial,
+      startTrial,
+      endTrial,
     }),
-    [ready, saveError, loadError, storageProtected, markBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity, saveGoal, deleteGoal, setPlace, savePlace, deletePlace, setPlaceSwap, setPlaceAlternate],
+    [ready, saveError, loadError, storageProtected, markBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity, saveGoal, deleteGoal, setPlace, savePlace, deletePlace, setPlaceSwap, setPlaceAlternate, trial, startTrial, endTrial],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
