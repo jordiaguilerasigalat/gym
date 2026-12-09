@@ -50,11 +50,11 @@ export default function Sessio() {
 
   return (
     <>
-      <Stack.Screen options={{ title: nou ? 'Entrenament guardat' : w.extra ?? dayName(w.dayKey) }} />
+      <Stack.Screen options={{ title: nou ? 'Entrenament guardat' : w.extra ?? (w.adapted ? 'Sessió adaptada' : dayName(w.dayKey)) }} />
       <Screen>
         {nou && <H1>Bona feina! 💪</H1>}
         <Card>
-          <Label>{w.extra ?? dayName(w.dayKey)} · Setmana {w.week}</Label>
+          <Label>{w.extra ?? w.adapted ?? dayName(w.dayKey)} · Setmana {w.week}</Label>
           <Txt style={{ textTransform: 'capitalize' }}>{formatDate(w.finishedAt)}</Txt>
           <Txt muted>
             ⏱ {workoutDuration(w)} · {sets} sèries · {fmtNum(Math.round(vol))} kg de volum

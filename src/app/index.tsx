@@ -83,6 +83,7 @@ export default function Home() {
   const weekDone = state.workouts.filter((w) => localDateKey(new Date(w.finishedAt)) >= monday);
   const weekPlan = weekDays != null && weekDays !== planDays ? planRestOfWeek(getDays(), weekDone, weekDays, muscleOf) : null;
   const adapted = weekPlan?.sessions[0] ?? null;
+  const weekGoal = weekDays ?? goal;
   const listEx = adapted ? adapted.exercises : day.exercises;
   const today_ = planTodayInfo(listEx, { quick: false, deload, minutes }, state);
   const plannedOf = new Map(today_.items.map((it) => [it.ex.id, it]));
@@ -238,11 +239,11 @@ export default function Home() {
         )}
         <Row style={{ marginTop: Spacing.xs, flexWrap: 'wrap' }}>
           <Txt muted>Aquesta setmana:</Txt>
-          {Array.from({ length: goal }, (_, i) => (
+          {Array.from({ length: weekGoal }, (_, i) => (
             <View key={i} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: i < done ? c.success : c.input }} />
           ))}
           <Txt muted>
-            {done}/{goal}
+            {done}/{weekGoal}
           </Txt>
         </Row>
       </Card>

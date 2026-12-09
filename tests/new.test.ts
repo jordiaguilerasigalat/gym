@@ -376,3 +376,14 @@ describe('material nou i alternar', () => {
     expect(alternatePick(sense, 'rem-maquina', new Map())).toBe('lib-rem-manuella');
   });
 });
+
+describe('ratxa amb setmanes canviades', () => {
+  it('una setmana de 2 dies triada no trenca la ratxa', async () => {
+    const { weekStreak } = await import('@/logic/stats');
+    const mk = (d: string) => ({ ...wk(d, d, 50, 8) });
+    const ws = [mk('2026-12-14'), mk('2026-12-16'), mk('2026-12-18'), mk('2026-12-21'), mk('2026-12-23')];
+    const today = new Date('2026-12-26T12:00:00');
+    expect(weekStreak(ws, 3, today).current).toBe(1);
+    expect(weekStreak(ws, 3, today, { '2026-12-21': 2 }).current).toBe(2);
+  });
+});

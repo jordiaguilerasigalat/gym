@@ -27,6 +27,8 @@ export const SHORT: Record<Muscle, string> = {
 
 /** Músculs xicotets: es recuperen ràpid i no resten per a la pròxima sessió del pla */
 const SMALL = new Set<Muscle>(['Espatles', 'Bíceps', 'Tríceps', 'Bessons', 'Abdomen']);
+/** Exercicis que no aporten prou en una sessió curta (p. ex. el deltoide frontal ja treballa en tots els presses) */
+const LOW_VALUE = new Set(['lib-elevacions-frontals']);
 /** Ordre dins de la sessió: primer els grans, després la resta */
 const ORDER: Muscle[] = ['Quàdriceps', 'Isquiotibials i glutis', 'Pit', 'Esquena', 'Espatles', 'Bíceps', 'Tríceps', 'Bessons', 'Abdomen'];
 /** Per a un dia extra, millor material que cansa menys (màquina, manuelles) que la barra */
@@ -98,7 +100,7 @@ export function extraSession(o: {
   const muscles: Muscle[] = [];
   for (const m of chosen) {
     const cands = o.all
-      .filter((e) => !used.has(e.id) && (e.muscle ?? o.muscleOf(e.id)) === m && canDo(e.id, o.place))
+      .filter((e) => !used.has(e.id) && !LOW_VALUE.has(e.id) && (e.muscle ?? o.muscleOf(e.id)) === m && canDo(e.id, o.place))
       .sort(
         (a, b) =>
           // Primer el que no està en el pla ni has fet esta setmana (variar), després el que cansa menys

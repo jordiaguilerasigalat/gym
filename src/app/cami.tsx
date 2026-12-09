@@ -12,6 +12,8 @@ import { useStore } from '@/data/store';
 import { BLOCK_META, blockKind, blockLength } from '@/logic/blocks';
 import { effectiveBlockWeek, localDateKey } from '@/logic/dates';
 import { parseNum } from '@/logic/format';
+import { addDays } from '@/logic/body';
+import { mondayKey } from '@/logic/stats';
 import { bestE1rm, lastLogs, workSets } from '@/logic/progression';
 import { healthyRange, milestones, roadmap } from '@/logic/roadmap';
 
@@ -32,12 +34,21 @@ export default function Cami() {
   const elapsed = bw.week - 1 + bw.lost;
   const counted = elapsed > 0 ? (bw.week - 1) / elapsed : 1;
 
-  // Compliment de les últimes 4 setmanes (o des de l'inici, si fa menys)
-  const since = new Date(now.getTime() - 28 * 86_400_000);
-  const recent = state.workouts.filter((w) => new Date(w.finishedAt) >= since).length;
-  const weeksObserved = state.startDate ? Math.min(4, Math.max(1, Math.ceil((now.getTime() - new Date(state.startDate).getTime()) / (7 * 86_400_000)))) : 0;
-  // Sense cap sessió encara, es preveu com si les fas totes
-  const adherence = weeksObserved && state.workouts.length > 0 ? Math.min(1, recent / (goal * weeksObserved)) : 1;
+  // Compliment de les últimes setmanes acabades (fins a 4; la setmana en curs no compta, encara no ha acabat)
+  const thisMonday = mondayKey(now);
+  const fullWeeks: string[] = [];
+  if (state.startDate) {
+    const first = mondayKey(new Date(`${state.startDate}T12:00:00`));
+    for (let k = addDays(thisMonday, -7); k >= first && fullWeeks.length < 4; k = addDays(k, -7)) fullWeeks.push(k);
+  }
+  const goalOf = (k: string) => state.weekGoals?.[k] ?? goal;
+  const inWeek = (k: string) => state.workouts.filter((w) => { const d = localDateKey(new Date(w.finishedAt)); return d >= k && d < addDays(k, 7); }).length;
+  // Les sessions de més (extra) no compensen les que falten d'altres setmanes
+  const recent = fullWeeks.reduce((n, k) => n + Math.min(inWeek(k), goalOf(k)), 0);
+  const expected = fullWeeks.reduce((n, k) => n + goalOf(k), 0);
+  const weeksObserved = fullWeeks.length;
+  // Sense cap setmana acabada encara, es preveu com si les fas totes
+  const adherence = expected > 0 ? Math.min(1, recent / expected) : 1;
 
   const lastWeight = [...state.body].reverse().find((b) => b.weight != null)?.weight ?? null;
   const [weightText, setWeightText] = useState('');
@@ -75,7 +86,7 @@ export default function Cami() {
           {blockLength(state.block)}
         </Txt>
         <Txt muted style={{ fontSize: 13 }}>
-          Últimes 4 setmanes: {recent} de {goal * Math.max(1, weeksObserved)} sessions ({Math.round(adherence * 100)} %).
+          {weeksObserved ? `${weeksObserved === 1 ? 'L’última setmana' : `Les últimes ${weeksObserved} setmanes`}: ${recent} de ${expected} sessions (${Math.round(adherence * 100)} %).` : 'Encara no has acabat cap setmana.'}
         </Txt>
         {adherence < 0.7 && state.workouts.length > 0 && (
           <Notice tone="keep">

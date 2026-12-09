@@ -80,7 +80,7 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
   const used = active.exercises.map((e) => e.exerciseId);
   const muscle = muscleOf(ex.id);
   // Alternatives que es poden fer on estàs, primer les que recomanaria un entrenador per a este exercici
-  const alternatives = alternativesFor(getExercise(ex.from ?? '') ?? ex, place, catalog(), muscleOf, used).slice(0, 6);
+  const alternatives = alternativesFor(getExercise(ex.from ?? '') ?? ex, place, catalog(), muscleOf, used, getDays().flatMap((d) => d.exercises.map((e) => e.id))).slice(0, 6);
   const partner = draft.group
     ? active.exercises.filter((e, i) => i !== exIdx && e.group === draft.group).map((e) => getExercise(e.exerciseId)?.name)
     : [];

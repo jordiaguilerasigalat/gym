@@ -201,6 +201,8 @@ export function alternativesFor(
   all: Exercise[],
   muscleOf: (id: string) => Muscle | undefined,
   exclude: string[] = [],
+  /** Es proposen al final (p. ex. els que ja fas un altre dia del pla, per a no repetir) */
+  avoid: string[] = [],
 ): Exercise[] {
   const muscle = ex.muscle ?? muscleOf(ex.id);
   const ok = (e: Exercise) => e.id !== ex.id && !exclude.includes(e.id) && canDo(e.id, place);
@@ -209,5 +211,6 @@ export function alternativesFor(
   const sameMuscle = all
     .filter((e) => ok(e) && !preferred.includes(e) && muscle && (e.muscle ?? muscleOf(e.id)) === muscle)
     .sort((a, b) => Number(!!a.accessory !== !!ex.accessory) - Number(!!b.accessory !== !!ex.accessory));
-  return [...preferred, ...sameMuscle];
+  const list = [...preferred, ...sameMuscle];
+  return avoid.length ? [...list.filter((e) => !avoid.includes(e.id)), ...list.filter((e) => avoid.includes(e.id))] : list;
 }

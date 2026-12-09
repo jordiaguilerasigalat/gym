@@ -107,13 +107,15 @@ function prevWeek(key: string): string {
  * Ratxa: setmanes seguides complint l'objectiu de sessions.
  * La setmana en curs compta si ja s'ha complit; si no, encara no trenca la ratxa.
  */
-export function weekStreak(workouts: Workout[], goal: number, today = new Date()): { current: number; best: number } {
+export function weekStreak(workouts: Workout[], goal: number, today = new Date(), goals: Record<string, number> = {}): { current: number; best: number } {
   const weeks = sessionsByWeek(workouts);
+  // Les setmanes que vas triar fer menys (o més) dies es mesuren amb eixe objectiu
+  const goalOf = (k: string) => goals[k] ?? goal;
   let key = mondayKey(today);
   let current = 0;
-  if ((weeks.get(key) ?? 0) >= goal) current++;
+  if ((weeks.get(key) ?? 0) >= goalOf(key)) current++;
   key = prevWeek(key);
-  while ((weeks.get(key) ?? 0) >= goal) {
+  while ((weeks.get(key) ?? 0) >= goalOf(key)) {
     current++;
     key = prevWeek(key);
   }
@@ -123,7 +125,7 @@ export function weekStreak(workouts: Workout[], goal: number, today = new Date()
   let run = 0;
   let prev: string | null = null;
   for (const k of sorted) {
-    const ok = (weeks.get(k) ?? 0) >= goal;
+    const ok = (weeks.get(k) ?? 0) >= goalOf(k);
     if (!ok) {
       run = 0;
     } else {

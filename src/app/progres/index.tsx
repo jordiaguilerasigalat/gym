@@ -38,7 +38,7 @@ export default function Progres() {
   const goal = Math.max(1, state.settings.trainingWeekdays.length);
   const workouts = state.workouts;
   const today = new Date();
-  const streak = weekStreak(workouts, goal, today);
+  const streak = weekStreak(workouts, goal, today, state.weekGoals);
   const thisWeek = mondayKey(today);
   const muscles = setsPerMuscle(workouts, thisWeek);
   const maxMuscle = Math.max(20, ...muscles.map((m) => m.sets));

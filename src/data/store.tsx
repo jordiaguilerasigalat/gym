@@ -251,6 +251,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       notes: a.notes.trim() || undefined,
       activeSec: activeSeconds(a, Date.now()),
       extra: a.extra || undefined,
+      adapted: a.adapted || undefined,
       exercises: a.exercises
         .map((e) => {
           const done = e.sets.filter((st) => st.done);
@@ -433,7 +434,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const deleteGoal = useCallback((id: string) => setState((s) => ({ ...s, goals: s.goals.filter((x) => x.id !== id) })), []);
 
   const setWeekDays = useCallback((week: string, days: number | null) => {
-    setState((s) => ({ ...s, weekOverride: days == null ? null : { week, days } }));
+    setState((s) => {
+      const weekGoals = { ...s.weekGoals };
+      if (days == null) delete weekGoals[week];
+      else weekGoals[week] = days;
+      return { ...s, weekOverride: days == null ? null : { week, days }, weekGoals };
+    });
   }, []);
 
   const applySplit = useCallback((id: SplitId) => {

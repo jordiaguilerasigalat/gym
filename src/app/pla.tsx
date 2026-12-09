@@ -36,7 +36,7 @@ export default function Pla() {
             • {t}
           </Txt>
         ))}
-        <Txt>{SPLITS[(state.split ?? 3) as SplitId].title}: {getDays().length} entrenaments que es van alternant ({getDays().map((d) => d.key).join(' → ')}), 60–75 min per sessió. Es pot canviar en Ajustos.</Txt>
+        <Txt>{SPLITS[(state.split ?? 3) as SplitId].title}: {getDays().length} entrenaments que es van alternant ({getDays().map((d) => d.key).join(' → ')}), uns 50–60 min per sessió amb l’escalfament. Es pot canviar en Ajustos.</Txt>
         <Txt muted>Objectiu: baixar greix a poc a poc (0,2–0,4 kg/setmana) mentre guanyes força i múscul.</Txt>
       </Card>
 

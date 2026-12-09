@@ -5,6 +5,18 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09q',
+    date: '9/12/2026',
+    title: 'Ajustos després de provar 2 setmanes',
+    items: [
+      'Si una setmana tries fer 2 dies (o 4), el comptador d’inici i la ratxa compten eixe objectiu i no el de sempre.',
+      'Les sessions adaptades d’eixes setmanes surten a l’historial com a «Sessió adaptada».',
+      '«El teu camí» ja no compta com a fallada la setmana en curs, i les sessions extra no tapen les que falten.',
+      'En canviar un exercici, primer et proposa els que no fas ja un altre dia, per a no repetir.',
+      'Les sessions extra ja no proposen elevacions frontals (els presses ja les treballen).',
+    ],
+  },
+  {
     id: '2026-12-09p',
     date: '9/12/2026',
     title: 'Avís en acabar cada exercici',

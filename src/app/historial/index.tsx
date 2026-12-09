@@ -68,7 +68,7 @@ export default function Historial() {
             onPress={() => router.push({ pathname: '/historial/[id]', params: { id: w.id } })}>
             <Card>
               <Row style={{ justifyContent: 'space-between' }}>
-                <H2>{w.extra ?? dayName(w.dayKey)}</H2>
+                <H2>{w.extra ?? (w.adapted ? 'Sessió adaptada' : dayName(w.dayKey))}</H2>
                 <Txt muted style={{ fontSize: 13 }}>Setmana {w.week}</Txt>
               </Row>
               <Txt muted style={{ textTransform: 'capitalize' }}>{formatDate(w.finishedAt)}</Txt>

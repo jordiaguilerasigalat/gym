@@ -43,6 +43,8 @@ export type Workout = {
   notes?: string;
   /** Temps actiu de la sessió, sense pauses (segons) */
   activeSec?: number;
+  /** Sessió redissenyada per a una setmana amb menys o més dies */
+  adapted?: string;
   /** Sessió extra (un dia que no tocava): no compta en la rotació A → B → C */
   extra?: string;
 };
@@ -144,6 +146,8 @@ export type AppState = {
   seenRelease?: string | null;
   /** Dies que vas esta setmana, si són diferents dels habituals (es redissenya la setmana) */
   weekOverride?: { week: string; days: number } | null;
+  /** Sessions que volies fer cada setmana que les vas canviar (dilluns AAAA-MM-DD → dies), per a la ratxa i el compliment */
+  weekGoals?: Record<string, number>;
   /** Pla triat segons els dies per setmana (3 = cos sencer, 4 = tors/cames, 5) */
   split?: 3 | 4 | 5;
   /** Altres activitats: córrer, bici, el·líptica... */
