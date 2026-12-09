@@ -2,7 +2,11 @@
 
 App mòbil (Android i iPhone) per a seguir el pla d’entrenament del gimnàs i controlar el progrés. Feta amb **Expo + React Native + TypeScript**. Les dades es guarden al mòbil, de manera que funciona sense connexió.
 
-## Què fa (fase 1)
+**Obri-la ací:** https://jordiaguilerasigalat.github.io/gym/
+
+Per a tindre-la com una app: en Android (Chrome) menú ⋮ → *Afegeix a la pantalla d'inici*; en iPhone (Safari) botó compartir → *Afegeix a la pantalla d'inici*. S'actualitza sola cada vegada que es puja un canvi a `main`.
+
+## Què fa
 
 - **Pla del mes 1 carregat**: dies A, B i C amb exercicis, sèries, rangs, descansos, escalfaments i consells de tècnica.
 - **Hui toca…**: l’app proposa el dia següent de la rotació A → B → C i mostra la setmana del bloc i el RIR objectiu.
@@ -12,8 +16,13 @@ App mòbil (Android i iPhone) per a seguir el pla d’entrenament del gimnàs i 
 - **Mode pressa** (retalla 1 sèrie dels exercicis 5 i 6) i **setmana de descàrrega** (2 sèries).
 - **Molèstia**: marca un exercici amb dolor i t’avisarà el pròxim dia.
 - **Historial** de sessions amb volum, 1RM estimat i **rècords nous**.
+- **Progrés**: gràfica de cada exercici (1RM estimat, pes màxim, volum, reps), rècords personals, calendari d'entrenaments, ratxa de setmanes amb 3 sessions i sèries per grup muscular de la setmana.
 
-## Com provar-la en el mòbil
+## Publicació automàtica
+
+El fitxer `.github/workflows/publica-web.yml` construeix la versió web (`npm run build:web`) i la publica en la branca `gh-pages` cada vegada que es puja un canvi a `main`. Quan es canvia el codi, la PWA instal·lada es renova sola en obrir-la.
+
+## Provar-la amb Expo Go (opcional)
 
 1. Instal·la **Expo Go** en el mòbil (Google Play o App Store).
 2. En l’ordinador, amb [Node.js](https://nodejs.org) instal·lat:
@@ -47,5 +56,4 @@ Per a canviar exercicis, pesos inicials o rangs, edita `src/data/plan.ts`.
 
 ## Pròximes fases
 
-- **Fase 2**: gràfiques per exercici, rècords personals, calendari i ratxa.
 - **Fase 3**: pes corporal (mitjana setmanal), cintura (dies 1, 15 i 29), revisió automàtica del dia 15, passos i son, i exportar a CSV.

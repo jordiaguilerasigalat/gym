@@ -130,8 +130,9 @@ export default function Home() {
       )}
 
       <Row>
+        <Button style={{ flex: 1 }} variant="secondary" title="Progrés" onPress={() => router.push('/progres')} />
         <Button style={{ flex: 1 }} variant="secondary" title="Historial" onPress={() => router.push('/historial')} />
-        <Button style={{ flex: 1 }} variant="secondary" title="El meu pla" onPress={() => router.push('/pla')} />
+        <Button style={{ flex: 1 }} variant="secondary" title="Pla" onPress={() => router.push('/pla')} />
       </Row>
 
       {last && (

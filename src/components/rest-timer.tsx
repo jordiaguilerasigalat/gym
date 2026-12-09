@@ -28,6 +28,7 @@ export function RestTimer({ rest, onChange }: { rest: RestState; onChange: (r: R
     if (finished && !buzzed.current) {
       buzzed.current = true;
       if (Platform.OS !== 'web') Vibration.vibrate([0, 400, 200, 400]);
+      else (globalThis.navigator as { vibrate?: (p: number[]) => boolean } | undefined)?.vibrate?.([400, 200, 400]);
     }
   }, [finished]);
 

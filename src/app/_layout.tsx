@@ -32,6 +32,8 @@ function Navigator() {
       <Stack.Screen name="historial/index" options={{ title: 'Historial' }} />
       <Stack.Screen name="historial/[id]" options={{ title: 'Sessió' }} />
       <Stack.Screen name="pla" options={{ title: 'El meu pla' }} />
+      <Stack.Screen name="progres/index" options={{ title: 'Progrés' }} />
+      <Stack.Screen name="progres/[exerciseId]" options={{ title: 'Exercici' }} />
     </Stack>
   );
 }

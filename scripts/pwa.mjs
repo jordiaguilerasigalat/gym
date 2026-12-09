@@ -1,0 +1,139 @@
+// Converteix l'exportació web d'Expo (dist/) en una PWA per a GitHub Pages:
+// manifest, icones, service worker (funciona sense connexió i s'actualitza sola),
+// 404.html per als enllaços directes i .nojekyll perquè GitHub servisca la carpeta _expo.
+import { execSync } from 'node:child_process';
+import { copyFileSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+const DIST = 'dist';
+const app = JSON.parse(readFileSync('app.json', 'utf8')).expo;
+const base = `${(app.experiments?.baseUrl ?? '').replace(/\/$/, '')}/`; // p. ex. "/gym/"
+
+let version = String(Date.now());
+try {
+  version = execSync('git rev-parse --short HEAD').toString().trim() + '-' + Date.now().toString(36);
+} catch {}
+
+// Icones
+for (const f of ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png']) copyFileSync(join('pwa', f), join(DIST, f));
+
+// Manifest
+const manifest = {
+  name: 'Gym',
+  short_name: 'Gym',
+  description: 'Registre d’entrenaments i progrés al gimnàs',
+  lang: 'ca',
+  start_url: base,
+  scope: base,
+  display: 'standalone',
+  orientation: 'portrait',
+  background_color: '#F4F5F7',
+  theme_color: '#E8590C',
+  icons: [
+    { src: `${base}icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+    { src: `${base}icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+  ],
+};
+writeFileSync(join(DIST, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2));
+
+// Llista de fitxers per a tindre-ho tot disponible sense connexió
+function walk(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+}
+const files = walk(DIST)
+  .map((p) => relative(DIST, p).split('\\').join('/'))
+  .filter((p) => !['metadata.json', '404.html', 'sw.js'].includes(p) && !p.endsWith('.map'));
+const precache = files.map((f) => (f === 'index.html' ? base : base + f));
+
+const sw = `// Generat per scripts/pwa.mjs — no l'edites a mà
+const VERSION = ${JSON.stringify(version)};
+const CACHE = 'gym-' + VERSION;
+const BASE = ${JSON.stringify(base)};
+const PRECACHE = ${JSON.stringify(precache)};
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gym-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+
+  // Pàgines: primer la xarxa (per a tindre sempre l'última versió), si no hi ha connexió, la còpia
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          if (res.ok) caches.open(CACHE).then((c) => c.put(BASE, copy));
+          return res;
+        })
+        .catch(() => caches.match(BASE)),
+    );
+    return;
+  }
+
+  // Fitxers (tenen el hash en el nom): primer la còpia
+  event.respondWith(
+    caches.match(req).then(
+      (hit) =>
+        hit ||
+        fetch(req).then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        }),
+    ),
+  );
+});
+`;
+writeFileSync(join(DIST, 'sw.js'), sw);
+
+// index.html: enllaços del manifest i registre del service worker
+const head = `
+    <link rel="manifest" href="${base}manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="${base}apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Gym" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script>
+      if ('serviceWorker' in navigator) {
+        var hadController = !!navigator.serviceWorker.controller;
+        var reloaded = false;
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          // Hi ha una versió nova: es recarrega una vegada (les dades estan guardades)
+          if (hadController && !reloaded) { reloaded = true; location.reload(); }
+        });
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('${base}sw.js').then(function (reg) {
+            document.addEventListener('visibilitychange', function () {
+              if (document.visibilityState === 'visible') reg.update();
+            });
+          });
+        });
+      }
+    </script>
+  </head>`;
+let html = readFileSync(join(DIST, 'index.html'), 'utf8');
+html = html.replace('<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />',
+  '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />');
+html = html.replace('</head>', head);
+writeFileSync(join(DIST, 'index.html'), html);
+copyFileSync(join(DIST, 'index.html'), join(DIST, '404.html'));
+writeFileSync(join(DIST, '.nojekyll'), '');
+
+console.log(`PWA preparada (${precache.length} fitxers, versió ${version}, base ${base})`);

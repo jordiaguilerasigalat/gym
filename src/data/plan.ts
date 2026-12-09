@@ -291,3 +291,41 @@ export const RULES = [
   'Després de la setmana 4: 2–3 setmanes més pujant càrregues i després 1 setmana de descàrrega (2 sèries per exercici).',
   'Senyals de fre: la rigidesa muscular difusa l’endemà és normal; una punxada articular, un dolor que empitjora en escalfar o marejos demanen parar eixe exercici i revisar-lo.',
 ];
+
+export const MUSCLES = [
+  'Pit',
+  'Esquena',
+  'Espatles',
+  'Quàdriceps',
+  'Isquiotibials i glutis',
+  'Bíceps',
+  'Tríceps',
+  'Bessons',
+  'Abdomen',
+] as const;
+
+export type Muscle = (typeof MUSCLES)[number];
+
+/** Grup muscular principal de cada exercici (per a comptar sèries setmanals). */
+export const MUSCLE_OF: Record<string, Muscle> = {
+  esquat: 'Quàdriceps',
+  'press-banca': 'Pit',
+  'rem-maquina': 'Esquena',
+  'romanes-manuelles': 'Isquiotibials i glutis',
+  'elevacions-laterals': 'Espatles',
+  planxa: 'Abdomen',
+  'romanes-barra': 'Isquiotibials i glutis',
+  'press-inclinat': 'Pit',
+  'jalo-pit': 'Esquena',
+  premsa: 'Quàdriceps',
+  'curl-biceps': 'Bíceps',
+  'extensio-triceps': 'Tríceps',
+  gambades: 'Quàdriceps',
+  'press-militar': 'Espatles',
+  'rem-politja': 'Esquena',
+  'curl-femoral': 'Isquiotibials i glutis',
+  bessons: 'Bessons',
+  abdomen: 'Abdomen',
+};
+
+export const SESSIONS_PER_WEEK = 3;

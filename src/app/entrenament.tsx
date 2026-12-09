@@ -15,6 +15,32 @@ import { formatSets, lastLogs, suggestFor } from '@/logic/progression';
 
 const KEEP_AWAKE_TAG = 'entrenament';
 
+type WakeLockSentinel = { release: () => Promise<void> };
+type WakeLockNavigator = { wakeLock?: { request: (t: 'screen') => Promise<WakeLockSentinel> } };
+
+/** En el navegador: manté la pantalla encesa amb la Wake Lock API (es perd en canviar d'app, i es torna a demanar). */
+function keepScreenOnWeb(): () => void {
+  const nav = globalThis.navigator as WakeLockNavigator | undefined;
+  const doc = (globalThis as { document?: Document }).document;
+  if (!nav?.wakeLock || !doc) return () => {};
+  let lock: WakeLockSentinel | null = null;
+  let stopped = false;
+  const acquire = () => {
+    if (stopped || doc.visibilityState !== 'visible') return;
+    nav.wakeLock!.request('screen').then((l) => {
+      if (stopped) l.release().catch(() => {});
+      else lock = l;
+    }).catch(() => {});
+  };
+  doc.addEventListener('visibilitychange', acquire);
+  acquire();
+  return () => {
+    stopped = true;
+    doc.removeEventListener('visibilitychange', acquire);
+    lock?.release().catch(() => {});
+  };
+}
+
 export default function Entrenament() {
   const c = useColors();
   const { state, updateActive, finishWorkout, discardActive } = useStore();
@@ -26,11 +52,13 @@ export default function Entrenament() {
   useEffect(() => {
     // Pantalla sempre encesa durant l'entrenament (només en el mòbil)
     const native = Platform.OS !== 'web';
+    const stopWeb = native ? null : keepScreenOnWeb();
     if (native) activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => {});
     const id = setInterval(() => setNow(Date.now()), 30_000);
     return () => {
       clearInterval(id);
       if (native) deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => {});
+      stopWeb?.();
     };
   }, []);
 

@@ -21,7 +21,12 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "Gym",
+      "shortName": "Gym",
+      "lang": "ca",
+      "themeColor": "#E8590C",
+      "backgroundColor": "#F4F5F7"
     },
     "plugins": [
       "expo-router",
@@ -36,7 +41,8 @@
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
+      "reactCompiler": true,
+      "baseUrl": "/gym"
     }
   }
 }
