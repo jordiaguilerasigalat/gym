@@ -7,6 +7,7 @@ import { getDays, GENERAL_WARMUP, LOAD_LABEL, RULES } from '@/data/plan';
 import { useDayName, useStore } from '@/data/store';
 import { BLOCK_META, blockKind, blockWeeks } from '@/logic/blocks';
 import { ExerciseImage } from '@/components/exercise-image';
+import { TechniqueBox } from '@/components/technique';
 import { fmtSeconds } from '@/logic/format';
 
 export default function Pla() {
@@ -71,6 +72,7 @@ export default function Pla() {
                 {i + 1}. {ex.name}
               </Txt>
               <ExerciseImage id={ex.id} height={160} style={{ marginVertical: 4 }} />
+              <TechniqueBox id={ex.id} />
               <Txt muted style={{ fontSize: 13 }}>
                 {ex.sets} × {ex.repMin}–{ex.repMax}
                 {ex.kind === 'time' ? ' s' : ex.perSide ? ' per cama' : ''} · descans {fmtSeconds(ex.restSec)} · inici {ex.start}

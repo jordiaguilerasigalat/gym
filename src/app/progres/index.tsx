@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { DualLineChart } from '@/components/line-chart';
 import { Button, Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import { getDays, getExercise, type Exercise } from '@/data/plan';
@@ -19,6 +20,7 @@ import {
   trend,
   weekStreak,
 } from '@/logic/stats';
+import { strengthVsWeight, weekSummary } from '@/logic/summary';
 
 const MONTHS = ['Gener', 'Febrer', 'Març', 'Abril', 'Maig', 'Juny', 'Juliol', 'Agost', 'Setembre', 'Octubre', 'Novembre', 'Desembre'];
 const WEEK_HEAD = ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'];
@@ -33,7 +35,8 @@ export default function Progres() {
   const streak = weekStreak(workouts, goal, today);
   const thisWeek = mondayKey(today);
   const muscles = setsPerMuscle(workouts, thisWeek);
-  const maxMuscle = Math.max(1, ...muscles.map((m) => m.sets));
+  const maxMuscle = Math.max(20, ...muscles.map((m) => m.sets));
+  const dual = strengthVsWeight(workouts, state.body, getDays().flatMap((d) => d.exercises), 12, today);
 
   // Exercicis del pla per dies i, a banda, els que tenen historial però ja no estan en el pla
   const inPlan = new Set(getDays().flatMap((d) => d.exercises.map((e) => e.id)));
@@ -70,16 +73,53 @@ export default function Progres() {
         {fmtNum(Math.round(totalVolume(workouts)))} kg.
       </Txt>
 
+      <WeekCard />
+
+      {dual.filter((p) => p.b != null).length >= 2 && (
+        <Card>
+          <H2>Força i pes</H2>
+          <Txt muted style={{ fontSize: 13 }}>
+            Si la força puja (o es manté) mentre el pes baixa, la recomposició funciona. Força = 1RM estimat dels exercicis principals (100 = primer dia).
+          </Txt>
+          <DualLineChart
+            points={dual}
+            formatA={(v) => v.toFixed(1).replace('.', ',')}
+            formatB={(v) => String(Math.round(v))}
+            labelA="Pes corporal (kg)"
+            labelB="Força (%)"
+            height={190}
+          />
+        </Card>
+      )}
+
       <Calendar trained={trainedDays(workouts)} />
 
       <Card>
         <H2>Sèries per grup muscular</H2>
-        <Txt muted style={{ fontSize: 13 }}>Aquesta setmana (des de dilluns)</Txt>
+        <Txt muted style={{ fontSize: 13 }}>
+          Aquesta setmana (des de dilluns). Objectiu per a créixer: 10–20 sèries de treball per grup a la setmana (la franja verda).
+        </Txt>
         {muscles.map((m) => (
           <Row key={m.muscle}>
             <Txt style={{ width: 150, fontSize: 14 }} numberOfLines={1}>{m.muscle}</Txt>
             <View style={{ flex: 1, height: 14, backgroundColor: c.input, borderRadius: 7, overflow: 'hidden' }}>
-              <View style={{ width: `${(m.sets / maxMuscle) * 100}%`, height: '100%', backgroundColor: c.accent, borderRadius: 7 }} />
+              <View
+                style={{
+                  position: 'absolute',
+                  left: `${(10 / maxMuscle) * 100}%`,
+                  width: `${(10 / maxMuscle) * 100}%`,
+                  height: '100%',
+                  backgroundColor: c.successBg,
+                }}
+              />
+              <View
+                style={{
+                  width: `${(m.sets / maxMuscle) * 100}%`,
+                  height: '100%',
+                  backgroundColor: m.sets >= 10 && m.sets <= 20 ? c.success : c.accent,
+                  borderRadius: 7,
+                }}
+              />
             </View>
             <Txt style={{ width: 26, textAlign: 'right', fontSize: 14, fontWeight: '700' }}>{m.sets}</Txt>
           </Row>
@@ -210,5 +250,48 @@ function Calendar({ trained }: { trained: Map<string, string> }) {
         })}
       </View>
     </Card>
+  );
+}
+
+function WeekCard() {
+  const c = useColors();
+  const { state } = useStore();
+  const s = weekSummary(state.workouts, state.body);
+  const goal = Math.max(1, state.settings.trainingWeekdays.length);
+  const pct = s.prevVolume > 0 ? Math.round(((s.volume - s.prevVolume) / s.prevVolume) * 100) : null;
+  const dw = s.weightAvg != null && s.prevWeightAvg != null ? s.weightAvg - s.prevWeightAvg : null;
+  const f1 = (n: number) => n.toFixed(1).replace('.', ',');
+  return (
+    <Card>
+      <H2>Resum de la setmana</H2>
+      <Row style={{ flexWrap: 'wrap', rowGap: 8 }}>
+        <Mini label="Sessions" value={`${s.sessions}/${goal}`} sub={`l’anterior: ${s.prevSessions}`} ok={s.sessions >= goal ? true : null} />
+        <Mini
+          label="Volum"
+          value={`${fmtNum(Math.round(s.volume / 100) / 10)} t`}
+          sub={s.sessions === 0 ? 'encara cap sessió' : pct == null ? '—' : `${pct > 0 ? '+' : ''}${pct} % vs anterior`}
+          ok={s.sessions === 0 || pct == null ? null : pct >= 0}
+        />
+        <Mini label="Rècords" value={String(s.records)} sub="aquesta setmana" ok={s.records > 0 ? true : null} />
+        <Mini
+          label="Pes mitjà"
+          value={s.weightAvg != null ? `${f1(s.weightAvg)} kg` : '—'}
+          sub={dw == null ? 'pesa’t 3–4 dies' : `${dw > 0 ? '+' : ''}${f1(dw)} kg`}
+          ok={dw == null ? null : dw <= 0 && dw >= -0.6}
+        />
+      </Row>
+      <Txt muted style={{ fontSize: 12, color: c.textSecondary }}>Volum = kg × repeticions de les sèries de treball (sense escalfament).</Txt>
+    </Card>
+  );
+}
+
+function Mini({ label, value, sub, ok }: { label: string; value: string; sub: string; ok: boolean | null }) {
+  const c = useColors();
+  return (
+    <View style={{ width: '47%', gap: 1 }}>
+      <Label>{label}</Label>
+      <Text style={{ color: ok == null ? c.text : ok ? c.success : c.warning, fontSize: 20, fontWeight: '800' }}>{value}</Text>
+      <Txt muted style={{ fontSize: 12 }}>{sub}</Txt>
+    </View>
   );
 }

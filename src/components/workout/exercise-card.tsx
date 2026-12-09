@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { ExerciseImage } from '@/components/exercise-image';
+import { TechniqueBox } from '@/components/technique';
 import { Button, Card, H2, Row, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
 import { LOAD_LABEL, type Exercise } from '@/data/plan';
@@ -91,6 +92,7 @@ export function ExerciseCard({ index, ex, draft, isCurrent, canLink, linkedNext,
       {open && !draft.skipped && (
         <>
           <ExerciseImage id={ex.id} height={170} />
+          <TechniqueBox id={ex.id} />
           <Txt muted style={{ fontSize: 13 }}>{LOAD_LABEL[ex.load]}</Txt>
           {last && <Txt muted style={{ fontSize: 13 }}>Últim dia: {formatSets(ex, last.log.sets)}</Txt>}
           {!hasWarmSets &&

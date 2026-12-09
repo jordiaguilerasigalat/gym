@@ -26,6 +26,12 @@ const manifest = {
   start_url: base,
   scope: base,
   display: 'standalone',
+  // Dreceres en mantindre premuda la icona de l'app (Android)
+  shortcuts: [
+    { name: 'Començar l’entrenament', short_name: 'Entrenar', url: `${base}?accio=entrenar`, icons: [{ src: `${base}icon-192.png`, sizes: '192x192' }] },
+    { name: 'Apuntar el pes', short_name: 'Pes', url: `${base}cos`, icons: [{ src: `${base}icon-192.png`, sizes: '192x192' }] },
+    { name: 'Veure el progrés', short_name: 'Progrés', url: `${base}progres`, icons: [{ src: `${base}icon-192.png`, sizes: '192x192' }] },
+  ],
   orientation: 'portrait',
   background_color: '#F4F5F7',
   theme_color: '#E8590C',

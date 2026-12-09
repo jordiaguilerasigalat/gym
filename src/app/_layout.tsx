@@ -1,16 +1,16 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { type ErrorBoundaryProps } from 'expo-router';
-import { ScrollView, Text, useColorScheme, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { StorageBanner } from '@/components/backup';
 import { Button } from '@/components/ui';
 import { saveTextFile } from '@/logic/export';
-import { useColors } from '@/constants/theme';
+import { ThemeChoice, useColors, useScheme } from '@/constants/theme';
 import { StoreProvider, useStore } from '@/data/store';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -63,22 +63,40 @@ function Navigator() {
       <Stack.Screen name="cos" options={{ title: 'Cos i hàbits' }} />
       <Stack.Screen name="ajustos" options={{ title: 'Ajustos' }} />
       <Stack.Screen name="editar-pla" options={{ title: 'Editar el pla' }} />
+      <Stack.Screen name="fotos" options={{ title: 'Fotos de progrés' }} />
     </Stack>
     <StorageBanner />
     </View>
   );
 }
 
+function Themed({ children }: { children: ReactNode }) {
+  const { state } = useStore();
+  return (
+    <ThemeChoice.Provider value={state.settings.theme ?? 'auto'}>
+      <NavTheme>{children}</NavTheme>
+    </ThemeChoice.Provider>
+  );
+}
+
+function NavTheme({ children }: { children: ReactNode }) {
+  const scheme = useScheme();
+  return (
+    <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {children}
+    </ThemeProvider>
+  );
+}
+
 export default function RootLayout() {
-  const scheme = useColorScheme();
   return (
     <SafeAreaProvider>
-      <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <StoreProvider>
-          <StatusBar style="auto" />
+      <StoreProvider>
+        <Themed>
           <Navigator />
-        </StoreProvider>
-      </ThemeProvider>
+        </Themed>
+      </StoreProvider>
     </SafeAreaProvider>
   );
 }

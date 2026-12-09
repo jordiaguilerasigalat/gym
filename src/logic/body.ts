@@ -12,7 +12,7 @@ export function addDays(key: string, n: number): string {
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 /** Mitjana d'un camp en els dies [from, to] (inclosos). */
-export function avgBetween(body: BodyEntry[], field: 'weight' | 'waist' | 'steps' | 'sleep', from: string, to: string) {
+export function avgBetween(body: BodyEntry[], field: 'weight' | 'waist' | 'steps' | 'sleep' | 'protein', from: string, to: string) {
   const vals = body.filter((b) => b.date >= from && b.date <= to && b[field] != null).map((b) => b[field] as number);
   return { value: avg(vals), n: vals.length };
 }
@@ -175,6 +175,36 @@ export const MENU = [
   },
   { meal: 'Berenar', text: '2 torrades integrals + 100 g de gall dindi cuit (>85 % carn) o 2 llandes de tonyina al natural + 1 fruita.' },
   { meal: 'Sopar', text: '½ plat de verdura + 200 g de lluç o salmó + 250–300 g de creïlla al forn o bullida (si sopes salmó, sense oli extra).' },
+];
+
+/** Menús alternatius (mateixes calories i proteïna aproximades que el menú base). */
+export const MENU_ALTS: { name: string; meals: { meal: string; text: string }[] }[] = [
+  {
+    name: 'Menú 2 · Amb ous i llegums',
+    meals: [
+      { meal: 'Desdejuni', text: 'Truita de 2 ous + 3 clares, 2 torrades integrals amb tomaca i 1 fruita.' },
+      { meal: 'Dinar', text: 'Amanida gran + 250 g de cigrons o llentilles cuits amb 120 g de tonyina o pollastre + 1 cullerada d’oli.' },
+      { meal: 'Berenar', text: '200 g de formatge fresc batut (0 %) + 30 g de civada + 1 fruita.' },
+      { meal: 'Sopar', text: 'Verdura a la planxa + 200 g de gall dindi o sípia + 60 g de pa integral.' },
+    ],
+  },
+  {
+    name: 'Menú 3 · Ràpid (sense cuinar gaire)',
+    meals: [
+      { meal: 'Desdejuni', text: 'Skyr (250 g) + 40 g de cereals integrals sense sucre + 1 plàtan.' },
+      { meal: 'Dinar', text: 'Arròs de microones (125 g) + 2 llandes de tonyina al natural + verdura congelada saltejada.' },
+      { meal: 'Berenar', text: 'Entrepà integral (80 g) amb 100 g de pernil o gall dindi + 1 fruita.' },
+      { meal: 'Sopar', text: 'Truita de 2 ous amb espinacs + 150 g de salmó o lluç congelat al forn + creïlla de microones.' },
+    ],
+  },
+];
+
+/** Llista de la compra per a una setmana del menú base (aprox., 1 persona). */
+export const SHOPPING: { group: string; items: string[] }[] = [
+  { group: 'Proteïna', items: ['1,3 kg de pit de pollastre', '1,4 kg de lluç o salmó', '700 g de gall dindi cuit', '1,7 kg de iogurt grec desnatat o skyr', '12 ous'] },
+  { group: 'Hidrats', items: ['500 g de civada', '600 g d’arròs o pasta', '2 kg de creïlles', '1 pa integral de motle'] },
+  { group: 'Fruita i verdura', items: ['14 peces de fruita', 'Verdura per a 14 mitjos plats (bròquil, mongeta, carabasseta, amanida…)'] },
+  { group: 'Altres', items: ['Oli d’oliva verge extra', '100 g de nous', 'Tonyina al natural (de reserva)', 'Espècies i llima per a donar sabor'] },
 ];
 
 export const SWAPS = [

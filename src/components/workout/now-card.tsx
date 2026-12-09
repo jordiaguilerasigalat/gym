@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { ExerciseImage } from '@/components/exercise-image';
+import { TechniqueBox } from '@/components/technique';
 import { Button, Card, H2, Label, Notice, Row, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
-import { getExercise } from '@/data/plan';
+import { ExerciseImage, ExerciseThumb } from '@/components/exercise-image';
+import { ExercisePicker } from '@/components/exercise-picker';
+import { catalog, getExercise, LOAD_LABEL, muscleOf, type Exercise } from '@/data/plan';
 import { useStore } from '@/data/store';
 import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
 import { fmtSeconds, parseNum } from '@/logic/format';
@@ -25,10 +27,11 @@ type NowProps = {
   onRepeat: () => void;
   onSkip: () => void;
   onDrop: () => void;
+  onSwap: (ex: Exercise) => void;
   onChange: (fn: (e: DraftExercise) => DraftExercise, undoable?: boolean) => void;
 };
 
-export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, onRepeat, onSkip, onDrop, onChange }: NowProps) {
+export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, onRepeat, onSkip, onDrop, onSwap, onChange }: NowProps) {
   const c = useColors();
   const { state, setExerciseNote } = useStore();
   const big = state.settings.bigText;
@@ -47,6 +50,12 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
   const k = workIndex(draft.sets, setIdx);
   const note = state.exerciseNotes[ex.id] ?? '';
   const [editNote, setEditNote] = useState(false);
+  const [swapping, setSwapping] = useState<'list' | 'search' | null>(null);
+  const used = active.exercises.map((e) => e.exerciseId);
+  const muscle = muscleOf(ex.id);
+  const alternatives = catalog()
+    .filter((e) => e.id !== ex.id && !used.includes(e.id) && muscle && muscleOf(e.id) === muscle)
+    .slice(0, 5);
   const partner = draft.group
     ? active.exercises.filter((e, i) => i !== exIdx && e.group === draft.group).map((e) => getExercise(e.exerciseId)?.name)
     : [];
@@ -67,6 +76,7 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
       <H2 style={{ fontSize: big ? 25 : 21, lineHeight: big ? 31 : 27 }}>{ex.name}</H2>
       {partner.length > 0 && <Txt muted style={{ fontSize: 13 }}>🔗 Alterna amb: {partner.join(', ')} (sense descans entre ells)</Txt>}
       <ExerciseImage id={ex.id} height={big ? 160 : 190} />
+      <TechniqueBox id={ex.id} />
 
       {note && !editNote ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Editar la nota de l’exercici" onPress={() => setEditNote(true)}>
@@ -161,7 +171,48 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
         <Button small variant="secondary" title="↻ Repetir sèrie" onPress={onRepeat} />
         {!isWarm && <Button small variant="secondary" title="↓ Descendent" onPress={onDrop} />}
         <Button small variant="secondary" title="⏭ Saltar exercici" onPress={onSkip} />
+        {!draft.sets.some((s) => s.done) && (
+          <Button small variant="secondary" title="⇄ Ocupat? Canviar" onPress={() => setSwapping(swapping ? null : 'list')} />
+        )}
       </Row>
+      {swapping === 'list' && (
+        <View style={{ gap: 6, borderTopWidth: 1, borderColor: c.border, paddingTop: 8 }}>
+          <Txt style={{ fontWeight: '700' }}>Canviar només per a hui per un altre de {muscle?.toLowerCase() ?? 'la mateixa zona'}:</Txt>
+          {alternatives.map((alt) => (
+            <Pressable
+              key={alt.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Canviar per ${alt.name}`}
+              onPress={() => {
+                setSwapping(null);
+                onSwap(alt);
+              }}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.6 : 1 })}>
+              <ExerciseThumb id={alt.id} size={40} />
+              <View style={{ flex: 1 }}>
+                <Txt>{alt.name}</Txt>
+                <Txt muted style={{ fontSize: 12 }}>{LOAD_LABEL[alt.load]}</Txt>
+              </View>
+              <Txt style={{ color: c.accent }}>⇄</Txt>
+            </Pressable>
+          ))}
+          <Row>
+            <Button small variant="secondary" title="🔍 Buscar un altre" onPress={() => setSwapping('search')} />
+            <Button small variant="ghost" title="Cancel·lar" onPress={() => setSwapping(null)} />
+          </Row>
+        </View>
+      )}
+      {swapping === 'search' && (
+        <ExercisePicker
+          title={`Canviar «${ex.name}» per…`}
+          exclude={used}
+          onPick={(alt) => {
+            setSwapping(null);
+            onSwap(alt);
+          }}
+          onCancel={() => setSwapping(null)}
+        />
+      )}
       <Row style={{ flexWrap: 'wrap', gap: Spacing.xs }}>
         {!isWarm && ex.kind === 'reps' && (
           <Toggle label="Al fallo" value={set.kind === 'failure'} onChange={(v) => setField({ kind: v ? 'failure' : undefined, rir: v ? 0 : set.rir })} />

@@ -1,0 +1,96 @@
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { Button, Row, Txt } from '@/components/ui';
+import { useColors } from '@/constants/theme';
+import { useStore } from '@/data/store';
+import { beep, unlockAudio, vibrate } from '@/logic/alerts';
+import { fmtSeconds } from '@/logic/format';
+
+export type Step = { text: string; sec: number };
+
+export const WARMUP_STEPS: Step[] = [
+  { text: 'Bici o cinta suau, a ritme còmode', sec: 180 },
+  { text: 'Cercles d’espatles: 10 cap avant i 10 cap arrere', sec: 30 },
+  { text: 'Gat-camell a quatre grapes: arredonir i arquejar l’esquena a poc a poc', sec: 30 },
+  { text: 'Balancejos de cama dreta (avant i arrere)', sec: 25 },
+  { text: 'Balancejos de cama esquerra (avant i arrere)', sec: 25 },
+  { text: 'Rotacions de tronc de peu, braços relaxats', sec: 25 },
+  { text: 'Esquats sense pes, lents i profunds', sec: 40 },
+];
+
+export const COOLDOWN_STEPS: Step[] = [
+  { text: 'Quàdriceps cama dreta: de peu, porta el taló al cul', sec: 30 },
+  { text: 'Quàdriceps cama esquerra', sec: 30 },
+  { text: 'Isquiotibials: cama dreta estirada en un banc, inclina’t amb l’esquena recta', sec: 30 },
+  { text: 'Isquiotibials: cama esquerra', sec: 30 },
+  { text: 'Glutis dret: assegut, turmell sobre el genoll contrari (figura 4)', sec: 30 },
+  { text: 'Glutis esquerre', sec: 30 },
+  { text: 'Pit: avantbraç en el marc d’una porta i gira el cos cap a fora (cada costat 15 s)', sec: 30 },
+  { text: 'Esquena: agafa’t a una barra o columna i tira el maluc arrere', sec: 30 },
+  { text: 'Respiració lenta: 4 s agafant aire, 6 s traient-lo', sec: 60 },
+];
+
+/** Rutina per passos amb compte enrere i avís en canviar de pas. */
+export function GuidedRoutine({ title, steps }: { title: string; steps: Step[] }) {
+  const c = useColors();
+  const { state } = useStore();
+  const alerts = state.settings.alerts;
+  const [run, setRun] = useState<{ i: number; endsAt: number } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const total = steps.reduce((n, s) => n + s.sec, 0);
+
+  useEffect(() => {
+    if (!run) return;
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [run]);
+
+  const left = run ? Math.max(0, Math.ceil((run.endsAt - now) / 1000)) : 0;
+
+  // En acabar un pas, passa al següent (o acaba) i avisa
+  useEffect(() => {
+    if (!run || left > 0) return;
+    if (alerts.sound) beep(run.i + 1 < steps.length ? 1 : 3, 880);
+    if (alerts.vibrate) vibrate(run.i + 1 < steps.length ? [200] : [300, 150, 300]);
+    const t = setTimeout(() => setRun(run.i + 1 < steps.length ? { i: run.i + 1, endsAt: Date.now() + steps[run.i + 1].sec * 1000 } : null), 0);
+    return () => clearTimeout(t);
+  }, [left, run, steps, alerts]);
+
+  const go = (i: number) => {
+    unlockAudio();
+    setNow(Date.now());
+    setRun(i >= 0 && i < steps.length ? { i, endsAt: Date.now() + steps[i].sec * 1000 } : null);
+  };
+
+  if (!run) {
+    return (
+      <View style={{ gap: 4 }}>
+        {steps.map((s) => (
+          <Txt key={s.text} muted style={{ fontSize: 13 }}>
+            • {s.text} ({fmtSeconds(s.sec)})
+          </Txt>
+        ))}
+        <Button small title={`▶ ${title} (${Math.round(total / 60)} min)`} onPress={() => go(0)} />
+      </View>
+    );
+  }
+  const step = steps[run.i];
+  return (
+    <View style={{ gap: 8, backgroundColor: c.input, borderRadius: 12, padding: 12 }}>
+      <Txt muted style={{ fontSize: 12 }}>
+        Pas {run.i + 1} de {steps.length}
+      </Txt>
+      <Txt style={{ fontWeight: '700', fontSize: 16 }}>{step.text}</Txt>
+      <Text accessibilityRole="timer" style={{ color: c.accent, fontSize: 40, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'center' }}>
+        {fmtSeconds(left)}
+      </Text>
+      {steps[run.i + 1] && <Txt muted style={{ fontSize: 13 }}>Després: {steps[run.i + 1].text}</Txt>}
+      <Row>
+        <Button small variant="secondary" title="‹ Anterior" disabled={run.i === 0} onPress={() => go(run.i - 1)} />
+        <Button small variant="secondary" title="Següent ›" onPress={() => go(run.i + 1)} />
+        <Button small variant="ghost" title="Parar" onPress={() => go(-1)} />
+      </Row>
+    </View>
+  );
+}

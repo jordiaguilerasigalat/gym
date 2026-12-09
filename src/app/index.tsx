@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { BackupReminder } from '@/components/backup';
@@ -33,6 +33,15 @@ export default function Home() {
   const dayKey = picked ?? next;
   const day = getDay(dayKey)!;
   const deload = deloadChoice ?? isDeloadWeek(week, state.block);
+
+  // Drecera de la icona: «Entrenar» obri la sessió en marxa o comença la que toca
+  const { accio } = useLocalSearchParams<{ accio?: string }>();
+  useEffect(() => {
+    if (!ready || accio !== 'entrenar') return;
+    router.setParams({ accio: undefined });
+    if (!state.active) startWorkout(next, { quick: false, deload: isDeloadWeek(week, state.block) });
+    router.push('/entrenament');
+  }, [ready, accio]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const finished = !!state.startDate && blockFinished(week, state.block);
   const nextKind = blockKind(state.block + 1);

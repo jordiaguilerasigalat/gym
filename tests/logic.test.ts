@@ -7,6 +7,7 @@ import { DEFAULT_PLATES, EMPTY_STATE, STATE_VERSION, type ActiveWorkout, type Se
 import { platesFor, warmupRamp } from '@/logic/plates';
 import { avgRir, findRecords, suggestFor, workSets, type LastEntry } from '@/logic/progression';
 import { findCurrent } from '@/components/workout/session';
+import { strengthVsWeight, weekSummary } from '@/logic/summary';
 
 import { adjustForBlock, blockKind, deloadAdvice, isDeloadWeek, nextBlockDays, weekInfo } from '@/logic/blocks';
 
@@ -185,5 +186,34 @@ describe('blocs', () => {
     const today = new Date('2026-12-08T12:00:00Z');
     expect(deloadAdvice([mk(1, 50, 2), mk(3, 50, 1), mk(5, 50, 0)], DEFAULT_DAYS, today).suggest).toBe(true);
     expect(deloadAdvice([mk(1, 45, 2), mk(3, 50, 1), mk(5, 55, 1)], DEFAULT_DAYS, today).suggest).toBe(false);
+  });
+});
+
+describe('resum i gràfica combinada', () => {
+  const at = (iso: string, w: number): Workout => ({
+    id: iso,
+    dayKey: 'A',
+    week: 1,
+    startedAt: iso,
+    finishedAt: iso,
+    quick: false,
+    deload: false,
+    exercises: [{ exerciseId: 'esquat', sets: [{ weight: 20, reps: 5, kind: 'warmup' }, { weight: w, reps: 10 }] }],
+  });
+  const today = new Date('2026-12-09T12:00:00'); // dimecres
+
+  it('compta la setmana des de dilluns i el volum sense escalfament', () => {
+    const s = weekSummary([at('2026-12-07T18:00:00', 50), at('2026-12-02T18:00:00', 40)], [], today);
+    expect(s.sessions).toBe(1);
+    expect(s.prevSessions).toBe(1);
+    expect(s.volume).toBe(500);
+    expect(s.prevVolume).toBe(400);
+    expect(s.records).toBe(1);
+  });
+
+  it('calcula l’índex de força respecte al primer dia', () => {
+    const pts = strengthVsWeight([at('2026-12-02T18:00:00', 40), at('2026-12-07T18:00:00', 50)], [], DEFAULT_DAYS[0].exercises, 4, today);
+    expect(pts.at(-2)?.b).toBeCloseTo(100);
+    expect(pts.at(-1)?.b).toBeCloseTo(125);
   });
 });

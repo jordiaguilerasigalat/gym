@@ -11,7 +11,8 @@ import { dropWeight, NowCard } from '@/components/workout/now-card';
 import { PrBanner, RirPrompt } from '@/components/workout/prompts';
 import { findCurrent, fmtClock, livePr, targetReps, workIndex, type Pos } from '@/components/workout/session';
 import { Spacing, useColors } from '@/constants/theme';
-import { GENERAL_WARMUP, getDay, getExercise } from '@/data/plan';
+import { COOLDOWN_STEPS, GuidedRoutine, WARMUP_STEPS } from '@/components/guided';
+import { getDay, getExercise } from '@/data/plan';
 import { weekInfo } from '@/logic/blocks';
 import { activeSeconds, useDayName, useStore } from '@/data/store';
 import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
@@ -50,7 +51,7 @@ function keepScreenOnWeb(): () => void {
 
 export default function Entrenament() {
   const c = useColors();
-  const { state, updateActive, finishWorkout, discardActive, addExerciseToActive, undoActive, canUndo } = useStore();
+  const { state, updateActive, finishWorkout, discardActive, addExerciseToActive, swapActiveExercise, undoActive, canUndo } = useStore();
   const [adding, setAdding] = useState(false);
   const dayName = useDayName();
   const active = state.active;
@@ -307,13 +308,15 @@ export default function Entrenament() {
             onDone={() => completeSet(current.ex, current.set)}
             onRepeat={() => repeatSet(current.ex)}
             onDrop={() => addDrop(current.ex, current.set)}
+            onSwap={(ex) => swapActiveExercise(current.ex, ex)}
             onSkip={() => updateExercise(current.ex, (e) => ({ ...e, skipped: true }), true)}
             onChange={(fn, undoable) => updateExercise(current.ex, fn, undoable)}
           />
         ) : (
           <Card style={{ borderColor: c.success, borderWidth: 1.5 }}>
             <H2>Tot fet! 🎉</H2>
-            <Txt muted>Has acabat totes les sèries. Guarda l’entrenament quan vulgues.</Txt>
+            <Txt muted>Has acabat totes les sèries. Si tens 5 minuts, estira abans de guardar l’entrenament.</Txt>
+            <GuidedRoutine title="Estiraments guiats" steps={COOLDOWN_STEPS} />
             <Button title="Acabar entrenament" onPress={finish} />
           </Card>
         )}
@@ -322,7 +325,7 @@ export default function Entrenament() {
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: showWarmup }} onPress={() => setShowWarmup((v) => !v)}>
             <Txt style={{ color: c.accent, fontWeight: '600' }}>{showWarmup ? '▾' : '▸'} Escalfament general (5–6 min)</Txt>
           </Pressable>
-          {showWarmup && GENERAL_WARMUP.map((w) => <Txt key={w} muted>• {w}</Txt>)}
+          {showWarmup && <GuidedRoutine title="Escalfament guiat" steps={WARMUP_STEPS} />}
           <Txt muted style={{ fontSize: 13 }}>
             {info.goal}. {info.weight}.
           </Txt>

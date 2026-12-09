@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import { useColorScheme } from 'react-native';
 
 export const Palette = {
@@ -35,9 +36,18 @@ export const Palette = {
 
 export type Colors = { [K in keyof typeof Palette.light]: string };
 
+/** Aparença triada en Ajustos (automàtica = la del mòbil). */
+export const ThemeChoice = createContext<'auto' | 'light' | 'dark'>('auto');
+
+export function useScheme(): 'light' | 'dark' {
+  const choice = useContext(ThemeChoice);
+  const system = useColorScheme();
+  if (choice !== 'auto') return choice;
+  return system === 'dark' ? 'dark' : 'light';
+}
+
 export function useColors(): Colors {
-  const scheme = useColorScheme();
-  return Palette[scheme === 'dark' ? 'dark' : 'light'];
+  return Palette[useScheme()];
 }
 
 export const Spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;

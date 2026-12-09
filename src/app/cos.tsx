@@ -1,5 +1,6 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { LineChart } from '@/components/line-chart';
 import { Button, Card, H2, Label, Notice, Row, Screen, Txt } from '@/components/ui';
@@ -13,28 +14,38 @@ import {
   currentReview,
   MACROS,
   MENU,
+  MENU_ALTS,
   MIN_KCAL,
   rollingWeight,
+  SHOPPING,
   SWAPS,
   waistDue,
   weightStats,
 } from '@/logic/body';
 import { formatDate, localDateKey } from '@/logic/dates';
+import { copyText } from '@/logic/export';
 import { fmtNum, parseNum } from '@/logic/format';
 
 const f1 = (n: number) => n.toFixed(1).replace('.', ',');
 
 export default function Cos() {
   const c = useColors();
-  const { state, saveBody, setKcalTarget, markReview } = useStore();
+  const { state, saveBody, setKcalTarget, markReview, updateSettings } = useStore();
   const todayKey = localDateKey(new Date());
   const [date, setDate] = useState(todayKey);
   const entry = state.body.find((b) => b.date === date);
   const str = (n?: number) => (n == null ? '' : fmtNum(n).replace(/\./g, ''));
-  const formFor = (e?: typeof entry) => ({ weight: str(e?.weight), waist: str(e?.waist), steps: str(e?.steps), sleep: str(e?.sleep) });
+  const formFor = (e?: typeof entry) => ({
+    weight: str(e?.weight),
+    waist: str(e?.waist),
+    steps: str(e?.steps),
+    sleep: str(e?.sleep),
+    protein: str(e?.protein),
+  });
   const [form, setForm] = useState(() => formFor(entry));
   const [saved, setSaved] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [showShop, setShowShop] = useState(false);
   // En canviar de dia, el formulari es torna a omplir amb les dades d'eixe dia
   const [formDate, setFormDate] = useState(date);
   if (formDate !== date) {
@@ -45,7 +56,7 @@ export default function Cos() {
 
   const save = () => {
     const n = (t: string) => parseNum(t.replace(/\.(?=\d{3})/g, '')) ?? undefined;
-    saveBody(date, { weight: n(form.weight), waist: n(form.waist), steps: n(form.steps), sleep: n(form.sleep) });
+    saveBody(date, { weight: n(form.weight), waist: n(form.waist), steps: n(form.steps), sleep: n(form.sleep), protein: n(form.protein) });
     setSaved(true);
   };
 
@@ -55,6 +66,8 @@ export default function Cos() {
   const waists = state.body.filter((b) => b.waist != null);
   const steps7 = avgBetween(state.body, 'steps', addDays(todayKey, -6), todayKey);
   const sleep7 = avgBetween(state.body, 'sleep', addDays(todayKey, -6), todayKey);
+  const protein7 = avgBetween(state.body, 'protein', addDays(todayKey, -6), todayKey);
+  const proteinTarget = state.settings.proteinTarget;
   const review = currentReview(state, todayKey);
   const day = blockDay(state.startDate, todayKey);
   const kcal = state.kcalTarget;
@@ -80,6 +93,17 @@ export default function Cos() {
         <Row>
           <Field label="Passos" value={form.steps} onChange={(t) => setForm({ ...form, steps: t })} />
           <Field label="Son (hores)" value={form.sleep} onChange={(t) => setForm({ ...form, sleep: t })} />
+        </Row>
+        <Row>
+          <Field label={`Proteïna (g · objectiu ${state.settings.proteinTarget})`} value={form.protein} onChange={(t) => setForm({ ...form, protein: t })} />
+          <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+            <Button
+              small
+              variant="secondary"
+              title="✓ He arribat"
+              onPress={() => setForm({ ...form, protein: String(state.settings.proteinTarget) })}
+            />
+          </View>
         </Row>
         <Button title={saved ? 'Guardat ✓' : 'Guardar'} onPress={save} />
         <Txt muted style={{ fontSize: 12 }}>Pesa’t 3–4 matins per setmana en dejú. Compta la mitjana, no el pes d’un dia.</Txt>
@@ -142,6 +166,10 @@ export default function Cos() {
         )}
       </Card>
 
+      <Measures />
+
+      <Button variant="secondary" title="📷 Fotos de progrés" onPress={() => router.push('/fotos')} />
+
       <Card>
         <H2>📋 Revisió del dia 15</H2>
         {!review ? (
@@ -185,6 +213,12 @@ export default function Cos() {
           goal="7–8 h"
           ok={sleep7.value != null ? sleep7.value >= 7 : null}
         />
+        <Habit
+          label="Proteïna"
+          value={protein7.value != null ? `${Math.round(protein7.value)} g` : '—'}
+          goal={`${proteinTarget} g`}
+          ok={protein7.value != null ? protein7.value >= proteinTarget * 0.9 : null}
+        />
       </Card>
 
       <Card>
@@ -196,6 +230,18 @@ export default function Cos() {
             <Txt muted style={{ fontSize: 12 }}>objectiu diari (rang 2.200–2.450)</Txt>
           </View>
           <Button small variant="secondary" title="+50" onPress={() => setKcalTarget(kcal + 50)} />
+        </Row>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Button
+            small
+            variant="secondary"
+            title="−10"
+            onPress={() => updateSettings({ proteinTarget: Math.max(80, proteinTarget - 10) })}
+          />
+          <Txt>
+            Objectiu de proteïna: <Txt style={{ fontWeight: '800' }}>{proteinTarget} g/dia</Txt>
+          </Txt>
+          <Button small variant="secondary" title="+10" onPress={() => updateSettings({ proteinTarget: proteinTarget + 10 })} />
         </Row>
         <Row style={{ justifyContent: 'space-around' }}>
           <Macro label="Proteïna" value={MACROS.protein} />
@@ -217,6 +263,40 @@ export default function Cos() {
             {SWAPS.map((s) => (
               <Txt key={s} muted style={{ fontSize: 13 }}>↔︎ {s}</Txt>
             ))}
+            {MENU_ALTS.map((m) => (
+              <View key={m.name} style={{ gap: 4, marginTop: 6 }}>
+                <Txt style={{ fontWeight: '800' }}>{m.name}</Txt>
+                {m.meals.map((x) => (
+                  <Txt key={x.meal} style={{ fontSize: 14 }}>
+                    <Txt style={{ fontWeight: '700', fontSize: 14 }}>{x.meal}: </Txt>
+                    {x.text}
+                  </Txt>
+                ))}
+              </View>
+            ))}
+          </View>
+        )}
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: showShop }} onPress={() => setShowShop((v) => !v)}>
+          <Txt style={{ color: c.accent, fontWeight: '600' }}>{showShop ? '▾' : '▸'} Llista de la compra (setmana del menú base)</Txt>
+        </Pressable>
+        {showShop && (
+          <View style={{ gap: 6 }}>
+            {SHOPPING.map((g) => (
+              <View key={g.group} style={{ gap: 2 }}>
+                <Txt style={{ fontWeight: '700' }}>{g.group}</Txt>
+                {g.items.map((i) => (
+                  <Txt key={i} muted style={{ fontSize: 14 }}>☐ {i}</Txt>
+                ))}
+              </View>
+            ))}
+            {Platform.OS === 'web' && (
+              <Button
+                small
+                variant="secondary"
+                title="Copiar la llista"
+                onPress={() => copyText(SHOPPING.map((g) => `${g.group}:\n${g.items.map((i) => `- ${i}`).join('\n')}`).join('\n\n'))}
+              />
+            )}
           </View>
         )}
       </Card>
@@ -264,5 +344,61 @@ function Macro({ label, value }: { label: string; value: string }) {
       <Txt muted style={{ fontSize: 12 }}>{label}</Txt>
       <Txt style={{ fontWeight: '700' }}>{value}</Txt>
     </View>
+  );
+}
+
+const MEASURES = [
+  { key: 'chest', label: 'Pit' },
+  { key: 'arm', label: 'Braç (relaxat)' },
+  { key: 'hip', label: 'Maluc' },
+  { key: 'thigh', label: 'Cuixa' },
+] as const;
+
+/** Mesures extra (cada 2 setmanes), amb la diferència respecte a l'última vegada. */
+function Measures() {
+  const { state, saveMeasures } = useStore();
+  const today = localDateKey(new Date());
+  const current = state.measures.find((m) => m.date === today);
+  const prev = [...state.measures].reverse().find((m) => m.date !== today);
+  const str = (n?: number) => (n == null ? '' : fmtNum(n));
+  const [form, setForm] = useState(() => ({
+    chest: str(current?.chest),
+    arm: str(current?.arm),
+    hip: str(current?.hip),
+    thigh: str(current?.thigh),
+  }));
+  const [saved, setSaved] = useState(false);
+  const save = () => {
+    const n = (t: string) => parseNum(t) ?? undefined;
+    saveMeasures(today, { chest: n(form.chest), arm: n(form.arm), hip: n(form.hip), thigh: n(form.thigh) });
+    setSaved(true);
+  };
+  return (
+    <Card>
+      <H2>📏 Altres mesures</H2>
+      <Txt muted style={{ fontSize: 13 }}>
+        Cada 2 setmanes, amb cinta mètrica i sempre en el mateix punt.{prev ? ` Última vegada: ${formatDate(prev.date + 'T12:00:00')}.` : ''}
+      </Txt>
+      <Row style={{ flexWrap: 'wrap' }}>
+        {MEASURES.map((m) => {
+          const before = prev?.[m.key];
+          const now = parseNum(form[m.key]);
+          const diff = before != null && now != null ? now - before : null;
+          return (
+            <View key={m.key} style={{ width: '47%' }}>
+              <Field
+                label={`${m.label} (cm)${diff != null ? ` ${diff > 0 ? '+' : ''}${f1(diff)}` : before != null ? ` · abans ${f1(before)}` : ''}`}
+                value={form[m.key]}
+                onChange={(t) => {
+                  setForm({ ...form, [m.key]: t });
+                  setSaved(false);
+                }}
+              />
+            </View>
+          );
+        })}
+      </Row>
+      <Button small title={saved ? 'Guardat ✓' : 'Guardar mesures d’hui'} onPress={save} />
+    </Card>
   );
 }

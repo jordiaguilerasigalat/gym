@@ -12,7 +12,7 @@ import { beep, notificationPermission, notificationsSupported, requestNotificati
 import { googleCalendarLinks, remindersIcs } from '@/logic/reminders';
 import { confirm } from '@/logic/confirm';
 import { localDateKey } from '@/logic/dates';
-import { bodyCsv, pickTextFileWeb, saveTextFile, workoutsCsv } from '@/logic/export';
+import { bodyCsv, copyText, pickTextFileWeb, saveTextFile, workoutsCsv, workoutsTsv } from '@/logic/export';
 import { daysSinceBackup, isInstalled } from '@/logic/storage';
 
 const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5];
@@ -149,6 +149,22 @@ export default function Ajustos() {
       </Card>
 
       <Card>
+        <H2>Aparença</H2>
+        <Row style={{ flexWrap: 'wrap' }}>
+          {(
+            [
+              ['auto', 'Com el mòbil'],
+              ['light', 'Clara'],
+              ['dark', 'Fosca'],
+            ] as const
+          ).map(([v, l]) => (
+            <Toggle key={v} label={l} value={settings.theme === v} onChange={() => updateSettings({ theme: v })} />
+          ))}
+        </Row>
+        <Toggle label="Lletra i botons grans en l’entrenament" value={settings.bigText} onChange={(v) => updateSettings({ bigText: v })} />
+      </Card>
+
+      <Card>
         <H2>Durant l’entrenament</H2>
         <Row style={{ flexWrap: 'wrap' }}>
           <Toggle label="Preguntar l’esforç (RIR)" value={settings.askRir} onChange={(v) => updateSettings({ askRir: v })} />
@@ -272,6 +288,20 @@ export default function Ajustos() {
             onPress={() => saveTextFile(`gym-cos-${today}.csv`, bodyCsv(state), 'text/csv')}
           />
         </Row>
+        {Platform.OS === 'web' && (
+          <Button
+            small
+            variant="secondary"
+            title="Copiar entrenaments per a Google Sheets"
+            onPress={async () =>
+              setMsg(
+                (await copyText(workoutsTsv(state)))
+                  ? 'Copiat! Obri un full nou de Google Sheets i enganxa’l en la cel·la A1.'
+                  : 'No s’ha pogut copiar. Usa el botó CSV i importa el fitxer en Sheets.',
+              )
+            }
+          />
+        )}
         {msg && <Notice tone="keep">{msg}</Notice>}
       </Card>
 

@@ -65,17 +65,44 @@ const csvCell = (v: unknown) => {
 const num = (n: number | undefined) => (n == null ? '' : String(n).replace('.', ','));
 const toCsv = (rows: unknown[][]) => '﻿' + rows.map((r) => r.map(csvCell).join(';')).join('\n');
 
-export function workoutsCsv(state: AppState): string {
-  const rows: unknown[][] = [['data', 'dia', 'setmana', 'exercici', 'serie', 'pes_kg', 'reps_o_segons', 'molestia']];
+function workoutRows(state: AppState): unknown[][] {
+  const rows: unknown[][] = [['data', 'dia', 'setmana', 'exercici', 'serie', 'tipus', 'pes_kg', 'reps_o_segons', 'rir', 'molestia']];
   const sorted = [...state.workouts].sort((a, b) => a.finishedAt.localeCompare(b.finishedAt));
   for (const w of sorted) {
     const date = w.finishedAt.slice(0, 10);
     for (const e of w.exercises) {
       const name = getExercise(e.exerciseId)?.name ?? e.exerciseId;
-      e.sets.forEach((s, i) => rows.push([date, w.dayKey, w.week, name, i + 1, num(s.weight), num(s.reps), e.pain ? 'sí' : '']));
+      e.sets.forEach((s, i) =>
+        rows.push([date, w.dayKey, w.week, name, i + 1, KIND_LABEL[s.kind ?? ''] ?? '', num(s.weight), num(s.reps), num(s.rir), e.pain ? 'sí' : '']),
+      );
     }
   }
-  return toCsv(rows);
+  return rows;
+}
+
+const KIND_LABEL: Record<string, string> = { '': 'normal', warmup: 'escalfament', drop: 'descendent', failure: 'fallo' };
+
+export function workoutsCsv(state: AppState): string {
+  return toCsv(workoutRows(state));
+}
+
+/** Text separat per tabuladors: es pot enganxar directament en Google Sheets o Excel. */
+export function workoutsTsv(state: AppState): string {
+  return workoutRows(state)
+    .map((r) => r.map((v) => (v == null ? '' : String(v).replace(/[\t\n]/g, ' '))).join('\t'))
+    .join('\n');
+}
+
+/** Copia text al porta-retalls (només en el navegador). */
+export async function copyText(text: string): Promise<boolean> {
+  const clip = (globalThis as { navigator?: { clipboard?: { writeText: (t: string) => Promise<void> } } }).navigator?.clipboard;
+  if (!clip) return false;
+  try {
+    await clip.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function bodyCsv(state: AppState): string {

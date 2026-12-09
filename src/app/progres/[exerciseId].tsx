@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { ExerciseImage } from '@/components/exercise-image';
+import { TechniqueBox } from '@/components/technique';
 import { LineChart } from '@/components/line-chart';
 import { Button, Card, H2, Row, Screen, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
@@ -62,6 +63,7 @@ export default function ExerciseProgress() {
           {ex.kind === 'time' ? ' s' : ''} · {LOAD_LABEL[ex.load]}
         </Txt>
         <ExerciseImage id={ex.id} height={200} />
+        <TechniqueBox id={ex.id} />
 
         {series.length === 0 ? (
           <Card>

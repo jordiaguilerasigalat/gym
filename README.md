@@ -23,6 +23,24 @@ Per a tindre-la com una app: en Android (Chrome) menú ⋮ → *Afegeix a la pan
 - **Progrés**: gràfica de cada exercici (1RM estimat, pes màxim, volum, reps), rècords personals, calendari d'entrenaments, ratxa de setmanes amb 3 sessions i sèries per grup muscular de la setmana.
 - **Imatges dels exercicis**: cada exercici del pla i de la biblioteca mostra la posició d'inici i de final (alternen soles; toca la imatge per a parar-la). Imatges de [Free Exercise DB](https://github.com/yuhonas/free-exercise-db), de domini públic (Unlicense).
 
+- **Esforç de cada sèrie (RIR)**: després de cada sèrie, un toc per a dir quantes repeticions més podies fer. Si et sobraven moltes, et proposa pujar el doble de pes.
+- **Tipus de sèrie**: escalfament (E), descendent (D) i al fallo (F). L’escalfament no compta per als rècords, el volum ni la progressió.
+- **Escalfament calculat**: als exercicis principals s’afigen soles sèries al 50 %, 70 % i 85 % del pes de treball.
+- **Calculadora de discos**: et diu quins discos posar a cada costat de la barra (configurable en Ajustos segons el teu gimnàs).
+- **Rècord en directe**: celebració quan superes el teu millor 1RM estimat durant la sessió.
+- **Superseries**: enllaça dos exercicis (en la sessió o en el pla) i s’alternen sense descans entre ells.
+- **Cada costat a part**: en gambades i altres exercicis d’una cama o braç, apunta esquerra i dreta.
+- **Notes per exercici** que es recorden (seient, agarre…), **Desfer** l’última acció i **Ocupat? Canviar**: canvia un exercici per un altre del mateix múscul només per a hui.
+- **Com es fa**: punts clau, errors típics i músculs de cada un dels 64 exercicis.
+- **Escalfament i estiraments guiats** amb temporitzador per passos.
+- **Blocs**: després del mes 1 ve el bloc 2 (volum: +1 sèrie als principals) i després s’alternen força i volum, cadascun amb setmana de descàrrega. L’app et proposa una descàrrega abans d’hora si la força s’estanca i ja vas al límit.
+- **Resum de la setmana** (sessions, volum, rècords i pes) i gràfica **Força i pes** per a veure si la recomposició funciona. Les sèries per múscul es comparen amb l’objectiu de 10–20 a la setmana.
+- **Mesures** de pit, braç, maluc i cuixa, **proteïna** del dia amb objectiu, menús alternatius i **llista de la compra**.
+- **Fotos de progrés** (davant, perfil i esquena) guardades només al mòbil, amb comparació «abans i ara».
+- **Aparença** clara, fosca o com el mòbil, i opció de lletra i botons grans durant l’entrenament.
+- **Dreceres**: mantín premuda la icona de l’app (Android) per a començar l’entrenament o apuntar el pes directament.
+- **Protecció de les dades**: l’app demana al navegador que no esborre les dades, avisa si no s’han pogut guardar i recorda fer una còpia cada 2 setmanes (es pot guardar a Drive des del menú de compartir). També es poden copiar els entrenaments per a enganxar-los en Google Sheets.
+
 ## Publicació automàtica
 
 El fitxer `.github/workflows/publica-web.yml` construeix la versió web (`npm run build:web`) i la publica en la branca `gh-pages` cada vegada que es puja un canvi a `main`. Quan es canvia el codi, la PWA instal·lada es renova sola en obrir-la.
@@ -45,17 +63,27 @@ El fitxer `.github/workflows/publica-web.yml` construeix la versió web (`npm ru
 
 ```
 src/
-  app/            Pantalles (Expo Router)
-    index.tsx       Inici: què toca hui
-    entrenament.tsx Sessió en marxa
-    historial/      Llista i detall de sessions
-    pla.tsx         El pla complet
+  app/                Pantalles (Expo Router)
+    index.tsx           Inici: què toca hui
+    entrenament.tsx     Sessió en marxa
+    historial/          Llista i detall de sessions
+    progres/            Resum, gràfiques i rècords
+    cos.tsx, fotos.tsx  Cos, hàbits, dieta i fotos
+    pla.tsx, editar-pla.tsx
+  components/workout/ Targeta «Ara», llista d’exercicis i preguntes de la sessió
   data/
-    plan.ts         Exercicis i regles del pla (editable)
-    store.tsx       Dades guardades al mòbil
+    plan.ts             Exercicis i regles del pla (editable)
+    technique.ts        Tècnica de cada exercici
+    store.tsx           Dades guardades al mòbil
+    migrate.ts          Conversió de dades de versions antigues
   logic/
-    progression.ts  Doble progressió, 1RM i rècords
+    progression.ts      Doble progressió, 1RM i rècords
+    blocks.ts           Blocs (volum / força) i descàrrega
+    plates.ts           Discos i escalfament
+tests/                Proves de la lògica (npm test)
 ```
+
+Abans de pujar canvis: `npm run lint`, `npm run typecheck` i `npm test` (també s’executen en publicar).
 
 Per a canviar exercicis, pesos inicials o rangs, edita `src/data/plan.ts`.
 

@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { getDay, getDays, plannedSets, setActivePlan, type DayKey, type Exercise } from './plan';
 import { loadState } from './migrate';
-import { EMPTY_STATE, type ActiveWorkout, type AppState, type BodyEntry, type Settings, type Workout } from './types';
+import { EMPTY_STATE, type ActiveWorkout, type AppState, type BodyEntry, type MeasureEntry, type Settings, type Workout } from './types';
 import { localDateKey, weekOfBlock } from '@/logic/dates';
 import { lastLog, suggestFor } from '@/logic/progression';
 import { nextBlockDays } from '@/logic/blocks';
@@ -52,6 +52,7 @@ type Store = {
   deleteWorkout: (id: string) => void;
   resetBlock: () => void;
   saveBody: (date: string, patch: Omit<BodyEntry, 'date'>) => void;
+  saveMeasures: (date: string, patch: Omit<MeasureEntry, 'date'>) => void;
   setKcalTarget: (kcal: number) => void;
   markReview: (key: string) => void;
   replaceState: (next: AppState) => void;
@@ -59,6 +60,8 @@ type Store = {
   setDayExercises: (key: DayKey, list: Exercise[]) => void;
   resetPlan: () => void;
   addExerciseToActive: (ex: Exercise) => void;
+  /** Canvia un exercici de la sessió per un altre (només per a hui) */
+  swapActiveExercise: (index: number, ex: Exercise) => void;
 };
 
 
@@ -232,12 +235,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((s) => {
       const existing = s.body.find((b) => b.date === date) ?? { date };
       const merged: BodyEntry = { ...existing, ...patch };
-      for (const k of ['weight', 'waist', 'steps', 'sleep'] as const) if (merged[k] == null) delete merged[k];
+      for (const k of ['weight', 'waist', 'steps', 'sleep', 'protein'] as const) if (merged[k] == null) delete merged[k];
       const others = s.body.filter((b) => b.date !== date);
       const hasData = Object.keys(merged).length > 1;
       const body = hasData ? [...others, merged] : others;
       body.sort((a, b) => a.date.localeCompare(b.date));
       return { ...s, body };
+    });
+  }, []);
+
+  const saveMeasures = useCallback<Store['saveMeasures']>((date, patch) => {
+    setState((s) => {
+      const merged: MeasureEntry = { date, ...patch };
+      for (const k of ['chest', 'arm', 'hip', 'thigh'] as const) if (merged[k] == null) delete merged[k];
+      const others = s.measures.filter((m) => m.date !== date);
+      const measures = Object.keys(merged).length > 1 ? [...others, merged] : others;
+      measures.sort((a, b) => a.date.localeCompare(b.date));
+      return { ...s, measures };
     });
   }, []);
 
@@ -290,6 +304,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const swapActiveExercise = useCallback((index: number, ex: Exercise) => {
+    if (stateRef.current.active) {
+      undoStack.current = [...undoStack.current.slice(-19), stateRef.current.active];
+      setUndoCount(undoStack.current.length);
+    }
+    setState((s) => {
+      if (!s.active) return s;
+      const suggestion = suggestFor(ex, lastLog(s.workouts, ex.id));
+      const weight = suggestion.weight != null ? fmtInput(suggestion.weight) : '';
+      const exercises = s.active.exercises.map((d, i) => {
+        if (i !== index) return d;
+        // Es conserven les sèries fetes? No: l'exercici nou comença de zero amb les mateixes sèries pendents
+        const pending = d.sets.filter((st) => !st.done && st.kind !== 'warmup').length || ex.sets;
+        return {
+          exerciseId: ex.id,
+          pain: false,
+          group: d.group,
+          sets: Array.from({ length: pending }, () => ({ weight, reps: '', done: false })),
+        };
+      });
+      return { ...s, customExercises: archive(s, [ex]), active: { ...s.active, exercises } };
+    });
+  }, []);
+
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
   }, []);
@@ -313,6 +351,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       deleteWorkout,
       resetBlock,
       saveBody,
+      saveMeasures,
       setKcalTarget,
       markReview,
       replaceState,
@@ -320,8 +359,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setDayExercises,
       resetPlan,
       addExerciseToActive,
+      swapActiveExercise,
     }),
-    [ready, saveError, loadError, storageProtected, markBackup, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, resetPlan, addExerciseToActive],
+    [ready, saveError, loadError, storageProtected, markBackup, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, resetPlan, addExerciseToActive, swapActiveExercise],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
