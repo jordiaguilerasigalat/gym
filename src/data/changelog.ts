@@ -10,7 +10,7 @@ export const CHANGELOG: Release[] = [
     title: 'Tu tries l’ordre',
     items: [
       'Durant l’entrenament pots fer els exercicis en l’ordre que vulgues: «☰ Fer un altre exercici» o «▶ Fer-lo ara» en la llista. Si no tries res, se segueix l’ordre del pla.',
-      'Colors més neutres (blau gris) en lloc del taronja, també en la icona.',
+      'Colors nous: verd fosc en lloc del taronja, també en la icona.',
       'Esforç (RIR), escalfament calculat, discos, rècords en directe, superseries, notes, «Desfer», «Ocupat? Canviar», «Com es fa», escalfament i estiraments guiats.',
       'Bloc 2 (volum i força), resum de la setmana, gràfica Força i pes, mesures, proteïna, fotos de progrés, tema fosc i còpia de seguretat més segura.',
     ],
