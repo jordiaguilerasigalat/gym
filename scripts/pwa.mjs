@@ -110,8 +110,33 @@ self.addEventListener('install', (event) => {
   // Així mai es barregen fitxers de dues versions.
 });
 
+// Avís de «descans acabat» encara que el mòbil estiga bloquejat o estigues en una altra app:
+// la pàgina avisa quan comença el descans i el service worker espera (fins a 5 min) i mostra la notificació.
+let restToken = 0;
 self.addEventListener('message', (event) => {
   if (event.data === 'activar') self.skipWaiting();
+  const d = event.data;
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'rest-cancel') restToken++;
+  if (d.type === 'rest') {
+    const token = ++restToken;
+    const wait = Math.max(0, Math.min(5 * 60 * 1000, d.endsAt - Date.now()));
+    event.waitUntil(
+      new Promise((r) => setTimeout(r, wait))
+        .then(() => (token === restToken ? self.clients.matchAll({ type: 'window', includeUncontrolled: true }) : null))
+        .then((list) => {
+          // Si l'app està oberta i visible, ja avisa ella (so i vibració)
+          if (!list || list.some((c) => c.visibilityState === 'visible')) return;
+          return self.registration.showNotification(d.title || 'Descans acabat', {
+            body: d.body || 'A per la següent sèrie!',
+            tag: 'gym-descans',
+            renotify: true,
+            icon: BASE + 'icon-192.png',
+            vibrate: [400, 200, 400],
+          });
+        }),
+    );
+  }
 });
 
 self.addEventListener('activate', (event) => {

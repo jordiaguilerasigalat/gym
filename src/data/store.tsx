@@ -95,6 +95,8 @@ type Store = {
   setPlaceSwap: (placeId: string, fromId: string, toId: string | null) => void;
   /** Alternar variants d'un exercici en un lloc (null o menys de 2 = deixar d'alternar) */
   setPlaceAlternate: (placeId: string, fromId: string, ids: string[] | null) => void;
+  /** Apunta un canvi «només hui» (o, amb dismiss, que no es torne a proposar fer-lo sempre) */
+  noteSwap: (placeId: string, fromId: string, toId: string, dismiss?: boolean) => void;
 };
 
 
@@ -414,6 +416,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       })),
     [],
   );
+  const noteSwap = useCallback((placeId: string, fromId: string, toId: string, dismiss?: boolean) => {
+    const key = `${placeId}|${fromId}>${toId}`;
+    setState((s) => {
+      const prev = s.swapLog?.[key] ?? 0;
+      if (prev < 0 && !dismiss) return s;
+      return { ...s, swapLog: { ...s.swapLog, [key]: dismiss ? -1 : prev + 1 } };
+    });
+  }, []);
+
   const setPlaceAlternate = useCallback(
     (placeId: string, fromId: string, ids: string[] | null) =>
       setState((s) => ({
@@ -553,11 +564,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       deletePlace,
       setPlaceSwap,
       setPlaceAlternate,
+      noteSwap,
       trial,
       startTrial,
       endTrial,
     }),
-    [ready, saveError, loadError, storageProtected, markBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity, saveGoal, deleteGoal, setPlace, savePlace, deletePlace, setPlaceSwap, setPlaceAlternate, trial, startTrial, endTrial],
+    [ready, saveError, loadError, storageProtected, markBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity, saveGoal, deleteGoal, setPlace, savePlace, deletePlace, setPlaceSwap, setPlaceAlternate, noteSwap, trial, startTrial, endTrial],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

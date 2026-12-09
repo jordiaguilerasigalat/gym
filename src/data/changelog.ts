@@ -5,6 +5,21 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09s',
+    date: '9/12/2026',
+    title: '8 millores',
+    items: [
+      '🔔 Avís del descans amb el mòbil bloquejat o en una altra app (activa’l quan t’ho pregunte en entrenar).',
+      '⬆︎ Quan toca pujar pes, la targeta de l’exercici ho diu en gran: «Hui puges a X kg».',
+      'Si poses més pes del que tens en el lloc (p. ex. 20 kg amb manuelles de 14), t’avisa.',
+      'En acabar, cada exercici diu què toca la pròxima vegada.',
+      '🔁 Si canvies el mateix exercici «només hui» 2 vegades, et proposa fer-ho sempre.',
+      '⚡ Sessió exprés de 20–25 min (cos sencer en circuit): en els dies de descans i quan tries «30 min».',
+      'En passar a un altre exercici, la pantalla torna dalt sola.',
+      '💾 Còpia de seguretat cada setmana d’un toc (Drive o WhatsApp), també en acabar l’entrenament.',
+    ],
+  },
+  {
     id: '2026-12-09r',
     date: '9/12/2026',
     title: 'Sèrie descendent sense descans',

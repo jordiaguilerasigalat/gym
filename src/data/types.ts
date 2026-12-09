@@ -148,6 +148,8 @@ export type AppState = {
   weekOverride?: { week: string; days: number } | null;
   /** Sessions que volies fer cada setmana que les vas canviar (dilluns AAAA-MM-DD → dies), per a la ratxa i el compliment */
   weekGoals?: Record<string, number>;
+  /** Canvis d'exercici «només hui» repetits («lloc|original>nou» → vegades; -1 = no tornar a proposar-ho) */
+  swapLog?: Record<string, number>;
   /** Pla triat segons els dies per setmana (3 = cos sencer, 4 = tors/cames, 5) */
   split?: 3 | 4 | 5;
   /** Altres activitats: córrer, bici, el·líptica... */
@@ -197,6 +199,8 @@ export type Settings = {
   smartRest: boolean;
   /** Altura (cm), per a les previsions del camí */
   heightCm: number | null;
+  /** Ja s'ha preguntat si vol l'avís del descans amb el mòbil bloquejat */
+  notifyAsked?: boolean;
 };
 
 export type PlateSettings = {

@@ -34,9 +34,35 @@ export function BackupReminder() {
       <H2>Fes una còpia de seguretat</H2>
       <Txt muted style={{ fontSize: 13 }}>
         {days == null ? 'Encara no n’has fet cap' : `Fa ${days} dies de l’última`} i ja tens {trained} entrenaments guardats.
-        {risky ? ' El navegador podria esborrar les dades si no obris l’app en uns dies.' : ''} Guarda-la a Drive o envia-te-la per correu.
+        {risky ? ' El navegador podria esborrar les dades si no obris l’app en uns dies.' : ''}
       </Txt>
-      <Button title="Fer la còpia ara" onPress={backup} />
+      <BackupHow />
+      <Button title="📤 Guardar la còpia (1 toc)" onPress={backup} />
+    </Card>
+  );
+}
+
+/** Com guardar-la: s'obri el menú de compartir del mòbil */
+export function BackupHow() {
+  return (
+    <Txt muted style={{ fontSize: 13 }}>
+      S’obrirà el menú de compartir: tria «Drive» (Desa a Drive) o «WhatsApp» i envia-te-la a tu mateix. Si canvies de mòbil, la restaures en Ajustos.
+    </Txt>
+  );
+}
+
+/** Després d'entrenar, si fa una setmana o més de l'última còpia: un toc per a guardar-la. */
+export function BackupAfterWorkout() {
+  const { state } = useStore();
+  const backup = useBackup();
+  const days = daysSinceBackup(state.lastBackupAt);
+  if (state.workouts.length < 2 || (days != null && days < BACKUP_REMINDER_DAYS)) return null;
+  return (
+    <Card>
+      <H2>💾 Guarda la setmana</H2>
+      <Txt muted style={{ fontSize: 13 }}>{days == null ? 'Encara no has fet cap còpia de seguretat.' : `Fa ${days} dies de l’última còpia.`}</Txt>
+      <BackupHow />
+      <Button title="📤 Guardar la còpia (1 toc)" onPress={backup} />
     </Card>
   );
 }

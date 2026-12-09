@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '@/constants/theme';
 import type { Alerts, RestTimerState } from '@/data/types';
-import { beep, notify, vibrate } from '@/logic/alerts';
+import { beep, notify, scheduleRestNotice, vibrate } from '@/logic/alerts';
 import { fmtSeconds } from '@/logic/format';
 
 /**
@@ -29,6 +29,13 @@ export function RestTimer({
   const [now, setNow] = useState(() => Date.now());
   const warned = useRef(false);
   const buzzed = useRef(false);
+
+  // Amb el mòbil bloquejat la pàgina s'adorm: l'avís el dona el service worker
+  const swNotice = useRef(false);
+  useEffect(() => {
+    if (!alerts.notify) return;
+    swNotice.current = scheduleRestNotice(rest ? rest.endsAt : null, rest?.next ? `Ara: ${rest.next}` : undefined);
+  }, [rest, alerts.notify]);
 
   useEffect(() => {
     warned.current = false;
@@ -59,7 +66,7 @@ export function RestTimer({
       buzzed.current = true;
       if (alerts.sound) beep(3, 990);
       if (alerts.vibrate) vibrate([400, 200, 400]);
-      if (alerts.notify) notify('Descans acabat', rest?.next ? `Ara: ${rest.next}` : 'A per la següent sèrie!');
+      if (alerts.notify && !swNotice.current) notify('Descans acabat', rest?.next ? `Ara: ${rest.next}` : 'A per la següent sèrie!');
     }
   }, [finished, alerts, rest]);
 

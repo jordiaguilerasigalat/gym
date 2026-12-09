@@ -387,3 +387,15 @@ describe('ratxa amb setmanes canviades', () => {
     expect(weekStreak(ws, 3, today, { '2026-12-21': 2 }).current).toBe(2);
   });
 });
+
+describe('sessió exprés', () => {
+  it('cos sencer en parelles, 2 sèries, amb el material de casa', async () => {
+    const { expressSession } = await import('@/logic/extra');
+    const { catalog } = await import('@/data/plan');
+    const { DEFAULT_PLACES, canDo } = await import('@/data/equipment');
+    const s = expressSession({ all: catalog(), place: DEFAULT_PLACES[1], muscleOf });
+    expect(s.exercises.length).toBe(6);
+    expect(s.exercises.every((e) => e.sets === 2 && canDo(e.id, DEFAULT_PLACES[1]))).toBe(true);
+    expect(s.exercises[0].superset && s.exercises[2].superset && s.exercises[4].superset).toBe(true);
+  });
+});

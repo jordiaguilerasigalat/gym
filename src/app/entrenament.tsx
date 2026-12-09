@@ -3,8 +3,8 @@
 
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ExercisePicker } from '@/components/exercise-picker';
 import { RestTimer } from '@/components/rest-timer';
@@ -19,7 +19,7 @@ import { getDay, getExercise } from '@/data/plan';
 import { rirFor, weekInfo } from '@/logic/blocks';
 import { activeSeconds, useDayName, useStore } from '@/data/store';
 import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
-import { unlockAudio, vibrate } from '@/logic/alerts';
+import { notificationPermission, notificationsSupported, requestNotifications, unlockAudio, vibrate } from '@/logic/alerts';
 import { confirm } from '@/logic/confirm';
 import { weightStep } from '@/logic/plates';
 import { fmtNum, parseNum } from '@/logic/format';
@@ -62,7 +62,7 @@ function keepScreenOnWeb(): () => void {
 
 export default function Entrenament() {
   const c = useColors();
-  const { state, updateActive, finishWorkout, discardActive, addExerciseToActive, swapActiveExercise, undoActive, canUndo, trial } = useStore();
+  const { state, updateActive, finishWorkout, discardActive, addExerciseToActive, swapActiveExercise, undoActive, canUndo, trial, updateSettings } = useStore();
   const [adding, setAdding] = useState(false);
   // En acabar: preguntar si es guarda (i confirmar-ho)
   const [ask, setAsk] = useState<null | 'choose' | 'save' | 'drop'>(null);
@@ -84,6 +84,18 @@ export default function Entrenament() {
       stopWeb?.();
     };
   }, []);
+
+  // En canviar d'exercici, la pantalla torna dalt (on està l'exercici actual)
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const curEx = active ? (findCurrent(active)?.ex ?? null) : null;
+  const firstScroll = useRef(true);
+  useEffect(() => {
+    if (firstScroll.current) {
+      firstScroll.current = false;
+      return;
+    }
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }, [curEx]);
 
   if (!active) {
     return (
@@ -421,10 +433,30 @@ export default function Entrenament() {
       </Modal>
       <Stack.Screen options={{ title: active.extra ? `Sessió extra · Setmana ${active.week}` : active.adapted ? `Sessió adaptada · Setmana ${active.week}` : `${dayName(day.key)} · Setmana ${active.week}` }} />
       <Screen
+        scrollRef={scrollRef}
         header={header}
         footer={
           <RestTimer top={doneCard} rest={active.rest} alerts={alerts} onChange={(r) => updateActive((a) => ({ ...a, rest: r }))} />
         }>
+        {notificationsSupported() && !alerts.notify && !state.settings.notifyAsked && notificationPermission() !== 'denied' && (
+          <Card>
+            <Txt style={{ fontWeight: '700' }}>🔔 Vols l’avís del descans amb el mòbil bloquejat?</Txt>
+            <Txt muted style={{ fontSize: 13 }}>
+              Si apagues la pantalla o mires una altra app, t’arribarà una notificació (amb vibració) quan acabe el descans.
+            </Txt>
+            <Row>
+              <Button
+                small
+                title="Sí, activar-lo"
+                onPress={async () => {
+                  const ok = await requestNotifications();
+                  updateSettings({ notifyAsked: true, alerts: { ...alerts, notify: ok } });
+                }}
+              />
+              <Button small variant="ghost" title="Ara no" onPress={() => updateSettings({ notifyAsked: true })} />
+            </Row>
+          </Card>
+        )}
         {active.pr && <PrBanner text={active.pr.text} onClose={() => updateActive((a) => ({ ...a, pr: null }))} />}
         {rirAsk && rirEx && (
           <RirPrompt

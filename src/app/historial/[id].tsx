@@ -6,12 +6,14 @@ import { useState } from 'react';
 
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { compareTargets } from '@/logic/compare';
+import { BackupAfterWorkout } from '@/components/backup';
 import { getExercise } from '@/data/plan';
 import { useDayName, useStore } from '@/data/store';
 import { formatDate, workoutDuration } from '@/logic/dates';
 import { confirm } from '@/logic/confirm';
 import { fmtKg, fmtNum, fmtSeconds } from '@/logic/format';
-import { bestE1rm, findRecords, formatSets, volume, effectiveSets, workSets } from '@/logic/progression';
+import { bestE1rm, findRecords, formatSets, lastLogs, suggestFor, volume, effectiveSets, workSets } from '@/logic/progression';
+import { loadCap } from '@/data/today';
 
 export default function Sessio() {
   const { id, nou } = useLocalSearchParams<{ id: string; nou?: string }>();
@@ -135,6 +137,23 @@ export default function Sessio() {
               </Row>
               {log.durationSec != null && <Txt muted style={{ fontSize: 13 }}>⏱ {fmtSeconds(log.durationSec)} min en l’exercici</Txt>}
               {log.pain && <Notice tone="warn">⚠︎ Molèstia marcada</Notice>}
+              {nou && log.sets.length > 0 && (() => {
+                // Què et proposarà la pròxima vegada (ja amb esta sessió comptada)
+                const sg = suggestFor(ex, lastLogs(state.workouts, ex.id));
+                if (sg.weight == null || ex.kind === 'time') return null;
+                const cap = loadCap(ex);
+                const kg = cap != null ? Math.min(sg.weight, cap) : sg.weight;
+                const unit = ex.load === 'manuelles' ? ' per mà' : '';
+                return (
+                  <Txt style={{ fontSize: 14, fontWeight: '700' }}>
+                    {sg.tone === 'up' && (cap == null || sg.weight <= cap)
+                      ? `⬆︎ La pròxima: ${fmtNum(kg)} kg${unit}`
+                      : sg.tone === 'warn'
+                        ? `La pròxima: ${fmtNum(kg)} kg${unit} (sense forçar)`
+                        : `La pròxima: ${fmtNum(kg)} kg${unit}, intentant alguna repetició més`}
+                  </Txt>
+                );
+              })()}
             </Card>
           );
         })}
@@ -146,6 +165,7 @@ export default function Sessio() {
           </Card>
         )}
 
+        {nou && <BackupAfterWorkout />}
         {nou ? (
           <Button title="Tornar a l’inici" onPress={() => router.dismissTo('/')} />
         ) : (

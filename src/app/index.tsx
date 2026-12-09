@@ -11,8 +11,8 @@ import { WalkCard } from '@/components/walk-card';
 import { ExerciseThumb } from '@/components/exercise-image';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
-import { catalog, getDays, getDay, getPlace, muscleOf, type DayKey } from '@/data/plan';
-import { extraSession, joinCa, SHORT } from '@/logic/extra';
+import { catalog, getBaseDays, getDays, getDay, getExercise, getPlace, muscleOf, type DayKey } from '@/data/plan';
+import { expressSession, extraSession, joinCa, SHORT } from '@/logic/extra';
 import { mondayKey } from '@/logic/stats';
 import { planRestOfWeek } from '@/logic/week';
 import { planTodayInfo } from '@/data/today';
@@ -28,7 +28,7 @@ import { dayAfter, isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/s
 
 export default function Home() {
   const c = useColors();
-  const { ready, state, startWorkout, startNextBlock, setWeekDays, setPlace, trial, startTrial } = useStore();
+  const { ready, state, startWorkout, startNextBlock, setWeekDays, setPlace, trial, startTrial, setPlaceSwap, noteSwap } = useStore();
   const dayName = useDayName();
   const today = new Date();
   const todayKey = localDateKey(today);
@@ -104,9 +104,27 @@ export default function Home() {
     router.push('/entrenament');
   };
 
+  // Canvis «només hui» que ja has repetit: es proposa fer-los sempre en este lloc
+  const curPlace = state.places.find((x) => x.id === state.placeId);
+  const baseIds = new Set(getBaseDays().flatMap((d) => d.exercises.map((e) => e.id)));
+  const repeatSwap =
+    Object.entries(state.swapLog ?? {})
+      .map(([k, n]) => {
+        const [pl, rest] = k.split('|');
+        const [from, to] = rest.split('>');
+        return { pl, from, to, n, place: curPlace?.name ?? '' };
+      })
+      .find((x) => x.pl === state.placeId && x.n >= 2 && baseIds.has(x.from) && curPlace?.swaps[x.from] !== x.to) ?? null;
+
   // Un dia que no tocava: sessió alternativa que no compta en la rotació
   const extra = extraSession({ workouts: state.workouts, days: getDays(), all: catalog(), place: getPlace(), muscleOf });
   const extraTime = planTodayInfo(extra.exercises, { quick: false, deload, minutes: null }, state).estimateSec;
+  const express = expressSession({ all: catalog(), place: getPlace(), muscleOf, workouts: state.workouts });
+  const expressTime = planTodayInfo(express.exercises, { quick: false, deload, minutes: null }, state).estimateSec;
+  const startExpress = () => {
+    startWorkout(next, { quick: false, deload, exercises: express.exercises, extra: express.label });
+    router.push('/entrenament');
+  };
   const startExtra = () => {
     startWorkout(next, { quick: false, deload, exercises: extra.exercises, extra: extra.label });
     router.push('/entrenament');
@@ -149,6 +167,7 @@ export default function Home() {
                 </Txt>
                 <Button small title="Començar la sessió extra" onPress={startExtra} />
               </View>
+              <ExpressBox names={express.exercises.map((e) => e.name)} time={expressTime} next={dayName(next)} onStart={startExpress} />
             </View>
           )}
         </Card>
@@ -265,6 +284,17 @@ export default function Home() {
                 </Txt>
               )}
             </>
+          )}
+          {repeatSwap && (
+            <Notice tone="keep">
+              {`🔁 Ja has canviat «${getExercise(repeatSwap.from)?.name ?? repeatSwap.from}» per «${getExercise(repeatSwap.to)?.name ?? repeatSwap.to}» ${repeatSwap.n} vegades${state.places.length > 1 ? ` a ${repeatSwap.place}` : ''}. Vols fer-ho sempre?`}
+            </Notice>
+          )}
+          {repeatSwap && (
+            <Row>
+              <Button small title="Sí, sempre" onPress={() => setPlaceSwap(state.placeId, repeatSwap.from, repeatSwap.to)} />
+              <Button small variant="ghost" title="No, només quan jo vulga" onPress={() => noteSwap(state.placeId, repeatSwap.from, repeatSwap.to, true)} />
+            </Row>
           )}
           <Label>Esta setmana vaig</Label>
           <Row style={{ flexWrap: 'wrap', gap: 6 }}>
@@ -384,6 +414,9 @@ export default function Home() {
               {today_.fits ? '' : '\nTot i així anirà just: descansa el mínim.'}
             </Notice>
           )}
+          {minutes === 30 && (
+            <ExpressBox names={express.exercises.map((e) => e.name)} time={expressTime} next={dayName(next)} onStart={startExpress} />
+          )}
           <Row style={{ flexWrap: 'wrap', marginTop: Spacing.xs }}>
             <Toggle label="Descàrrega" value={deload} onChange={setDeload} />
           </Row>
@@ -426,6 +459,20 @@ export default function Home() {
       )}
       <BuildStamp />
     </Screen>
+  );
+}
+
+/** Sessió exprés de 20–25 min (fora de la rotació). */
+function ExpressBox({ names, time, next, onStart }: { names: string[]; time: number; next: string; onStart: () => void }) {
+  const c = useColors();
+  return (
+    <View style={{ gap: 4, padding: Spacing.sm, borderRadius: 12, backgroundColor: c.input }}>
+      <Txt style={{ fontWeight: '700' }}>⚡ Sessió exprés (uns {fmtMinutes(time)})</Txt>
+      <Txt muted style={{ fontSize: 13 }}>
+        {`Cos sencer en circuit: 2 sèries de cada, per parelles i amb descansos curts, amb el material d’on estàs.\n${names.map((n) => `• ${n}`).join('\n')}\nNo mou el calendari: el pròxim dia continuarà tocant el ${next}.`}
+      </Txt>
+      <Button small variant="secondary" title="⚡ Començar l’exprés" onPress={onStart} />
+    </View>
   );
 }
 

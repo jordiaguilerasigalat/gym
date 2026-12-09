@@ -94,3 +94,15 @@ export function notify(title: string, body: string) {
   const opts = { body, tag: 'gym-descans', renotify: true, icon: 'icon-192.png', vibrate: [300, 150, 300] };
   if (sw) sw.ready.then((reg) => reg.showNotification(title, opts)).catch(() => {});
 }
+
+type SwLike = { controller?: { postMessage: (m: unknown) => void } | null };
+
+/** Programa l'avís de «descans acabat» en el service worker (funciona amb el mòbil bloquejat). Torna si s'ha pogut. */
+export function scheduleRestNotice(endsAt: number | null, body?: string): boolean {
+  const api = notificationApi();
+  const sw = (globalThis.navigator as { serviceWorker?: SwLike } | undefined)?.serviceWorker;
+  const ctl = sw?.controller;
+  if (!api || api.permission !== 'granted' || !ctl) return false;
+  ctl.postMessage(endsAt == null ? { type: 'rest-cancel' } : { type: 'rest', endsAt, title: 'Descans acabat', body: body ?? 'A per la següent sèrie!' });
+  return true;
+}

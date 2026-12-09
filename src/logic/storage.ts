@@ -42,7 +42,7 @@ export function isInstalled(): boolean {
   return !!(g.matchMedia?.('(display-mode: standalone)').matches || g.navigator?.standalone);
 }
 
-export const BACKUP_REMINDER_DAYS = 14;
+export const BACKUP_REMINDER_DAYS = 7;
 
 /** Dies des de l'última còpia; null si no se n'ha fet mai. */
 export function daysSinceBackup(lastBackupAt: string | null, now = Date.now()): number | null {

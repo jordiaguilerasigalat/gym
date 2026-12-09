@@ -42,7 +42,7 @@ type NowProps = {
 
 export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, onRepeat, onSkip, onDrop, onSwap, onChoose, onChange }: NowProps) {
   const c = useColors();
-  const { state, setExerciseNote, setPlaceSwap } = useStore();
+  const { state, setExerciseNote, setPlaceSwap, noteSwap } = useStore();
   const place = getPlace();
   const big = state.settings.bigText;
   const draft = active.exercises[exIdx];
@@ -51,6 +51,7 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
   const set = draft.sets[setIdx];
   const history = lastLogs(state.workouts, ex.id);
   const suggestion = suggestFor(ex, history);
+  const lastWork = history[0] ? Math.max(0, ...history[0].log.sets.filter((st) => st.kind !== 'warmup').map((st) => st.weight ?? 0)) || null : null;
   const running = !!set.startedAt && !paused;
   const setElapsed = set.startedAt ? Math.max(0, Math.floor((now - set.startedAt) / 1000)) : 0;
   const split = !!draft.splitSides;
@@ -70,6 +71,8 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
     setSwapping(null);
     // Per a sempre en este lloc: es guarda com a canvi del lloc (es pot desfer en Ajustos → Llocs)
     if (forever) setPlaceSwap(state.placeId, ex.from ?? ex.id, alt.id);
+    // Només hui: s'apunta, i si es repeteix l'inici proposa fer-ho sempre
+    else if (inPlan) noteSwap(state.placeId, ex.from ?? ex.id, alt.id);
     setForever(false);
     onSwap(alt);
   };
@@ -195,6 +198,17 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
         {isWarm ? ' · suau, sense cansar-te' : ` · objectiu ${ex.repMin}–${ex.repMax} ${unit}`}
       </Txt>
       {suggestion.pain && <Notice tone="warn">⚠︎ L’últim dia vas marcar molèstia. Comença suau.</Notice>}
+      {suggestion.tone === 'up' && suggestion.weight != null && !draft.sets.some((st) => st.done && st.kind !== 'warmup') && (
+        <View style={{ padding: Spacing.sm, borderRadius: 12, backgroundColor: c.success, gap: 2 }}>
+          <Text style={{ color: '#fff', fontWeight: '800', fontSize: big ? 22 : 19 }}>
+            {`⬆︎ Hui puges a ${fmtNum(Math.min(suggestion.weight, cap ?? Infinity))} kg${ex.load === 'manuelles' ? ' per mà' : ''}`}
+          </Text>
+          <Text style={{ color: '#fff', fontSize: 13 }}>
+            {lastWork != null ? `L’últim dia: ${fmtNum(lastWork)} kg. ` : ''}
+            {isWarm ? 'Les sèries d’escalfament ja estan calculades per a este pes.' : 'Si no ix bé la 1a sèrie, torna al pes d’abans.'}
+          </Text>
+        </View>
+      )}
       {k === 0 && !isWarm && <Notice tone={suggestion.tone}>{suggestion.text}</Notice>}
       {!draft.sets.some((st) => st.done && st.kind !== 'warmup') && cap != null && suggestion.weight != null && suggestion.weight >= cap && (
         <Notice tone="keep">
@@ -202,6 +216,11 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
         </Notice>
       )}
 
+      {cap != null && (parseNum(set.weight) ?? 0) > cap && (
+        <Notice tone="warn">
+          {`${place?.name ?? 'Ací'}: tens ${ex.load === 'barra' ? `la barra fins a ${fmtNum(cap)} kg amb discos` : `manuelles fins a ${fmtNum(cap)} kg`}. Segur que són ${set.weight} kg? Si n’has comprat més, canvia-ho en Ajustos → Llocs d’entrenament.`}
+        </Notice>
+      )}
       <Row>
         <BigInput
           big={big}

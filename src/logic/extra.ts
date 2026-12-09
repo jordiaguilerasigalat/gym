@@ -128,3 +128,42 @@ export function extraSession(o: {
     tired: MUSCLES.filter((m) => tired.has(m) && !muscles.includes(m)),
   };
 }
+
+/**
+ * Sessió exprés (20–25 min) per als dies amb poc temps: cos sencer en circuit, 2 sèries per exercici,
+ * en parelles (superseries) i descansos curts. Amb el material del lloc on estàs. No compta en la rotació.
+ */
+export function expressSession(o: {
+  all: Exercise[];
+  place: Place | null;
+  muscleOf: (id: string) => Muscle | undefined;
+  workouts?: Workout[];
+}): ExtraSession {
+  // Parelles que no es molesten: cames + empenta, esquena + maluc, i abdomen al final
+  // Manuelles primer (canvis ràpids i fàcils de dosificar); dominades o fons, millor no en un circuit ràpid
+  const X_LOAD: Record<Exercise['load'], number> = { manuelles: 0, corporal: 1, barra: 2, maquina: 3 };
+  const ORDER_X: Muscle[] = ['Quàdriceps', 'Pit', 'Esquena', 'Isquiotibials i glutis', 'Espatles', 'Abdomen'];
+  const recent = new Set((o.workouts ?? []).slice(-6).flatMap((w) => w.exercises.map((e) => e.exerciseId)));
+  const used = new Set<string>();
+  const exercises: Exercise[] = [];
+  const muscles: Muscle[] = [];
+  for (const m of ORDER_X) {
+    const small = SMALL.has(m);
+    const pick = o.all
+      .filter((e) => !used.has(e.id) && !LOW_VALUE.has(e.id) && (e.muscle ?? o.muscleOf(e.id)) === m && canDo(e.id, o.place) && e.load !== 'maquina')
+      .sort(
+        (a, b) =>
+          // Grans: un bàsic; xicotets: aïllament. Millor manuelles o pes corporal (canvis ràpids) i el que no has fet fa poc
+          (small ? Number(!a.accessory) - Number(!b.accessory) : Number(!!a.accessory) - Number(!!b.accessory)) ||
+          X_LOAD[a.load] - X_LOAD[b.load] ||
+          Number(recent.has(a.id)) - Number(recent.has(b.id)),
+      )[0];
+    if (!pick) continue;
+    used.add(pick.id);
+    muscles.push(m);
+    exercises.push({ ...pick, sets: 2, restSec: 45, superset: false, from: undefined, base: undefined });
+  }
+  // Superseries de dos en dos (l'últim sol si queda imparell)
+  for (let i = 0; i + 1 < exercises.length; i += 2) exercises[i] = { ...exercises[i], superset: true };
+  return { label: 'Exprés: cos sencer', muscles, exercises, tired: [] };
+}
