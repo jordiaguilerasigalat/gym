@@ -24,6 +24,8 @@ export type Exercise = {
   accessory?: boolean;
   /** Grup muscular principal (per als exercicis afegits) */
   muscle?: Muscle;
+  /** Es fa en superserie amb l'exercici següent del dia */
+  superset?: boolean;
 };
 
 export type DayKey = 'A' | 'B' | 'C';

@@ -80,6 +80,10 @@ export type ActiveWorkout = {
   pausedAt?: number | null;
   pausedMs?: number;
   rest?: RestTimerState | null;
+  /** Sèrie acabada de fer a la qual falta preguntar l'esforç */
+  rirAsk?: { ex: number; set: number } | null;
+  /** Rècord batut en la sèrie acabada de fer */
+  pr?: { text: string } | null;
 };
 
 /** Registre diari del cos i hàbits (tot opcional). */

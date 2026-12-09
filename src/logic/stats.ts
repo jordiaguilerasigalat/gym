@@ -1,7 +1,7 @@
 import { muscleOf, MUSCLES, type Exercise, type Muscle } from '@/data/plan';
 import type { SetLog, Workout } from '@/data/types';
 import { daysBetween, localDateKey } from './dates';
-import { bestE1rm, e1rm, maxWeight, volume } from './progression';
+import { bestE1rm, e1rm, effectiveSets, maxWeight, volume, workSets } from './progression';
 
 export type Point = {
   workoutId: string;
@@ -21,15 +21,16 @@ export function exerciseSeries(workouts: Workout[], exerciseId: string): Point[]
   const out: Point[] = [];
   for (const w of [...workouts].sort(byDateAsc)) {
     const log = w.exercises.find((e) => e.exerciseId === exerciseId);
-    if (!log || log.sets.length === 0) continue;
+    const sets = log ? workSets(log.sets) : [];
+    if (!log || sets.length === 0) continue;
     out.push({
       workoutId: w.id,
       date: w.finishedAt,
-      maxWeight: maxWeight(log.sets),
-      e1rm: bestE1rm(log.sets),
-      volume: volume(log.sets),
-      bestReps: log.sets.reduce((m, s) => Math.max(m, s.reps), 0),
-      sets: log.sets,
+      maxWeight: maxWeight(sets),
+      e1rm: bestE1rm(sets),
+      volume: volume(effectiveSets(log.sets)),
+      bestReps: sets.reduce((m, s) => Math.max(m, s.reps), 0),
+      sets,
     });
   }
   return out;
@@ -141,12 +142,12 @@ export function setsPerMuscle(workouts: Workout[], sinceKey: string): { muscle: 
     if (daysBetween(sinceKey, localDateKey(new Date(w.finishedAt))) < 0) continue;
     for (const e of w.exercises) {
       const m = muscleOf(e.exerciseId);
-      if (m) counts.set(m, (counts.get(m) ?? 0) + e.sets.length);
+      if (m) counts.set(m, (counts.get(m) ?? 0) + workSets(e.sets).length);
     }
   }
   return MUSCLES.map((muscle) => ({ muscle, sets: counts.get(muscle) ?? 0 }));
 }
 
 export function totalVolume(workouts: Workout[]): number {
-  return workouts.reduce((n, w) => n + w.exercises.reduce((m, e) => m + volume(e.sets), 0), 0);
+  return workouts.reduce((n, w) => n + w.exercises.reduce((m, e) => m + volume(effectiveSets(e.sets)), 0), 0);
 }

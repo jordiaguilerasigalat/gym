@@ -15,6 +15,8 @@ import { localDateKey } from '@/logic/dates';
 import { bodyCsv, pickTextFileWeb, saveTextFile, workoutsCsv } from '@/logic/export';
 import { daysSinceBackup, isInstalled } from '@/logic/storage';
 
+const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5];
+
 const WEEKDAYS = [
   { d: 1, label: 'Dl' },
   { d: 2, label: 'Dt' },
@@ -143,6 +145,47 @@ export default function Ajustos() {
           La notificació salta si estàs en una altra app. La vibració no funciona en iPhone (Safari no ho permet).
         </Txt>
         <Button small variant="secondary" title="Provar l’avís" onPress={testAlert} />
+      </Card>
+
+      <Card>
+        <H2>Durant l’entrenament</H2>
+        <Row style={{ flexWrap: 'wrap' }}>
+          <Toggle label="Preguntar l’esforç (RIR)" value={settings.askRir} onChange={(v) => updateSettings({ askRir: v })} />
+          <Toggle label="Sèries d’escalfament calculades" value={settings.warmupSets} onChange={(v) => updateSettings({ warmupSets: v })} />
+        </Row>
+        <Txt muted style={{ fontSize: 13 }}>
+          L’esforç ajuda a decidir quan pujar pes. Les sèries d’escalfament (50 %, 70 % i 85 % del pes) s’afigen soles als exercicis principals i no
+          compten per als rècords.
+        </Txt>
+        <Label>Barra i discos del teu gimnàs</Label>
+        <Row style={{ flexWrap: 'wrap' }}>
+          {[20, 15, 10].map((b) => (
+            <Toggle
+              key={b}
+              label={`Barra de ${b} kg`}
+              value={settings.plates.bar === b}
+              onChange={() => updateSettings({ plates: { ...settings.plates, bar: b } })}
+            />
+          ))}
+        </Row>
+        <Row style={{ flexWrap: 'wrap' }}>
+          {ALL_PLATES.map((p) => (
+            <Toggle
+              key={p}
+              label={`${String(p).replace('.', ',')}`}
+              value={settings.plates.plates.includes(p)}
+              onChange={(v) =>
+                updateSettings({
+                  plates: {
+                    ...settings.plates,
+                    plates: v ? [...settings.plates.plates, p].sort((a, b) => b - a) : settings.plates.plates.filter((x) => x !== p),
+                  },
+                })
+              }
+            />
+          ))}
+        </Row>
+        <Txt muted style={{ fontSize: 13 }}>Discos que hi ha (kg). S’usen per a dir-te quins posar a cada costat.</Txt>
       </Card>
 
       <Card>

@@ -3,18 +3,21 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 
-import { ExerciseImage } from '@/components/exercise-image';
 import { ExercisePicker } from '@/components/exercise-picker';
 import { RestTimer } from '@/components/rest-timer';
-import { Button, Card, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
+import { Button, Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
+import { ExerciseCard } from '@/components/workout/exercise-card';
+import { dropWeight, NowCard } from '@/components/workout/now-card';
+import { PrBanner, RirPrompt } from '@/components/workout/prompts';
+import { findCurrent, fmtClock, livePr, targetReps, workIndex, type Pos } from '@/components/workout/session';
 import { Spacing, useColors } from '@/constants/theme';
-import { GENERAL_WARMUP, getDay, getExercise, LOAD_LABEL, weekInfo, type Exercise } from '@/data/plan';
+import { GENERAL_WARMUP, getDay, getExercise, weekInfo } from '@/data/plan';
 import { activeSeconds, useDayName, useStore } from '@/data/store';
 import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
-import { unlockAudio } from '@/logic/alerts';
+import { unlockAudio, vibrate } from '@/logic/alerts';
 import { confirm } from '@/logic/confirm';
-import { fmtSeconds, parseNum } from '@/logic/format';
-import { formatSets, lastLogs, suggestFor, type LastEntry } from '@/logic/progression';
+import { weightStep } from '@/logic/plates';
+import { lastLogs } from '@/logic/progression';
 
 const KEEP_AWAKE_TAG = 'entrenament';
 
@@ -44,29 +47,9 @@ function keepScreenOnWeb(): () => void {
   };
 }
 
-/** Primera sèrie pendent (saltant exercicis saltats). */
-function findCurrent(a: ActiveWorkout): { ex: number; set: number } | null {
-  for (let i = 0; i < a.exercises.length; i++) {
-    const e = a.exercises[i];
-    if (e.skipped) continue;
-    const j = e.sets.findIndex((s) => !s.done);
-    if (j >= 0) return { ex: i, set: j };
-  }
-  return null;
-}
-
-/** Repeticions proposades per a una sèrie (les de l'últim dia, o el mínim si toca pujar pes). */
-function targetReps(ex: Exercise, history: LastEntry[], setIdx: number): string {
-  const s = suggestFor(ex, history);
-  if (s.tone === 'up' && s.weight != null) return String(ex.repMin);
-  const last = history[0];
-  const prev = last?.log.sets[setIdx]?.reps ?? last?.log.sets.at(-1)?.reps;
-  return String(prev ?? ex.repMin);
-}
-
 export default function Entrenament() {
   const c = useColors();
-  const { state, updateActive, finishWorkout, discardActive, addExerciseToActive } = useStore();
+  const { state, updateActive, finishWorkout, discardActive, addExerciseToActive, undoActive, canUndo } = useStore();
   const [adding, setAdding] = useState(false);
   const dayName = useDayName();
   const active = state.active;
@@ -99,19 +82,21 @@ export default function Entrenament() {
   const day = getDay(active.dayKey)!;
   const info = weekInfo(active.week);
   const live = active.exercises.filter((e) => !e.skipped);
-  const totalSets = live.reduce((n, e) => n + e.sets.length, 0);
-  const doneSets = live.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
+  const isWork = (s: DraftSet) => s.kind !== 'warmup';
+  const totalSets = live.reduce((n, e) => n + e.sets.filter(isWork).length, 0);
+  const doneSets = live.reduce((n, e) => n + e.sets.filter((s) => s.done && isWork(s)).length, 0);
   const current = findCurrent(active);
   const paused = !!active.pausedAt;
   const elapsed = activeSeconds(active, now);
 
-  const updateExercise = (idx: number, fn: (e: DraftExercise) => DraftExercise) =>
-    updateActive((a) => ({ ...a, exercises: a.exercises.map((e, i) => (i === idx ? fn(e) : e)) }));
+  const updateExercise = (idx: number, fn: (e: DraftExercise) => DraftExercise, undoable?: boolean) =>
+    updateActive((a) => ({ ...a, exercises: a.exercises.map((e, i) => (i === idx ? fn(e) : e)) }), undoable);
 
-  const label = (a: ActiveWorkout, pos: { ex: number; set: number } | null) => {
+  const label = (a: ActiveWorkout, pos: Pos | null) => {
     if (!pos) return undefined;
     const ex = getExercise(a.exercises[pos.ex].exerciseId);
-    return ex ? `${ex.name} · sèrie ${pos.set + 1}` : undefined;
+    const set = a.exercises[pos.ex].sets[pos.set];
+    return ex ? `${ex.name} · ${set?.kind === 'warmup' ? 'escalfament' : `sèrie ${workIndex(a.exercises[pos.ex].sets, pos.set) + 1}`}` : undefined;
   };
 
   const startSet = (exIdx: number, setIdx: number) => {
@@ -119,6 +104,8 @@ export default function Entrenament() {
     updateActive((a) => ({
       ...a,
       rest: null,
+      rirAsk: null,
+      pr: null,
       pausedAt: null,
       pausedMs: (a.pausedMs ?? 0) + (a.pausedAt ? Date.now() - a.pausedAt : 0),
       exercises: a.exercises.map((e, i) =>
@@ -127,47 +114,113 @@ export default function Entrenament() {
     }));
   };
 
-  /** Marca una sèrie com a feta i arranca el descans. */
+  /** Marca una sèrie com a feta, arranca el descans, pregunta l'esforç i mira si és rècord. */
   const completeSet = (exIdx: number, setIdx: number) => {
     unlockAudio();
     const ex = getExercise(active.exercises[exIdx].exerciseId)!;
     const history = lastLogs(state.workouts, ex.id);
+    const settings = state.settings;
+    let prFound = false;
     updateActive((a) => {
       const t = Date.now();
       const exercises = a.exercises.map((e, i) => {
         if (i !== exIdx) return e;
+        const src = e.sets[setIdx];
         const sets = e.sets.map((s, j): DraftSet => {
           if (j === setIdx) {
             let reps = s.reps.trim();
             // En exercicis per temps, el cronòmetre de la sèrie apunta els segons
             if (!reps && ex.kind === 'time' && s.startedAt) reps = String(Math.round((t - s.startedAt) / 1000));
-            if (!reps) reps = targetReps(ex, history, j);
-            return { ...s, reps, done: true, doneAt: t };
+            if (!reps) reps = targetReps(ex, history, e.sets, j);
+            const right = e.splitSides ? s.right?.trim() || reps : s.right;
+            return { ...s, reps, right, done: true, doneAt: t };
           }
-          // Copia el pes a les sèries següents que encara estan buides
-          if (j > setIdx && !s.done && s.weight.trim() === '') return { ...s, weight: e.sets[setIdx].weight };
+          // Copia el pes a les sèries de treball següents que encara estan buides
+          if (j > setIdx && !s.done && s.weight.trim() === '' && src.kind !== 'warmup') return { ...s, weight: src.weight };
           return s;
         });
         return { ...e, sets, skipped: false };
       });
-      const next = findCurrent({ ...a, exercises });
-      const rest = next
-        ? { endsAt: t + ex.restSec * 1000, total: ex.restSec, label: ex.name, next: label({ ...a, exercises }, next) }
-        : null;
-      return { ...a, exercises, rest };
-    });
+      const after = { ...a, exercises };
+      const next = findCurrent(after);
+      const done = exercises[exIdx].sets[setIdx];
+      // Superserie: entre exercicis del mateix grup no hi ha descans (només en acabar la volta)
+      const sameRound = next && next.ex > exIdx && exercises[next.ex].group && exercises[next.ex].group === exercises[exIdx].group;
+      const restSec = done.kind === 'warmup' ? Math.min(60, ex.restSec) : ex.restSec;
+      const rest = next && !sameRound ? { endsAt: t + restSec * 1000, total: restSec, label: ex.name, next: label(after, next) } : null;
+      const askRir = settings.askRir && ex.kind === 'reps' && done.kind !== 'warmup' && done.kind !== 'failure';
+      const pr = livePr(after, exIdx, setIdx, state.workouts);
+      prFound = !!pr;
+      return { ...after, rest, rirAsk: askRir ? { ex: exIdx, set: setIdx } : null, pr: pr ? { text: pr } : null };
+    }, true);
+    if (prFound && alerts.vibrate) vibrate([80, 60, 80, 60, 200]);
   };
 
   const undoSet = (exIdx: number, setIdx: number) =>
-    updateExercise(exIdx, (e) => ({
-      ...e,
-      sets: e.sets.map((s, j) => (j === setIdx ? { ...s, done: false, doneAt: undefined, startedAt: undefined } : s)),
-    }));
+    updateExercise(
+      exIdx,
+      (e) => ({
+        ...e,
+        sets: e.sets.map((s, j) => (j === setIdx ? { ...s, done: false, doneAt: undefined, startedAt: undefined, rir: undefined } : s)),
+      }),
+      true,
+    );
 
   const repeatSet = (exIdx: number) =>
-    updateExercise(exIdx, (e) => {
-      const lastDone = [...e.sets].reverse().find((s) => s.done) ?? e.sets.at(-1);
-      return { ...e, skipped: false, sets: [...e.sets, { weight: lastDone?.weight ?? '', reps: '', done: false }] };
+    updateExercise(
+      exIdx,
+      (e) => {
+        const lastDone = [...e.sets].reverse().find((s) => s.done && s.kind !== 'warmup') ?? e.sets.at(-1);
+        return { ...e, skipped: false, sets: [...e.sets, { weight: lastDone?.weight ?? '', reps: '', done: false }] };
+      },
+      true,
+    );
+
+  /** Afig una sèrie descendent (un 20 % menys de pes) després de la sèrie actual. */
+  const addDrop = (exIdx: number, setIdx: number) => {
+    const ex = getExercise(active.exercises[exIdx].exerciseId)!;
+    updateExercise(
+      exIdx,
+      (e) => {
+        const ref = e.sets[setIdx];
+        const drop: DraftSet = { weight: dropWeight(ref.weight, weightStep(ex)), reps: '', done: false, kind: 'drop' };
+        return { ...e, sets: [...e.sets.slice(0, setIdx + 1), drop, ...e.sets.slice(setIdx + 1)] };
+      },
+      true,
+    );
+  };
+
+  /** Enllaça (o desenllaça) un exercici amb el següent en superserie. */
+  const toggleLink = (idx: number) =>
+    updateActive((a) => {
+      const ex = a.exercises;
+      const linked = !!ex[idx].group && ex[idx].group === ex[idx + 1]?.group;
+      const list = ex.map((e) => ({ ...e }));
+      if (linked) {
+        // Es trenca la cadena per ací
+        const g = list[idx].group;
+        const prevLinked = idx > 0 && list[idx - 1].group === g;
+        const nextLinked = list[idx + 2]?.group === g;
+        if (!prevLinked) list[idx].group = null;
+        if (!nextLinked) list[idx + 1].group = null;
+        else for (let k = idx + 1; k < list.length && list[k].group === g; k++) list[k].group = g + "'";
+      } else {
+        const g = list[idx].group ?? list[idx + 1].group ?? nextGroupLetter(list);
+        list[idx].group = g;
+        list[idx + 1].group = g;
+      }
+      return { ...a, exercises: list };
+    }, true);
+
+  const answerRir = (rir: number) =>
+    updateActive((a) => {
+      if (!a.rirAsk) return a;
+      const { ex, set } = a.rirAsk;
+      return {
+        ...a,
+        rirAsk: null,
+        exercises: a.exercises.map((e, i) => (i === ex ? { ...e, sets: e.sets.map((s, j) => (j === set ? { ...s, rir } : s)) } : e)),
+      };
     });
 
   const togglePause = () => {
@@ -201,7 +254,9 @@ export default function Entrenament() {
       <Row style={{ justifyContent: 'space-between' }}>
         <View>
           <Txt muted style={{ fontSize: 12 }}>{paused ? 'En pausa' : 'Temps total'}</Txt>
-          <Text style={{ color: paused ? c.warning : c.text, fontSize: 26, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+          <Text
+            accessibilityRole="timer"
+            style={{ color: paused ? c.warning : c.text, fontSize: 26, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
             {fmtClock(elapsed)}
           </Text>
         </View>
@@ -209,7 +264,10 @@ export default function Entrenament() {
           <Txt muted style={{ fontSize: 12 }}>
             {doneSets}/{totalSets} sèries · RIR {info.rir}
           </Txt>
-          <Button small variant={paused ? 'primary' : 'secondary'} title={paused ? '▶ Reprendre' : '❚❚ Pausa'} onPress={togglePause} />
+          <Row style={{ gap: 6 }}>
+            <Button small variant="secondary" title="↶ Desfer" disabled={!canUndo} onPress={undoActive} />
+            <Button small variant={paused ? 'primary' : 'secondary'} title={paused ? '▶ Reprendre' : '❚❚ Pausa'} onPress={togglePause} />
+          </Row>
         </View>
       </Row>
       <View style={{ height: 4, borderRadius: 2, backgroundColor: c.input, marginTop: 6, overflow: 'hidden' }}>
@@ -218,12 +276,24 @@ export default function Entrenament() {
     </View>
   );
 
+  const rirAsk = active.rirAsk;
+  const rirEx = rirAsk ? getExercise(active.exercises[rirAsk.ex]?.exerciseId) : null;
+
   return (
     <>
       <Stack.Screen options={{ title: `${dayName(day.key)} · Setmana ${active.week}` }} />
       <Screen
         header={header}
         footer={<RestTimer rest={active.rest} alerts={alerts} onChange={(r) => updateActive((a) => ({ ...a, rest: r }))} />}>
+        {active.pr && <PrBanner text={active.pr.text} onClose={() => updateActive((a) => ({ ...a, pr: null }))} />}
+        {rirAsk && rirEx && (
+          <RirPrompt
+            title={`${rirEx.name} · sèrie ${workIndex(active.exercises[rirAsk.ex].sets, rirAsk.set) + 1}`}
+            target={info.rir}
+            onAnswer={answerRir}
+            onDismiss={() => updateActive((a) => ({ ...a, rirAsk: null }))}
+          />
+        )}
         {current ? (
           <NowCard
             key={`${current.ex}-${current.set}`}
@@ -235,8 +305,9 @@ export default function Entrenament() {
             onStart={() => startSet(current.ex, current.set)}
             onDone={() => completeSet(current.ex, current.set)}
             onRepeat={() => repeatSet(current.ex)}
-            onSkip={() => updateExercise(current.ex, (e) => ({ ...e, skipped: true }))}
-            onChange={(fn) => updateExercise(current.ex, fn)}
+            onDrop={() => addDrop(current.ex, current.set)}
+            onSkip={() => updateExercise(current.ex, (e) => ({ ...e, skipped: true }), true)}
+            onChange={(fn, undoable) => updateExercise(current.ex, fn, undoable)}
           />
         ) : (
           <Card style={{ borderColor: c.success, borderWidth: 1.5 }}>
@@ -247,7 +318,7 @@ export default function Entrenament() {
         )}
 
         <Card>
-          <Pressable onPress={() => setShowWarmup((v) => !v)}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: showWarmup }} onPress={() => setShowWarmup((v) => !v)}>
             <Txt style={{ color: c.accent, fontWeight: '600' }}>{showWarmup ? '▾' : '▸'} Escalfament general (5–6 min)</Txt>
           </Pressable>
           {showWarmup && GENERAL_WARMUP.map((w) => <Txt key={w} muted>• {w}</Txt>)}
@@ -265,6 +336,7 @@ export default function Entrenament() {
         {active.exercises.map((draft, idx) => {
           const ex = getExercise(draft.exerciseId);
           if (!ex) return null;
+          const nextDraft = active.exercises[idx + 1];
           return (
             <ExerciseCard
               key={draft.exerciseId}
@@ -272,7 +344,10 @@ export default function Entrenament() {
               ex={ex}
               draft={draft}
               isCurrent={current?.ex === idx}
-              onChange={(fn) => updateExercise(idx, fn)}
+              canLink={!!nextDraft}
+              linkedNext={!!draft.group && draft.group === nextDraft?.group}
+              onLink={() => toggleLink(idx)}
+              onChange={(fn, undoable) => updateExercise(idx, fn, undoable)}
               onComplete={(j) => completeSet(idx, j)}
               onUndo={(j) => undoSet(idx, j)}
               onRepeat={() => repeatSet(idx)}
@@ -297,6 +372,7 @@ export default function Entrenament() {
         <Card>
           <Label>Notes de la sessió</Label>
           <TextInput
+            accessibilityLabel="Notes de la sessió"
             value={active.notes}
             onChangeText={(t) => updateActive((a) => ({ ...a, notes: t }))}
             placeholder="Com t’has trobat, energia, son…"
@@ -313,335 +389,12 @@ export default function Entrenament() {
   );
 }
 
-function fmtClock(sec: number) {
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = sec % 60;
-  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+function nextGroupLetter(list: DraftExercise[]): string {
+  const used = new Set(list.map((e) => e.group).filter(Boolean));
+  for (let i = 0; i < 26; i++) {
+    const g = String.fromCharCode(65 + i);
+    if (!used.has(g)) return g;
+  }
+  return 'Z';
 }
 
-// ---------- Targeta «Ara» ----------
-
-type NowProps = {
-  active: ActiveWorkout;
-  exIdx: number;
-  setIdx: number;
-  now: number;
-  paused: boolean;
-  onStart: () => void;
-  onDone: () => void;
-  onRepeat: () => void;
-  onSkip: () => void;
-  onChange: (fn: (e: DraftExercise) => DraftExercise) => void;
-};
-
-function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, onRepeat, onSkip, onChange }: NowProps) {
-  const c = useColors();
-  const { state } = useStore();
-  const draft = active.exercises[exIdx];
-  const ex = getExercise(draft.exerciseId)!;
-  const set = draft.sets[setIdx];
-  const history = lastLogs(state.workouts, ex.id);
-  const suggestion = suggestFor(ex, history);
-  const running = !!set.startedAt && !paused;
-  const setElapsed = set.startedAt ? Math.max(0, Math.floor((now - set.startedAt) / 1000)) : 0;
-  const unit = ex.kind === 'time' ? 's' : ex.perSide ? 'reps/cama' : 'reps';
-
-  const setField = (patch: Partial<DraftSet>) =>
-    onChange((e) => ({ ...e, sets: e.sets.map((s, j) => (j === setIdx ? { ...s, ...patch } : s)) }));
-
-  return (
-    <Card style={{ borderColor: c.accent, borderWidth: 2 }}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Label>
-          Ara · exercici {exIdx + 1} de {active.exercises.length}
-        </Label>
-        <Txt muted style={{ fontSize: 13 }}>descans {fmtSeconds(ex.restSec)}</Txt>
-      </Row>
-      <H2 style={{ fontSize: 21, lineHeight: 27 }}>{ex.name}</H2>
-      <ExerciseImage id={ex.id} height={190} />
-      <Txt>
-        <Txt style={{ fontWeight: '800', color: c.accent }}>
-          Sèrie {setIdx + 1} de {draft.sets.length}
-        </Txt>{' '}
-        · objectiu {ex.repMin}–{ex.repMax} {unit}
-      </Txt>
-      {suggestion.pain && <Notice tone="warn">⚠︎ L’últim dia vas marcar molèstia. Comença suau.</Notice>}
-      {setIdx === 0 && <Notice tone={suggestion.tone}>{suggestion.text}</Notice>}
-
-      <Row>
-        <BigInput
-          label="Pes (kg)"
-          value={set.weight}
-          placeholder={ex.load === 'corporal' ? '0' : '—'}
-          step={weightStep(ex)}
-          onChange={(t) => setField({ weight: t })}
-        />
-        <BigInput
-          label={ex.kind === 'time' ? 'Segons' : 'Reps'}
-          value={set.reps}
-          placeholder={ex.kind === 'time' && set.startedAt ? String(setElapsed) : targetReps(ex, history, setIdx)}
-          step={ex.kind === 'time' ? 5 : 1}
-          onChange={(t) => setField({ reps: t })}
-        />
-      </Row>
-
-      {set.startedAt ? (
-        <View style={{ alignItems: 'center', paddingVertical: 4 }}>
-          <Txt muted style={{ fontSize: 12 }}>{ex.kind === 'time' ? 'Aguantant…' : 'Sèrie en marxa'}</Txt>
-          <Text
-            style={{ color: running ? c.accent : c.textSecondary, fontSize: 44, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
-            {fmtSeconds(setElapsed)}
-          </Text>
-          {ex.kind === 'time' && setElapsed >= ex.repMax && (
-            <Txt style={{ color: c.success, fontWeight: '700' }}>Objectiu de {ex.repMax} s complit!</Txt>
-          )}
-        </View>
-      ) : null}
-
-      {set.startedAt ? (
-        <Button title="✓ Sèrie feta" onPress={onDone} style={{ minHeight: 60 }} />
-      ) : (
-        <Row>
-          <Button style={{ flex: 1, minHeight: 60 }} title="▶ Començar sèrie" onPress={onStart} />
-          <Button style={{ flex: 1, minHeight: 60 }} variant="secondary" title="✓ Ja feta" onPress={onDone} />
-        </Row>
-      )}
-      <Row style={{ flexWrap: 'wrap' }}>
-        <Button small variant="secondary" title="↻ Repetir sèrie" onPress={onRepeat} />
-        <Button small variant="secondary" title="⏭ Saltar exercici" onPress={onSkip} />
-        <Toggle label="Molèstia" value={draft.pain} onChange={(v) => onChange((e) => ({ ...e, pain: v }))} />
-      </Row>
-    </Card>
-  );
-}
-
-/** Quant puja o baixa el pes amb els botons −/+ */
-function weightStep(ex: Exercise): number {
-  if (ex.load === 'manuelles') return 1;
-  if (ex.increment > 0) return ex.increment;
-  return 2.5;
-}
-
-function BigInput({
-  label,
-  value,
-  placeholder,
-  step,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  placeholder: string;
-  step: number;
-  onChange: (t: string) => void;
-}) {
-  const c = useColors();
-  const bump = (dir: 1 | -1) => {
-    const base = parseNum(value) ?? parseNum(placeholder) ?? 0;
-    const next = Math.max(0, Math.round((base + dir * step) * 100) / 100);
-    onChange(String(next).replace('.', ','));
-  };
-  const btn = (dir: 1 | -1) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${dir > 0 ? 'Pujar' : 'Baixar'} ${label}`}
-      onPress={() => bump(dir)}
-      style={({ pressed }) => ({
-        width: 40,
-        height: 56,
-        borderRadius: 12,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: c.input,
-        opacity: pressed ? 0.6 : 1,
-      })}>
-      <Text style={{ color: c.accent, fontSize: 24, fontWeight: '800' }}>{dir > 0 ? '+' : '−'}</Text>
-    </Pressable>
-  );
-  return (
-    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-      <Txt muted style={{ fontSize: 12, textAlign: 'center' }}>{label}</Txt>
-      <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-      {btn(-1)}
-      <View style={{ flex: 1, minWidth: 0 }}>
-      <TextInput
-        value={value}
-        onChangeText={(t) => onChange(t.replace(/[^0-9.,]/g, ''))}
-        placeholder={placeholder}
-        placeholderTextColor={c.textSecondary}
-        keyboardType="decimal-pad"
-        inputMode="decimal"
-        selectTextOnFocus
-        style={{
-          width: '100%',
-          height: 56,
-          borderRadius: 12,
-          fontSize: 24,
-          fontWeight: '700',
-          color: c.text,
-          backgroundColor: c.input,
-          textAlign: 'center',
-        }}
-      />
-      </View>
-      {btn(1)}
-      </View>
-    </View>
-  );
-}
-
-// ---------- Llista d'exercicis ----------
-
-type CardProps = {
-  index: number;
-  ex: Exercise;
-  draft: DraftExercise;
-  isCurrent: boolean;
-  onChange: (fn: (e: DraftExercise) => DraftExercise) => void;
-  onComplete: (setIdx: number) => void;
-  onUndo: (setIdx: number) => void;
-  onRepeat: () => void;
-};
-
-function ExerciseCard({ index, ex, draft, isCurrent, onChange, onComplete, onUndo, onRepeat }: CardProps) {
-  const c = useColors();
-  const { state } = useStore();
-  const history = lastLogs(state.workouts, ex.id);
-  const last = history[0];
-  const allDone = draft.sets.length > 0 && draft.sets.every((s) => s.done);
-  const [open, setOpen] = useState(false);
-  const status = draft.skipped
-    ? 'Saltat'
-    : allDone
-      ? 'Fet ✓'
-      : isCurrent
-        ? 'Ara'
-        : draft.sets.some((s) => s.done)
-          ? 'A mitges'
-          : 'Pendent';
-  const statusColor = draft.skipped ? c.textSecondary : allDone ? c.success : isCurrent ? c.accent : c.textSecondary;
-  const unit = ex.kind === 'time' ? 's' : ex.perSide ? 'reps/cama' : 'reps';
-
-  const setField = (i: number, patch: Partial<DraftSet>) =>
-    onChange((e) => ({ ...e, sets: e.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) }));
-
-  const done = draft.sets.filter((s) => s.done && s.doneAt);
-  const starts = done.map((s) => s.startedAt ?? s.doneAt!);
-  const exSec = allDone && done.length > 0 ? Math.round((Math.max(...done.map((s) => s.doneAt!)) - Math.min(...starts)) / 1000) : null;
-
-  return (
-    <Card style={[allDone && { borderColor: c.success, borderWidth: 1.5 }, draft.skipped && { opacity: 0.6 }]}>
-      <Pressable accessibilityRole="button" onPress={() => setOpen((v) => !v)}>
-        <Row style={{ alignItems: 'flex-start' }}>
-          <Text style={{ color: c.accent, fontWeight: '800', fontSize: 18, width: 24 }}>{index + 1}</Text>
-          <View style={{ flex: 1, gap: 2 }}>
-            <H2 style={{ fontSize: 16, lineHeight: 22 }}>{ex.name}</H2>
-            <Txt muted style={{ fontSize: 13 }}>
-              {draft.sets.filter((s) => s.done).length}/{draft.sets.length} sèries · {ex.repMin}–{ex.repMax} {unit}
-              {exSec ? ` · ${fmtSeconds(exSec)} min` : ''}
-            </Txt>
-          </View>
-          <Text style={{ color: statusColor, fontWeight: '700', fontSize: 13 }}>
-            {status} {open ? '▾' : '▸'}
-          </Text>
-        </Row>
-      </Pressable>
-
-      {draft.skipped && (
-        <Button small variant="secondary" title="Desfer: vull fer-lo" onPress={() => onChange((e) => ({ ...e, skipped: false }))} />
-      )}
-
-      {open && !draft.skipped && (
-        <>
-          <ExerciseImage id={ex.id} height={170} />
-          <Txt muted style={{ fontSize: 13 }}>{LOAD_LABEL[ex.load]}</Txt>
-          {last && <Txt muted style={{ fontSize: 13 }}>Últim dia: {formatSets(ex, last.log.sets)}</Txt>}
-          {ex.warmup.map((w, i) => (
-            <Txt key={i} muted style={{ fontSize: 13 }}>
-              Escalfament {i + 1}: {w}
-            </Txt>
-          ))}
-          {ex.cue && <Txt style={{ fontSize: 13 }}>💡 {ex.cue}</Txt>}
-          {ex.alternative && <Txt muted style={{ fontSize: 13 }}>↔︎ {ex.alternative}</Txt>}
-
-          <View style={{ gap: 6, marginTop: Spacing.xs }}>
-            {draft.sets.map((s, i) => (
-              <Row key={i}>
-                <Txt style={{ width: 22, fontWeight: '700' }}>{i + 1}</Txt>
-                <SmallInput value={s.weight} placeholder="kg" done={s.done} onChange={(t) => setField(i, { weight: t })} />
-                <SmallInput
-                  value={s.reps}
-                  placeholder={targetReps(ex, history, i)}
-                  done={s.done}
-                  onChange={(t) => setField(i, { reps: t })}
-                />
-                <Pressable
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: s.done }}
-                  accessibilityLabel={`${ex.name}: sèrie ${i + 1} feta`}
-                  onPress={() => (s.done ? onUndo(i) : onComplete(i))}
-                  style={({ pressed }) => ({
-                    width: 48,
-                    height: 44,
-                    borderRadius: 10,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: s.done ? c.success : c.input,
-                    opacity: pressed ? 0.7 : 1,
-                  })}>
-                  <Text style={{ color: s.done ? '#fff' : c.textSecondary, fontSize: 20, fontWeight: '800' }}>✓</Text>
-                </Pressable>
-              </Row>
-            ))}
-          </View>
-          <Row style={{ flexWrap: 'wrap' }}>
-            <Button small variant="secondary" title="↻ Repetir sèrie" onPress={onRepeat} />
-            {draft.sets.length > 1 && !draft.sets.at(-1)?.done && (
-              <Button small variant="secondary" title="− Sèrie" onPress={() => onChange((e) => ({ ...e, sets: e.sets.slice(0, -1) }))} />
-            )}
-            {!allDone && <Button small variant="secondary" title="⏭ Saltar" onPress={() => onChange((e) => ({ ...e, skipped: true }))} />}
-            <Toggle label="Molèstia" value={draft.pain} onChange={(v) => onChange((e) => ({ ...e, pain: v }))} />
-          </Row>
-        </>
-      )}
-    </Card>
-  );
-}
-
-function SmallInput({
-  value,
-  placeholder,
-  done,
-  onChange,
-}: {
-  value: string;
-  placeholder: string;
-  done: boolean;
-  onChange: (t: string) => void;
-}) {
-  const c = useColors();
-  return (
-    <View style={{ flex: 1, minWidth: 0 }}>
-      <TextInput
-        value={value}
-        onChangeText={(t) => onChange(t.replace(/[^0-9.,]/g, ''))}
-        placeholder={placeholder}
-        placeholderTextColor={c.textSecondary}
-        keyboardType="decimal-pad"
-        inputMode="decimal"
-        selectTextOnFocus
-        style={{
-          width: '100%',
-          height: 44,
-          borderRadius: 10,
-          fontSize: 18,
-          fontWeight: '600',
-          color: c.text,
-          backgroundColor: done ? c.successBg : c.input,
-          textAlign: 'center',
-        }}
-      />
-    </View>
-  );
-}

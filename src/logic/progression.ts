@@ -4,13 +4,29 @@ import { fmtKg, fmtNum } from './format';
 
 export type LastEntry = { log: ExerciseLog; workout: Workout };
 
+/** Sèries que compten per a progressar i per als rècords (sense escalfament ni descendents). */
+export function workSets(sets: SetLog[]): SetLog[] {
+  return sets.filter((s) => s.kind !== 'warmup' && s.kind !== 'drop');
+}
+
+/** Sèries que compten per al volum (sense escalfament). */
+export function effectiveSets(sets: SetLog[]): SetLog[] {
+  return sets.filter((s) => s.kind !== 'warmup');
+}
+
+/** Mitjana de RIR de les sèries de treball (null si no se n'ha apuntat cap). */
+export function avgRir(sets: SetLog[]): number | null {
+  const r = workSets(sets).map((s) => s.rir).filter((v): v is number => v != null);
+  return r.length ? r.reduce((a, b) => a + b, 0) / r.length : null;
+}
+
 /** Últims registres d'un exercici (el més recent primer), només amb sèries fetes. */
 export function lastLogs(workouts: Workout[], exerciseId: string, n = 2): LastEntry[] {
   const out: LastEntry[] = [];
   const sorted = [...workouts].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
   for (const w of sorted) {
     const log = w.exercises.find((e) => e.exerciseId === exerciseId);
-    if (log && log.sets.length > 0) out.push({ log, workout: w });
+    if (log && workSets(log.sets).length > 0) out.push({ log, workout: w });
     if (out.length >= n) break;
   }
   return out;
@@ -38,11 +54,16 @@ export function volume(sets: SetLog[]): number {
   return sets.reduce((sum, s) => sum + s.weight * s.reps, 0);
 }
 
-export function formatSets(ex: Exercise, sets: SetLog[]): string {
+/** `detail`: inclou escalfament i RIR (per a l'historial). */
+export function formatSets(ex: Exercise, sets: SetLog[], detail = false): string {
   return sets
+    .filter((s) => detail || s.kind !== 'warmup')
     .map((s) => {
-      const amount = ex.kind === 'time' ? `${fmtNum(s.reps)} s` : `${fmtNum(s.reps)}`;
-      return s.weight > 0 ? `${fmtNum(s.weight)}×${amount}` : amount;
+      const reps = s.left != null && s.right != null && s.left !== s.right ? `${fmtNum(s.left)}/${fmtNum(s.right)}` : fmtNum(s.reps);
+      const amount = ex.kind === 'time' ? `${reps} s` : reps;
+      const tag = s.kind === 'warmup' ? 'e ' : s.kind === 'drop' ? '↓' : s.kind === 'failure' ? '!' : '';
+      const rir = detail && s.rir != null ? ` (RIR ${s.rir})` : '';
+      return tag + (s.weight > 0 ? `${fmtNum(s.weight)}×${amount}` : amount) + rir;
     })
     .join(' · ');
 }
@@ -69,8 +90,9 @@ export function suggestFor(ex: Exercise, history: LastEntry[]): Suggestion {
     };
   }
 
-  const sets = last.log.sets;
+  const sets = workSets(last.log.sets);
   const pain = !!last.log.pain;
+  const rir = avgRir(last.log.sets);
   const w = maxWeight(sets);
   const reps = sets.map((s) => s.reps);
   const allTop = reps.every((r) => r >= ex.repMax);
@@ -97,19 +119,23 @@ export function suggestFor(ex: Exercise, history: LastEntry[]): Suggestion {
         pain,
       };
     }
-    const next = w + ex.increment;
+    // Si et sobraven moltes repeticions (RIR 3 o més), es pot pujar el doble
+    const easy = rir != null && rir >= 3 && ex.load !== 'manuelles';
+    const next = w + ex.increment * (easy ? 2 : 1);
     return {
       weight: next,
       tone: 'up',
-      text: `Sostre del rang en totes les sèries! Puja a ${fmtKg(next)}${unit(ex)} i torna a ${ex.repMin} reps.`,
+      text: easy
+        ? `Sostre del rang i et sobraven reps (RIR ${fmtNum(Math.round(rir * 10) / 10)}): puja a ${fmtKg(next)}${unit(ex)} i torna a ${ex.repMin} reps.`
+        : `Sostre del rang en totes les sèries! Puja a ${fmtKg(next)}${unit(ex)} i torna a ${ex.repMin} reps.`,
       pain,
     };
   }
 
   if (anyBelow) {
     const prev = history[1];
-    const prevBelow =
-      prev && maxWeight(prev.log.sets) === w && prev.log.sets.some((s) => s.reps < ex.repMin);
+    const prevSets = prev ? workSets(prev.log.sets) : [];
+    const prevBelow = prev && maxWeight(prevSets) === w && prevSets.some((s) => s.reps < ex.repMin);
     if (prevBelow && w > 0) {
       const lower = Math.round((w * 0.9) / 0.5) * 0.5;
       return {
@@ -142,15 +168,25 @@ export type Record = { exerciseId: string; value: number; previous: number };
 export function findRecords(workout: Workout, previous: Workout[]): Record[] {
   const out: Record[] = [];
   for (const log of workout.exercises) {
-    const now = bestE1rm(log.sets);
+    const now = bestE1rm(workSets(log.sets));
     if (now <= 0) continue;
     let before = 0;
     for (const w of previous) {
       if (w.id === workout.id) continue;
       const l = w.exercises.find((e) => e.exerciseId === log.exerciseId);
-      if (l) before = Math.max(before, bestE1rm(l.sets));
+      if (l) before = Math.max(before, bestE1rm(workSets(l.sets)));
     }
     if (before > 0 && now > before + 0.01) out.push({ exerciseId: log.exerciseId, value: now, previous: before });
   }
   return out;
+}
+
+/** Millor 1RM estimat d'un exercici en tot l'historial. */
+export function bestEverE1rm(workouts: Workout[], exerciseId: string): number {
+  let best = 0;
+  for (const w of workouts) {
+    const l = w.exercises.find((e) => e.exerciseId === exerciseId);
+    if (l) best = Math.max(best, bestE1rm(workSets(l.sets)));
+  }
+  return best;
 }

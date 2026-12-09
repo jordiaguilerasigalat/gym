@@ -6,7 +6,7 @@ import { useDayName, useStore } from '@/data/store';
 import { formatDate, workoutDuration } from '@/logic/dates';
 import { confirm } from '@/logic/confirm';
 import { fmtKg, fmtNum, fmtSeconds } from '@/logic/format';
-import { bestE1rm, findRecords, formatSets, volume } from '@/logic/progression';
+import { bestE1rm, findRecords, formatSets, volume, effectiveSets, workSets } from '@/logic/progression';
 
 export default function Sessio() {
   const { id, nou } = useLocalSearchParams<{ id: string; nou?: string }>();
@@ -25,8 +25,8 @@ export default function Sessio() {
 
   const before = state.workouts.filter((x) => x.finishedAt < w.finishedAt);
   const records = findRecords(w, before);
-  const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0);
-  const vol = w.exercises.reduce((n, e) => n + volume(e.sets), 0);
+  const sets = w.exercises.reduce((n, e) => n + effectiveSets(e.sets).length, 0);
+  const vol = w.exercises.reduce((n, e) => n + volume(effectiveSets(e.sets)), 0);
 
   const remove = () =>
     confirm('Esborrar sessió', 'Esta sessió desapareixerà de l’historial.', 'Esborrar', () => {
@@ -67,18 +67,18 @@ export default function Sessio() {
         {w.exercises.map((log) => {
           const ex = getExercise(log.exerciseId);
           if (!ex) return null;
-          const e1 = bestE1rm(log.sets);
+          const e1 = bestE1rm(workSets(log.sets));
           return (
             <Card key={log.exerciseId}>
               <H2>{ex.name}</H2>
               {log.sets.length > 0 ? (
-                <Txt>{formatSets(ex, log.sets)}</Txt>
+                <Txt>{formatSets(ex, log.sets, true)}</Txt>
               ) : (
                 <Txt muted>{log.skipped ? '⏭ Saltat' : 'Sense sèries registrades'}</Txt>
               )}
               <Row style={{ flexWrap: 'wrap' }}>
-                {ex.kind === 'reps' && volume(log.sets) > 0 && (
-                  <Txt muted style={{ fontSize: 13 }}>Volum {fmtNum(Math.round(volume(log.sets)))} kg</Txt>
+                {ex.kind === 'reps' && volume(effectiveSets(log.sets)) > 0 && (
+                  <Txt muted style={{ fontSize: 13 }}>Volum {fmtNum(Math.round(volume(effectiveSets(log.sets))))} kg</Txt>
                 )}
                 {e1 > 0 && ex.kind === 'reps' && (
                   <Txt muted style={{ fontSize: 13 }}>· 1RM estimat {fmtKg(Math.round(e1 * 10) / 10)}</Txt>

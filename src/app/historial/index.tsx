@@ -5,7 +5,7 @@ import { Button, Card, H2, Row, Screen, Txt } from '@/components/ui';
 import { useDayName, useStore } from '@/data/store';
 import { formatDate, workoutDuration } from '@/logic/dates';
 import { fmtNum } from '@/logic/format';
-import { volume } from '@/logic/progression';
+import { effectiveSets, volume } from '@/logic/progression';
 
 export default function Historial() {
   const { state } = useStore();
@@ -27,8 +27,8 @@ export default function Historial() {
   return (
     <Screen>
       {workouts.map((w) => {
-        const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0);
-        const vol = w.exercises.reduce((n, e) => n + volume(e.sets), 0);
+        const sets = w.exercises.reduce((n, e) => n + effectiveSets(e.sets).length, 0);
+        const vol = w.exercises.reduce((n, e) => n + volume(effectiveSets(e.sets)), 0);
         const pain = w.exercises.some((e) => e.pain);
         return (
           <Pressable

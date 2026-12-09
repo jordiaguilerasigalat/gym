@@ -77,7 +77,10 @@ export default function EditarPla() {
             <Text style={{ color: c.accent, fontWeight: '800', fontSize: 18, width: 24 }}>{i + 1}</Text>
             <ExerciseThumb id={ex.id} />
             <View style={{ flex: 1 }}>
-              <H2 style={{ fontSize: 16, lineHeight: 22 }}>{ex.name}</H2>
+              <H2 style={{ fontSize: 16, lineHeight: 22 }}>
+                {ex.superset || exercises[i - 1]?.superset ? '🔗 ' : ''}
+                {ex.name}
+              </H2>
               <Txt muted style={{ fontSize: 13 }}>
                 {ex.sets} × {ex.repMin}–{ex.repMax}
                 {ex.kind === 'time' ? ' s' : ex.perSide ? ' per costat' : ''} · descans {fmtSeconds(ex.restSec)}
@@ -91,6 +94,9 @@ export default function EditarPla() {
             <Button small variant={editing === i ? 'primary' : 'secondary'} title="✎ Ajustar" onPress={() => setEditing(editing === i ? null : i)} />
             <Button small variant="secondary" title="⇄ Canviar" onPress={() => setPicker({ kind: 'replace', index: i })} />
             <Button small variant="secondary" title="✕" onPress={() => remove(i)} />
+            {i < exercises.length - 1 && (
+              <Toggle label="🔗 Superserie amb el següent" value={!!ex.superset} onChange={(v) => update(i, { superset: v })} />
+            )}
           </Row>
           {picker?.kind === 'replace' && picker.index === i && (
             <ExercisePicker

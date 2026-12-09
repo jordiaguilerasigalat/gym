@@ -7,7 +7,38 @@ import { EMPTY_STATE, type ActiveWorkout, type AppState, type BodyEntry, type Se
 import { localDateKey, weekOfBlock } from '@/logic/dates';
 import { lastLog, suggestFor } from '@/logic/progression';
 import { parseNum } from '@/logic/format';
+import { warmupRamp } from '@/logic/plates';
 import { protectStorage } from '@/logic/storage';
+import type { DraftSet, SetLog } from './types';
+
+const fmtInput = (n: number) => String(n).replace('.', ',');
+
+/** Lletra de superserie: exercicis seguits marcats amb `superset` comparteixen grup. */
+function supersetGroup(list: Exercise[], i: number): string | null {
+  const linkedPrev = i > 0 && list[i - 1].superset;
+  if (!list[i].superset && !linkedPrev) return null;
+  // El grup comença en el primer exercici de la cadena
+  let start = i;
+  while (start > 0 && list[start - 1].superset) start--;
+  let n = 0;
+  for (let k = 0; k < start; k++) if (list[k].superset && !(k > 0 && list[k - 1].superset)) n++;
+  return String.fromCharCode(65 + n);
+}
+
+/** Converteix una sèrie en curs (text) en sèrie guardada. */
+export function draftToLog(st: DraftSet, split: boolean): SetLog {
+  const weight = parseNum(st.weight) ?? 0;
+  const left = parseNum(st.reps) ?? 0;
+  const right = split ? parseNum(st.right ?? '') : null;
+  const out: SetLog = { weight, reps: right != null ? Math.min(left, right) : left };
+  if (right != null) {
+    out.left = left;
+    out.right = right;
+  }
+  if (st.kind) out.kind = st.kind;
+  if (st.rir != null) out.rir = st.rir;
+  return out;
+}
 
 const STORAGE_KEY = 'gym/state/v1';
 
@@ -22,7 +53,11 @@ type Store = {
   markBackup: () => void;
   state: AppState;
   startWorkout: (dayKey: DayKey, opts: { quick: boolean; deload: boolean }) => void;
-  updateActive: (fn: (a: ActiveWorkout) => ActiveWorkout) => void;
+  /** `undoable`: es pot desfer amb undoActive (accions, no cada tecla) */
+  updateActive: (fn: (a: ActiveWorkout) => ActiveWorkout, undoable?: boolean) => void;
+  undoActive: () => void;
+  canUndo: boolean;
+  setExerciseNote: (exerciseId: string, note: string) => void;
   finishWorkout: () => Workout | null;
   discardActive: () => void;
   deleteWorkout: (id: string) => void;
@@ -53,6 +88,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loadError, setLoadError] = useState(false);
   const [storageProtected, setProtected] = useState<boolean | null>(null);
   const loaded = useRef(false);
+  // Estats anteriors de la sessió en curs, per a «Desfer»
+  const undoStack = useRef<ActiveWorkout[]>([]);
+  const [undoCount, setUndoCount] = useState(0);
   const stateRef = useRef(state);
   useEffect(() => {
     stateRef.current = state;
@@ -101,23 +139,50 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         quick: opts.quick,
         deload: opts.deload,
         notes: '',
-        exercises: day.exercises.map((ex) => {
+        exercises: day.exercises.map((ex, i) => {
           const n = plannedSets(ex, opts);
           const suggestion = suggestFor(ex, lastLog(s.workouts, ex.id));
-          const weight = suggestion.weight != null ? String(suggestion.weight).replace('.', ',') : '';
+          const weight = suggestion.weight != null ? fmtInput(suggestion.weight) : '';
+          const warm = s.settings.warmupSets && suggestion.weight ? warmupRamp(ex, suggestion.weight, s.settings.plates) : [];
           return {
             exerciseId: ex.id,
             pain: false,
-            sets: Array.from({ length: n }, () => ({ weight, reps: '', done: false })),
+            group: supersetGroup(day.exercises, i),
+            sets: [
+              ...warm.map((w) => ({ weight: fmtInput(w.weight), reps: String(w.reps), done: false, kind: 'warmup' as const })),
+              ...Array.from({ length: n }, () => ({ weight, reps: '', done: false })),
+            ],
           };
         }),
       };
       return { ...s, startDate, active };
     });
+    undoStack.current = [];
+    setUndoCount(0);
   }, []);
 
-  const updateActive = useCallback<Store['updateActive']>((fn) => {
+  const updateActive = useCallback<Store['updateActive']>((fn, undoable) => {
+    if (undoable && stateRef.current.active) {
+      undoStack.current = [...undoStack.current.slice(-19), stateRef.current.active];
+      setUndoCount(undoStack.current.length);
+    }
     setState((s) => (s.active ? { ...s, active: fn(s.active) } : s));
+  }, []);
+
+  const undoActive = useCallback(() => {
+    const prev = undoStack.current.pop();
+    setUndoCount(undoStack.current.length);
+    // Es manté el cronòmetre de pauses actual; la resta torna a com estava
+    if (prev) setState((s) => (s.active ? { ...s, active: { ...prev, rest: null, rirAsk: null, pr: null } } : s));
+  }, []);
+
+  const setExerciseNote = useCallback((exerciseId: string, note: string) => {
+    setState((s) => {
+      const exerciseNotes = { ...s.exerciseNotes };
+      if (note.trim()) exerciseNotes[exerciseId] = note;
+      else delete exerciseNotes[exerciseId];
+      return { ...s, exerciseNotes };
+    });
   }, []);
 
   const finishWorkout = useCallback<Store['finishWorkout']>(() => {
@@ -144,15 +209,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             exerciseId: e.exerciseId,
             pain: e.pain || undefined,
             skipped: e.skipped && done.length === 0 ? true : undefined,
+            group: e.group ?? undefined,
             durationSec: durationSec && durationSec > 0 ? durationSec : undefined,
-            sets: done
-              .map((st) => ({ weight: parseNum(st.weight) ?? 0, reps: parseNum(st.reps) ?? 0 }))
-              .filter((st) => st.reps > 0),
+            sets: done.map((st) => draftToLog(st, !!e.splitSides)).filter((st) => st.reps > 0),
           };
         })
         .filter((e) => e.sets.length > 0 || e.pain || e.skipped),
     };
     setState((s) => ({ ...s, active: null, workouts: [...s.workouts, workout] }));
+    undoStack.current = [];
+    setUndoCount(0);
     return workout;
   }, []);
 
@@ -239,6 +305,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       loadError,
       storageProtected,
       markBackup,
+      undoActive,
+      canUndo: undoCount > 0,
+      setExerciseNote,
       state,
       startWorkout,
       updateActive,
@@ -255,7 +324,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       resetPlan,
       addExerciseToActive,
     }),
-    [ready, saveError, loadError, storageProtected, markBackup, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, resetPlan, addExerciseToActive],
+    [ready, saveError, loadError, storageProtected, markBackup, undoActive, undoCount, setExerciseNote, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, resetPlan, addExerciseToActive],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

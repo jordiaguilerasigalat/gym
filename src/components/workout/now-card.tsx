@@ -1,0 +1,182 @@
+import { useState } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
+
+import { ExerciseImage } from '@/components/exercise-image';
+import { Button, Card, H2, Label, Notice, Row, Toggle, Txt } from '@/components/ui';
+import { Spacing, useColors } from '@/constants/theme';
+import { getExercise } from '@/data/plan';
+import { useStore } from '@/data/store';
+import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
+import { fmtSeconds, parseNum } from '@/logic/format';
+import { weightStep } from '@/logic/plates';
+import { lastLogs, suggestFor } from '@/logic/progression';
+import { BigInput } from './inputs';
+import { PlateHint } from './plates';
+import { targetReps, workIndex } from './session';
+
+type NowProps = {
+  active: ActiveWorkout;
+  exIdx: number;
+  setIdx: number;
+  now: number;
+  paused: boolean;
+  onStart: () => void;
+  onDone: () => void;
+  onRepeat: () => void;
+  onSkip: () => void;
+  onDrop: () => void;
+  onChange: (fn: (e: DraftExercise) => DraftExercise, undoable?: boolean) => void;
+};
+
+export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, onRepeat, onSkip, onDrop, onChange }: NowProps) {
+  const c = useColors();
+  const { state, setExerciseNote } = useStore();
+  const big = state.settings.bigText;
+  const draft = active.exercises[exIdx];
+  const ex = getExercise(draft.exerciseId)!;
+  const set = draft.sets[setIdx];
+  const history = lastLogs(state.workouts, ex.id);
+  const suggestion = suggestFor(ex, history);
+  const running = !!set.startedAt && !paused;
+  const setElapsed = set.startedAt ? Math.max(0, Math.floor((now - set.startedAt) / 1000)) : 0;
+  const split = !!draft.splitSides;
+  const unit = ex.kind === 'time' ? 's' : ex.perSide && !split ? 'reps/cama' : 'reps';
+  const isWarm = set.kind === 'warmup';
+  const warmTotal = draft.sets.filter((s) => s.kind === 'warmup').length;
+  const workTotal = draft.sets.length - warmTotal;
+  const k = workIndex(draft.sets, setIdx);
+  const note = state.exerciseNotes[ex.id] ?? '';
+  const [editNote, setEditNote] = useState(false);
+  const partner = draft.group
+    ? active.exercises.filter((e, i) => i !== exIdx && e.group === draft.group).map((e) => getExercise(e.exerciseId)?.name)
+    : [];
+
+  const setField = (patch: Partial<DraftSet>) =>
+    onChange((e) => ({ ...e, sets: e.sets.map((s, j) => (j === setIdx ? { ...s, ...patch } : s)) }));
+  const repsPlaceholder = ex.kind === 'time' && set.startedAt ? String(setElapsed) : targetReps(ex, history, draft.sets, setIdx);
+
+  return (
+    <Card style={{ borderColor: isWarm ? c.warning : c.accent, borderWidth: 2 }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Label>
+          Ara · exercici {exIdx + 1} de {active.exercises.length}
+          {draft.group ? ` · superserie ${draft.group}` : ''}
+        </Label>
+        <Txt muted style={{ fontSize: 13 }}>descans {fmtSeconds(isWarm ? Math.min(60, ex.restSec) : ex.restSec)}</Txt>
+      </Row>
+      <H2 style={{ fontSize: big ? 25 : 21, lineHeight: big ? 31 : 27 }}>{ex.name}</H2>
+      {partner.length > 0 && <Txt muted style={{ fontSize: 13 }}>🔗 Alterna amb: {partner.join(', ')} (sense descans entre ells)</Txt>}
+      <ExerciseImage id={ex.id} height={big ? 160 : 190} />
+
+      {note && !editNote ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Editar la nota de l’exercici" onPress={() => setEditNote(true)}>
+          <Notice tone="first">📝 {note}</Notice>
+        </Pressable>
+      ) : editNote ? (
+        <View style={{ gap: 6 }}>
+          <TextInput
+            autoFocus
+            accessibilityLabel="Nota de l’exercici"
+            value={note}
+            onChangeText={(t) => setExerciseNote(ex.id, t)}
+            placeholder="Seient a l’altura 4, agarre ample…"
+            placeholderTextColor={c.textSecondary}
+            style={{ color: c.text, backgroundColor: c.input, borderRadius: 10, padding: 10, fontSize: 15 }}
+          />
+          <Button small variant="secondary" title="Fet" onPress={() => setEditNote(false)} />
+        </View>
+      ) : null}
+
+      <Txt style={big ? { fontSize: 18, lineHeight: 24 } : undefined}>
+        <Txt style={{ fontWeight: '800', color: isWarm ? c.warning : c.accent, fontSize: big ? 18 : 15 }}>
+          {isWarm
+            ? `Escalfament ${setIdx + 1} de ${warmTotal}`
+            : set.kind === 'drop'
+              ? 'Sèrie descendent'
+              : `Sèrie ${k + 1} de ${workTotal}`}
+        </Txt>
+        {isWarm ? ' · suau, sense cansar-te' : ` · objectiu ${ex.repMin}–${ex.repMax} ${unit}`}
+      </Txt>
+      {suggestion.pain && <Notice tone="warn">⚠︎ L’últim dia vas marcar molèstia. Comença suau.</Notice>}
+      {k === 0 && !isWarm && <Notice tone={suggestion.tone}>{suggestion.text}</Notice>}
+
+      <Row>
+        <BigInput
+          big={big}
+          label="Pes (kg)"
+          value={set.weight}
+          placeholder={ex.load === 'corporal' ? '0' : '—'}
+          step={weightStep(ex)}
+          onChange={(t) => setField({ weight: t })}
+        />
+        {!split && (
+          <BigInput
+            big={big}
+            label={ex.kind === 'time' ? 'Segons' : 'Reps'}
+            value={set.reps}
+            placeholder={repsPlaceholder}
+            step={ex.kind === 'time' ? 5 : 1}
+            onChange={(t) => setField({ reps: t })}
+          />
+        )}
+      </Row>
+      {split && (
+        <Row>
+          <BigInput big={big} label="Esquerra" value={set.reps} placeholder={repsPlaceholder} step={1} onChange={(t) => setField({ reps: t })} />
+          <BigInput
+            big={big}
+            label="Dreta"
+            value={set.right ?? ''}
+            placeholder={set.reps || repsPlaceholder}
+            step={1}
+            onChange={(t) => setField({ right: t })}
+          />
+        </Row>
+      )}
+      <PlateHint ex={ex} weight={set.weight || ''} cfg={state.settings.plates} />
+
+      {set.startedAt ? (
+        <View style={{ alignItems: 'center', paddingVertical: 4 }}>
+          <Txt muted style={{ fontSize: 12 }}>{ex.kind === 'time' ? 'Aguantant…' : 'Sèrie en marxa'}</Txt>
+          <Text
+            accessibilityRole="timer"
+            style={{ color: running ? c.accent : c.textSecondary, fontSize: big ? 56 : 44, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+            {fmtSeconds(setElapsed)}
+          </Text>
+          {ex.kind === 'time' && setElapsed >= ex.repMax && (
+            <Txt style={{ color: c.success, fontWeight: '700' }}>Objectiu de {ex.repMax} s complit!</Txt>
+          )}
+        </View>
+      ) : null}
+
+      {set.startedAt ? (
+        <Button title="✓ Sèrie feta" onPress={onDone} style={{ minHeight: big ? 72 : 60 }} />
+      ) : (
+        <Row>
+          <Button style={{ flex: 1, minHeight: big ? 72 : 60 }} title="▶ Començar sèrie" onPress={onStart} />
+          <Button style={{ flex: 1, minHeight: big ? 72 : 60 }} variant="secondary" title="✓ Ja feta" onPress={onDone} />
+        </Row>
+      )}
+      <Row style={{ flexWrap: 'wrap' }}>
+        <Button small variant="secondary" title="↻ Repetir sèrie" onPress={onRepeat} />
+        {!isWarm && <Button small variant="secondary" title="↓ Descendent" onPress={onDrop} />}
+        <Button small variant="secondary" title="⏭ Saltar exercici" onPress={onSkip} />
+      </Row>
+      <Row style={{ flexWrap: 'wrap', gap: Spacing.xs }}>
+        {!isWarm && ex.kind === 'reps' && (
+          <Toggle label="Al fallo" value={set.kind === 'failure'} onChange={(v) => setField({ kind: v ? 'failure' : undefined, rir: v ? 0 : set.rir })} />
+        )}
+        {ex.perSide && <Toggle label="Cada costat a part" value={split} onChange={(v) => onChange((e) => ({ ...e, splitSides: v }))} />}
+        <Toggle label="Molèstia" value={draft.pain} onChange={(v) => onChange((e) => ({ ...e, pain: v }))} />
+        {!note && !editNote && <Toggle label="📝 Nota" value={false} onChange={() => setEditNote(true)} />}
+      </Row>
+    </Card>
+  );
+}
+
+/** Pes de la sèrie descendent: un 20 % menys, arredonit. */
+export function dropWeight(weight: string, step: number): string {
+  const w = parseNum(weight);
+  if (w == null || w <= 0) return weight;
+  return String(Math.max(0, Math.round((w * 0.8) / step) * step)).replace('.', ',');
+}
