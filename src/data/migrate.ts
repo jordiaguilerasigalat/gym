@@ -19,6 +19,16 @@ const MIGRATIONS: Record<number, (s: Raw) => Raw> = {
     if (settings.proteinTarget == null || settings.proteinTarget === 140) settings.proteinTarget = 165;
     return { ...s, version: 3, settings, kcalTarget: s.kcalTarget == null || s.kcalTarget === 2300 ? 2400 : s.kcalTarget };
   },
+  // v4: «Casa» venia amb barra per defecte i no en tens: es lleva si el material no s'havia tocat.
+  3: (s) => {
+    const old = ['manuelles', 'barra', 'banc', 'eliptica'].join();
+    const places = Array.isArray(s.places)
+      ? (s.places as { id?: string; equipment?: string[] }[]).map((p) =>
+          p.id === 'casa' && p.equipment?.join() === old ? { ...p, equipment: p.equipment.filter((e) => e !== 'barra') } : p,
+        )
+      : s.places;
+    return { ...s, version: 4, places };
+  },
 };
 
 export type LoadResult = { state: AppState } | { error: 'invalid' | 'newer' };

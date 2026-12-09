@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09l',
+    date: '9/12/2026',
+    title: 'Casa: només manuelles',
+    items: [
+      'El lloc «Casa» ja no compta amb barra: tot es fa amb manuelles (fins a 14 kg), el banc i l’el·líptica.',
+      'A casa, el press de banca i el pes mort romanés es fan amb manuelles, amb el pes proposat per a manuelles.',
+      'Si algun dia compres una barra, marca-la en Ajustos → Llocs d’entrenament → Casa.',
+    ],
+  },
+  {
     id: '2026-12-09k',
     date: '9/12/2026',
     title: 'Entrenar un dia que no tocava',

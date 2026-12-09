@@ -66,7 +66,7 @@ export type Place = {
 
 export const DEFAULT_PLACES: Place[] = [
   { id: 'gym', name: 'Gimnàs', emoji: '🏋️', equipment: ALL_EQUIPMENT, maxDumbbell: null, swaps: {} },
-  { id: 'casa', name: 'Casa', emoji: '🏠', equipment: ['manuelles', 'barra', 'banc', 'eliptica'], maxDumbbell: 14, swaps: {} },
+  { id: 'casa', name: 'Casa', emoji: '🏠', equipment: ['manuelles', 'banc', 'eliptica'], maxDumbbell: 14, swaps: {} },
 ];
 
 /**
@@ -75,10 +75,10 @@ export const DEFAULT_PLACES: Place[] = [
  */
 const REQ: Record<string, EquipId[][]> = {
   esquat: [['rack']],
-  'press-banca': [['banc'], ['barra', 'manuelles']],
+  'press-banca': [['banc'], ['barra']],
   'rem-maquina': [['maq-rem']],
   'elevacions-laterals': [['manuelles']],
-  'romanes-barra': [['barra', 'manuelles']],
+  'romanes-barra': [['barra']],
   'press-inclinat': [['banc'], ['manuelles']],
   'jalo-pit': [['politja']],
   premsa: [['premsa']],
@@ -129,7 +129,7 @@ const REQ: Record<string, EquipId[][]> = {
   'lib-curl-martell': [['manuelles']],
   'lib-curl-politja': [['politja']],
   'lib-curl-inclinat': [['manuelles'], ['banc']],
-  'lib-press-frances': [['barra', 'manuelles'], ['banc']],
+  'lib-press-frances': [['barra'], ['banc']],
   'lib-triceps-cap': [['manuelles']],
   'lib-fons-banc': [['banc']],
   'lib-triceps-corda': [['politja']],

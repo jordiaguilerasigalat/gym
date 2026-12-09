@@ -344,3 +344,19 @@ describe('sessió extra', () => {
     expect(casa.label.startsWith('Extra: ')).toBe(true);
   });
 });
+
+describe('casa sense barra', () => {
+  it('la migració lleva la barra de Casa si no s’havia tocat', () => {
+    const casa = { id: 'casa', name: 'Casa', emoji: '🏠', equipment: ['manuelles', 'barra', 'banc', 'eliptica'], maxDumbbell: 14, swaps: {} };
+    const r = loadState({ version: 3, workouts: [], places: [casa, { ...casa, id: 'altre', name: 'Altre' }] });
+    if (!('state' in r)) throw new Error('error');
+    expect(r.state.places[0].equipment).not.toContain('barra');
+    expect(r.state.places[1].equipment).toContain('barra');
+  });
+
+  it('a casa tot es fa sense barra', async () => {
+    const { adaptToPlace } = await import('@/data/plan');
+    const { DEFAULT_PLACES } = await import('@/data/equipment');
+    for (const d of DEFAULT_DAYS) expect(adaptToPlace(d.exercises, DEFAULT_PLACES[1]).some((e) => e.load === 'barra')).toBe(false);
+  });
+});
