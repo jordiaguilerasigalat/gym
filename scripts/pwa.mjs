@@ -167,6 +167,7 @@ const head = `
     </style>
     <script>
       window.__gymBuilt = ${Date.now()};
+      window.__gymVersion = ${JSON.stringify(version)};
       (function () {
         var sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
         // Arregla l'app sense tocar les dades: esborra els fitxers guardats i la torna a descarregar

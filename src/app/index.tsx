@@ -359,15 +359,34 @@ export default function Home() {
   );
 }
 
-/** Data i hora en què es va publicar la versió que tens (la posa el script de la PWA). */
+/**
+ * Quan es va publicar la versió que tens i, si n'hi ha una de més nova al servidor, un botó per a posar-la
+ * (sense tocar les dades: esborra els fitxers de l'app i la torna a carregar).
+ */
 function BuildStamp() {
-  const built = (globalThis as { __gymBuilt?: number }).__gymBuilt;
-  if (!built) return null;
-  const d = new Date(built);
+  const g = globalThis as { __gymBuilt?: number; __gymVersion?: string; __gymRepair?: () => void; location?: Location };
+  const [check, setCheck] = useState<'?' | 'ok' | 'new'>('?');
+  const newer = check === 'new';
+  useEffect(() => {
+    if (!g.__gymVersion || typeof fetch === 'undefined') return;
+    const base = g.location?.pathname.startsWith('/gym') ? '/gym/' : '/';
+    fetch(`${base}sw.js`, { cache: 'no-store' })
+      .then((r) => r.text())
+      .then((t) => {
+        const v = t.match(/VERSION = "([^"]+)"/)?.[1];
+        if (v) setCheck(v !== g.__gymVersion ? 'new' : 'ok');
+      })
+      .catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!g.__gymBuilt) return null;
+  const d = new Date(g.__gymBuilt);
   const two = (n: number) => String(n).padStart(2, '0');
   return (
-    <Txt muted style={{ textAlign: 'center', fontSize: 11, opacity: 0.7 }}>
-      {`Última actualització: ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} a les ${two(d.getHours())}:${two(d.getMinutes())}`}
-    </Txt>
+    <View style={{ alignItems: 'center', gap: 6 }}>
+      {newer && <Button small title="Hi ha una versió nova · Actualitzar" onPress={() => g.__gymRepair?.()} />}
+      <Txt muted style={{ textAlign: 'center', fontSize: 11, opacity: 0.7 }}>
+        {`Versió publicada el ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} a les ${two(d.getHours())}:${two(d.getMinutes())}${check === 'ok' ? ' · és l’última' : ''}`}
+      </Txt>
+    </View>
   );
 }
