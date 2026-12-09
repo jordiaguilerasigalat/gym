@@ -10,7 +10,7 @@ import { Button, Card, H2, Label, Notice, Row, Toggle, Txt } from '@/components/
 import { Spacing, useColors } from '@/constants/theme';
 import { ExerciseImage, ExerciseThumb } from '@/components/exercise-image';
 import { ExercisePicker } from '@/components/exercise-picker';
-import { catalog, getExercise, LOAD_LABEL, muscleOf, type Exercise } from '@/data/plan';
+import { catalog, getDays, getExercise, LOAD_LABEL, muscleOf, replaceKeeping, type Exercise } from '@/data/plan';
 import { useStore } from '@/data/store';
 import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
 import { fmtSeconds, parseNum } from '@/logic/format';
@@ -40,7 +40,7 @@ type NowProps = {
 
 export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, onRepeat, onSkip, onDrop, onSwap, onChoose, onChange }: NowProps) {
   const c = useColors();
-  const { state, setExerciseNote } = useStore();
+  const { state, setExerciseNote, setDayExercises } = useStore();
   const big = state.settings.bigText;
   const draft = active.exercises[exIdx];
   const ex = getExercise(draft.exerciseId)!;
@@ -59,6 +59,17 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
   const [editNote, setEditNote] = useState(false);
   const [swapping, setSwapping] = useState<'list' | 'search' | null>(null);
   const [choosing, setChoosing] = useState(false);
+  // Canviar també al pla (per a sempre), si al teu gimnàs no es pot fer
+  const [forever, setForever] = useState(false);
+  const inPlan = getDays().some((d) => d.exercises.some((e) => e.id === ex.id));
+  const swapTo = (alt: Exercise) => {
+    setSwapping(null);
+    if (forever)
+      for (const d of getDays())
+        if (d.exercises.some((e) => e.id === ex.id)) setDayExercises(d.key, d.exercises.map((e) => (e.id === ex.id ? replaceKeeping(e, alt) : e)));
+    setForever(false);
+    onSwap(alt);
+  };
   const others = active.exercises
     .map((e, i) => ({ e, i }))
     .filter(({ e, i }) => i !== exIdx && e.sets.some((s) => !s.done));
@@ -87,14 +98,19 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
         <Txt muted style={{ fontSize: 13 }}>descans {fmtSeconds(restFor(ex, set.kind, state.settings.restScale))}</Txt>
       </Row>
       <H2 style={{ fontSize: big ? 25 : 21, lineHeight: big ? 31 : 27 }}>{ex.name}</H2>
-      {others.length > 0 && (
+      {(others.length > 0 || !draft.sets.some((s) => s.done)) && (
         <Row style={{ flexWrap: 'wrap' }}>
+          {!draft.sets.some((s) => s.done) && (
+            <Button small variant="secondary" title="⇄ Canviar exercici" onPress={() => setSwapping(swapping ? null : 'list')} />
+          )}
+          {others.length > 0 && (
           <Button
             small
             variant="secondary"
-            title={choosing ? '✕ Tancar' : '☰ Fer un altre exercici'}
+            title={choosing ? '✕ Tancar' : '☰ Fer-ne un altre ara'}
             onPress={() => setChoosing((v) => !v)}
           />
+          )}
           {manual && <Button small variant="ghost" title="↩ Tornar a l’ordre del pla" onPress={() => onChoose(null)} />}
         </Row>
       )}
@@ -240,22 +256,27 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
         <Button small variant="secondary" title="↻ Repetir sèrie" onPress={onRepeat} />
         {!isWarm && <Button small variant="secondary" title="↓ Descendent" onPress={onDrop} />}
         <Button small variant="secondary" title="⏭ Saltar exercici" onPress={onSkip} />
-        {!draft.sets.some((s) => s.done) && (
-          <Button small variant="secondary" title="⇄ Ocupat? Canviar" onPress={() => setSwapping(swapping ? null : 'list')} />
-        )}
       </Row>
       {swapping === 'list' && (
         <View style={{ gap: 6, borderTopWidth: 1, borderColor: c.border, paddingTop: 8 }}>
-          <Txt style={{ fontWeight: '700' }}>Canviar només per a hui per un altre de {muscle?.toLowerCase() ?? 'la mateixa zona'}:</Txt>
+          <Txt style={{ fontWeight: '700' }}>Canviar per un altre de {muscle?.toLowerCase() ?? 'la mateixa zona'}:</Txt>
+          {inPlan && (
+            <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+              <Toggle label="Només hui" value={!forever} onChange={() => setForever(false)} />
+              <Toggle label="També al pla (sempre)" value={forever} onChange={() => setForever(true)} />
+            </Row>
+          )}
+          <Txt muted style={{ fontSize: 12 }}>
+            {forever
+              ? 'L’exercici nou ocuparà el seu lloc en el pla, amb les mateixes sèries i repeticions. L’historial de l’antic es manté.'
+              : 'Màquina ocupada? Canvia’l per a esta sessió; la pròxima vegada tornarà a eixir el del pla. Si només vols esperar, usa «Fer-ne un altre ara».'}
+          </Txt>
           {alternatives.map((alt) => (
             <Pressable
               key={alt.id}
               accessibilityRole="button"
               accessibilityLabel={`Canviar per ${alt.name}`}
-              onPress={() => {
-                setSwapping(null);
-                onSwap(alt);
-              }}
+              onPress={() => swapTo(alt)}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.6 : 1 })}>
               <ExerciseThumb id={alt.id} size={40} />
               <View style={{ flex: 1 }}>
@@ -275,10 +296,7 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
         <ExercisePicker
           title={`Canviar «${ex.name}» per…`}
           exclude={used}
-          onPick={(alt) => {
-            setSwapping(null);
-            onSwap(alt);
-          }}
+          onPick={swapTo}
           onCancel={() => setSwapping(null)}
         />
       )}

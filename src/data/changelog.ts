@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09i',
+    date: '9/12/2026',
+    title: 'Canviar exercicis',
+    items: [
+      'Mentre entrenes, «⇄ Canviar exercici» està dalt de tot, al costat del nom.',
+      'Tries si el canvi és només per a hui (màquina ocupada) o també per al pla (al teu gimnàs no es pot fer): manté les sèries i repeticions.',
+      'Des de l’inici, «⇄ Canviar algun exercici d’este dia» abans de començar.',
+    ],
+  },
+  {
     id: '2026-12-09h',
     date: '9/12/2026',
     title: 'Cronòmetre de caminades i activitats',

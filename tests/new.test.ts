@@ -282,3 +282,15 @@ describe('caminades, objectius i comparar', async () => {
     expect(splitBackup(JSON.parse(backupJson(EMPTY_STATE))).photos).toHaveLength(0);
   });
 });
+
+describe('canviar exercicis', async () => {
+  const { replaceKeeping } = await import('@/data/plan');
+  const { LIBRARY } = await import('@/data/library');
+  it('manté sèries, repeticions i superserie del lloc', () => {
+    const orig = DEFAULT_DAYS[0].exercises[0];
+    const alt = LIBRARY.find((e) => e.id === 'lib-hack')!;
+    const r = replaceKeeping({ ...orig, superset: true }, alt);
+    expect(r.id).toBe('lib-hack');
+    expect([r.sets, r.repMin, r.repMax, r.restSec, r.superset]).toEqual([orig.sets, orig.repMin, orig.repMax, orig.restSec, true]);
+  });
+});

@@ -299,6 +299,10 @@ export default function Home() {
             })}
           </View>
 
+          {!adapted && (
+            <Button small variant="ghost" title="⇄ Canviar algun exercici d’este dia" onPress={() => router.push({ pathname: '/editar-pla', params: { dia: dayKey } })} />
+          )}
+
           <Label>Quant de temps tens?</Label>
           <Row style={{ flexWrap: 'wrap' }}>
             {([null, 60, 45, 30] as const).map((m) => (

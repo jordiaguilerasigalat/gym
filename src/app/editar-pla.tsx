@@ -1,6 +1,7 @@
 // El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
 'use no memo';
 
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
@@ -8,7 +9,7 @@ import { ExerciseThumb } from '@/components/exercise-image';
 import { ExercisePicker } from '@/components/exercise-picker';
 import { Button, Card, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
-import { getDay, getDays, LOAD_LABEL, type DayKey, type Exercise, type LoadType } from '@/data/plan';
+import { getDay, getDays, LOAD_LABEL, replaceKeeping, type DayKey, type Exercise, type LoadType } from '@/data/plan';
 import { useDayName, useStore } from '@/data/store';
 import { confirm } from '@/logic/confirm';
 import { fmtNum, fmtSeconds } from '@/logic/format';
@@ -19,7 +20,8 @@ export default function EditarPla() {
   const c = useColors();
   const { state, setDayExercises, resetPlan } = useStore();
   const dayName = useDayName();
-  const [dayKey, setDayKey] = useState<DayKey>('A');
+  const { dia } = useLocalSearchParams<{ dia?: string }>();
+  const [dayKey, setDayKey] = useState<DayKey>(dia && getDay(dia) ? (dia as DayKey) : 'A');
   const [editing, setEditing] = useState<number | null>(null);
   const [picker, setPicker] = useState<PickerMode>(null);
   const exercises = getDay(dayKey)!.exercises;
@@ -46,7 +48,7 @@ export default function EditarPla() {
 
   const pick = (ex: Exercise) => {
     if (picker?.kind === 'replace') {
-      save(exercises.map((e, j) => (j === picker.index ? ex : e)));
+      save(exercises.map((e, j) => (j === picker.index ? replaceKeeping(e, ex) : e)));
     } else {
       save([...exercises, ex]);
     }

@@ -368,6 +368,24 @@ export function catalog(): Exercise[] {
   return out;
 }
 
+/**
+ * Canvia un exercici per un altre en el pla mantenint el seu lloc: sèries, repeticions, descans,
+ * superserie i si és accessori (si els dos es mesuren igual, en repeticions o en segons).
+ */
+export function replaceKeeping(orig: Exercise, alt: Exercise): Exercise {
+  if (alt.kind !== orig.kind) return { ...alt, sets: orig.sets, superset: orig.superset, base: undefined };
+  return {
+    ...alt,
+    sets: orig.sets,
+    repMin: orig.repMin,
+    repMax: orig.repMax,
+    restSec: orig.restSec,
+    accessory: orig.accessory,
+    superset: orig.superset,
+    base: orig.base,
+  };
+}
+
 /** Quantes sèries toquen hui segons els modes actius. */
 export function plannedSets(ex: Exercise, opts: { quick: boolean; deload: boolean }): number {
   let n = ex.sets;
