@@ -147,9 +147,12 @@ export function expressSession(o: {
   const used = new Set<string>();
   const exercises: Exercise[] = [];
   const muscles: Muscle[] = [];
+  // Pit: flexions (sense material, canvi ràpid i es poden fer en qualsevol lloc)
+  const PREF_X: Partial<Record<Muscle, string>> = { Pit: 'lib-flexions' };
   for (const m of ORDER_X) {
     const small = SMALL.has(m);
-    const pick = o.all
+    const pref = PREF_X[m] ? o.all.find((e) => e.id === PREF_X[m] && canDo(e.id, o.place)) : undefined;
+    const pick = pref ?? o.all
       .filter((e) => !used.has(e.id) && !LOW_VALUE.has(e.id) && (e.muscle ?? o.muscleOf(e.id)) === m && canDo(e.id, o.place) && e.load !== 'maquina')
       .sort(
         (a, b) =>

@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09t',
+    date: '9/12/2026',
+    title: 'Flexions',
+    items: [
+      'La sessió exprés fa flexions per al pit (sense material).',
+      'A casa, els creuats en politja del Dia C es fan amb flexions (abans, obertures).',
+      'Si les vols també al gimnàs: Pla → Editar exercicis → Afegir «Flexions».',
+    ],
+  },
+  {
     id: '2026-12-09s',
     date: '9/12/2026',
     title: '8 millores',

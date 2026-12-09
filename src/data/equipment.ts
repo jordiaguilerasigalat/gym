@@ -162,7 +162,7 @@ const PREFER: Record<string, string[]> = {
   'curl-biceps': ['lib-curl-martell', 'lib-curl-politja', 'lib-curl-barra'],
   'lib-curl-politja': ['curl-biceps', 'lib-curl-martell', 'lib-curl-barra'],
   'lib-face-pull': ['lib-ocells'],
-  'lib-creuats-politja': ['lib-contractora', 'lib-obertures', 'lib-flexions'],
+  'lib-creuats-politja': ['lib-contractora', 'lib-flexions', 'lib-obertures'],
   'lib-press-pit-maquina': ['press-banca', 'lib-press-banca-manuelles', 'lib-flexions'],
   'lib-laterals-politja': ['elevacions-laterals'],
   'elevacions-laterals': ['lib-laterals-politja'],
