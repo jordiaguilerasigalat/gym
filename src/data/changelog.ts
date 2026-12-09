@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09o',
+    date: '9/12/2026',
+    title: 'Guardar o no en acabar',
+    items: [
+      'En acabar un entrenament et pregunta: «💾 Sí, guardar-lo» o «🧪 No, era una prova».',
+      'Abans de fer-ho, et torna a preguntar si n’estàs segur, per si de cas.',
+      'Si no el guardes, no compta per a res i el pròxim entrenament és el mateix que tocava.',
+    ],
+  },
+  {
     id: '2026-12-09n',
     date: '9/12/2026',
     title: 'Mode prova',

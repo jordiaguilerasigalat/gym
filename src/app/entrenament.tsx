@@ -4,7 +4,7 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { ExercisePicker } from '@/components/exercise-picker';
 import { RestTimer } from '@/components/rest-timer';
@@ -60,8 +60,10 @@ function keepScreenOnWeb(): () => void {
 
 export default function Entrenament() {
   const c = useColors();
-  const { state, updateActive, finishWorkout, discardActive, addExerciseToActive, swapActiveExercise, undoActive, canUndo } = useStore();
+  const { state, updateActive, finishWorkout, discardActive, addExerciseToActive, swapActiveExercise, undoActive, canUndo, trial } = useStore();
   const [adding, setAdding] = useState(false);
+  // En acabar: preguntar si es guarda (i confirmar-ho)
+  const [ask, setAsk] = useState<null | 'choose' | 'save' | 'drop'>(null);
   const dayName = useDayName();
   const active = state.active;
   const alerts = state.settings.alerts;
@@ -270,15 +272,17 @@ export default function Entrenament() {
     );
   };
 
-  const finish = () => {
-    const doIt = () => {
-      const saved = finishWorkout();
-      if (saved) router.replace({ pathname: '/historial/[id]', params: { id: saved.id, nou: '1' } });
-      else router.replace('/');
-    };
-    if (doneSets < totalSets) {
-      confirm('Acabar entrenament', `Has fet ${doneSets} de ${totalSets} sèries. Es guardaran només les marcades.`, 'Acabar', doIt);
-    } else doIt();
+  const finish = () => setAsk('choose');
+  const save = () => {
+    setAsk(null);
+    const saved = finishWorkout();
+    if (saved) router.replace({ pathname: '/historial/[id]', params: { id: saved.id, nou: '1' } });
+    else router.replace('/');
+  };
+  const drop = () => {
+    setAsk(null);
+    discardActive();
+    router.replace('/');
   };
 
   const discard = () =>
@@ -326,6 +330,40 @@ export default function Entrenament() {
 
   return (
     <>
+      <Modal transparent visible={ask != null} animationType="fade" onRequestClose={() => setAsk(null)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: Spacing.lg }}>
+          <Card style={{ gap: Spacing.sm }}>
+            {ask === 'choose' && (
+              <>
+                <H2>Vols guardar este entrenament?</H2>
+                <Txt muted>
+                  {`Has fet ${doneSets} de ${totalSets} sèries${doneSets < totalSets ? ' (es guarden només les marcades)' : ''}.`}
+                  {trial ? ' Estàs en mode prova: encara que el guardes, en eixir de la prova no quedarà.' : ''}
+                </Txt>
+                <Button title="💾 Sí, guardar-lo" onPress={() => setAsk('save')} />
+                <Button variant="secondary" title="🧪 No, era una prova" onPress={() => setAsk('drop')} />
+                <Button variant="ghost" title="Continuar entrenant" onPress={() => setAsk(null)} />
+              </>
+            )}
+            {ask === 'save' && (
+              <>
+                <H2>Segur que el vols guardar?</H2>
+                <Txt muted>Quedarà en l’historial i comptarà per al progrés, els rècords i la setmana.</Txt>
+                <Button title="Sí, guardar" onPress={save} />
+                <Button variant="ghost" title="No, tornar arrere" onPress={() => setAsk('choose')} />
+              </>
+            )}
+            {ask === 'drop' && (
+              <>
+                <H2>Segur que no el vols guardar?</H2>
+                <Txt muted>S’esborrarà tot el que has apuntat en esta sessió. No compta per a res i el pròxim entrenament serà el mateix que tocava.</Txt>
+                <Button variant="danger" title="Sí, no guardar" onPress={drop} />
+                <Button variant="ghost" title="No, tornar arrere" onPress={() => setAsk('choose')} />
+              </>
+            )}
+          </Card>
+        </View>
+      </Modal>
       <Stack.Screen options={{ title: active.extra ? `Sessió extra · Setmana ${active.week}` : active.adapted ? `Sessió adaptada · Setmana ${active.week}` : `${dayName(day.key)} · Setmana ${active.week}` }} />
       <Screen
         header={header}
