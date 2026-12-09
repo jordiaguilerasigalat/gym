@@ -1,6 +1,7 @@
 // El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
 'use no memo';
 
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
@@ -112,6 +113,14 @@ export default function Ajustos() {
 
   return (
     <Screen>
+      <Card>
+        <H2>Llocs d’entrenament</H2>
+        <Txt muted style={{ fontSize: 13 }}>
+          {state.places.map((p) => `${p.emoji} ${p.name}`).join(' · ')}. Marca el material de cada lloc (casa, gimnàs nou…) i l’app adapta els exercicis.
+        </Txt>
+        <Button variant="secondary" title="Llocs i material" onPress={() => router.push('/llocs')} />
+      </Card>
+
       <Card>
         <H2>Noms dels dies</H2>
         <Txt muted style={{ fontSize: 13 }}>

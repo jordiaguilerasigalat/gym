@@ -1,6 +1,7 @@
 // Pla del mes 1 — Recomposició corporal (3 dies/setmana: dilluns, dimecres i divendres)
 // Revisat: hip thrust en lloc del 2n romanés, més laterals, pit i part posterior de l'espatla, i superseries als accessoris.
 import { LIBRARY } from './library';
+import { alternativesFor, canDo, type Place } from './equipment';
 
 export type LoadType = 'barra' | 'manuelles' | 'maquina' | 'corporal';
 
@@ -27,6 +28,8 @@ export type Exercise = {
   muscle?: Muscle;
   /** Es fa en superserie amb l'exercici següent del dia */
   superset?: boolean;
+  /** Si substitueix un exercici del pla (per no tindre el material en este lloc o per elecció), l'id de l'original */
+  from?: string;
   /** Valors del pla base abans dels ajustos de bloc (volum / força) */
   base?: { sets: number; repMin: number; repMax: number; restSec: number };
 };
@@ -50,7 +53,7 @@ export const LOAD_LABEL: Record<LoadType, string> = {
 };
 
 export const GENERAL_WARMUP = [
-  'Bici o cinta suau: 3–4 min a ritme còmode.',
+  'Bici, cinta o el·líptica suau: 3–4 min a ritme còmode.',
   'Mobilitat: 10 cercles d’espatles per costat, 10 balancejos suaus de cama per costat i 10 esquats sense pes.',
 ];
 
@@ -321,17 +324,49 @@ export const RETIRED_DEFAULTS: Exercise[] = [
 export type CustomDays = Partial<Record<DayKey, Exercise[]>>;
 
 let activeDays: TrainingDay[] = DEFAULT_DAYS;
+let baseDays: TrainingDay[] = DEFAULT_DAYS;
 let archive: Exercise[] = [];
+let activePlace: Place | null = null;
 
-/** El magatzem crida açò amb els canvis de l'editor del pla. */
-export function setActivePlan(custom: CustomDays | null | undefined, archived: Exercise[] = []) {
-  activeDays = DEFAULT_DAYS.map((d) => (custom?.[d.key] ? { ...d, exercises: custom[d.key]! } : d));
+/**
+ * El magatzem crida açò amb els canvis de l'editor del pla i el lloc on entrenes.
+ * El pla base (el de l'editor) no canvia; el que es fa hui porta els canvis del lloc.
+ */
+export function setActivePlan(custom: CustomDays | null | undefined, archived: Exercise[] = [], place: Place | null = null) {
+  const base = DEFAULT_DAYS.map((d) => (custom?.[d.key] ? { ...d, exercises: custom[d.key]! } : d));
   // Dies extra (D, E): només si s'han afegit, i en ordre
   for (const k of EXTRA_DAY_KEYS) {
     if (!custom?.[k]) break;
-    activeDays.push({ key: k, name: `Dia ${k}`, exercises: custom[k]! });
+    base.push({ key: k, name: `Dia ${k}`, exercises: custom[k]! });
   }
   archive = archived;
+  baseDays = base;
+  activePlace = place;
+  activeDays = place ? base.map((d) => ({ ...d, exercises: adaptToPlace(d.exercises, place) })) : base;
+}
+
+/** Canvia els exercicis que no es poden fer en el lloc (o que has canviat per a este lloc). */
+export function adaptToPlace(list: Exercise[], place: Place): Exercise[] {
+  const all = catalog();
+  const used = new Set(list.map((e) => e.id));
+  return list.map((ex) => {
+    const chosen = place.swaps[ex.id];
+    let alt: Exercise | undefined = chosen ? all.find((e) => e.id === chosen) : undefined;
+    if (alt && !canDo(alt.id, place)) alt = undefined;
+    if (!alt && !canDo(ex.id, place)) alt = alternativesFor(ex, place, all, muscleOf, [...used])[0];
+    if (!alt || alt.id === ex.id) return ex;
+    used.add(alt.id);
+    return { ...replaceKeeping(ex, alt), from: ex.id };
+  });
+}
+
+export function getPlace(): Place | null {
+  return activePlace;
+}
+
+/** Pla tal com està en l'editor (sense els canvis del lloc). */
+export function getBaseDays(): TrainingDay[] {
+  return baseDays;
 }
 
 export function getDays(): TrainingDay[] {
@@ -345,6 +380,10 @@ export function getDay(key: string): TrainingDay | undefined {
 /** Busca un exercici: primer en el pla actiu, després els creats, l'original i la biblioteca. */
 export function getExercise(id: string): Exercise | undefined {
   for (const d of activeDays) {
+    const e = d.exercises.find((x) => x.id === id);
+    if (e) return e;
+  }
+  for (const d of baseDays) {
     const e = d.exercises.find((x) => x.id === id);
     if (e) return e;
   }

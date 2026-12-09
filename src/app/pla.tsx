@@ -8,7 +8,7 @@ import { View } from 'react-native';
 
 import { Button, Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
-import { getDays, GENERAL_WARMUP, LOAD_LABEL, RULES } from '@/data/plan';
+import { getDays, GENERAL_WARMUP, LOAD_LABEL, RULES , getExercise, getPlace} from '@/data/plan';
 import { useDayName, useStore } from '@/data/store';
 import { BLOCK_META, blockKind, blockWeeks } from '@/logic/blocks';
 import { ExerciseImage } from '@/components/exercise-image';
@@ -78,6 +78,11 @@ export default function Pla() {
               <Txt style={{ fontWeight: '700' }}>
                 {i + 1}. {ex.name}
               </Txt>
+              {ex.from && (
+                <Txt muted style={{ fontSize: 13 }}>
+                  ⇄ En lloc de «{getExercise(ex.from)?.name ?? ex.from}»{getPlace() ? ` (a ${getPlace()!.name})` : ''}
+                </Txt>
+              )}
               <ExerciseImage id={ex.id} height={160} style={{ marginVertical: 4 }} />
               <TechniqueBox id={ex.id} />
               <Txt muted style={{ fontSize: 13 }}>

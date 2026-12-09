@@ -27,7 +27,7 @@ import { isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/schedule';
 
 export default function Home() {
   const c = useColors();
-  const { ready, state, startWorkout, startNextBlock, setWeekDays } = useStore();
+  const { ready, state, startWorkout, startNextBlock, setWeekDays, setPlace } = useStore();
   const dayName = useDayName();
   const today = new Date();
   const todayKey = localDateKey(today);
@@ -206,6 +206,22 @@ export default function Home() {
 
       {!state.active && (
         <Card>
+          {state.places.length > 1 && (
+            <>
+              <Label>On entrenes hui?</Label>
+              <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+                {state.places.map((pl) => (
+                  <Toggle key={pl.id} label={`${pl.emoji} ${pl.name}`} value={state.placeId === pl.id} onChange={() => setPlace(pl.id)} />
+                ))}
+              </Row>
+              <Button small variant="ghost" title="Material de cada lloc ›" onPress={() => router.push('/llocs')} />
+              {listEx.some((e) => e.from) && (
+                <Txt muted style={{ fontSize: 13 }}>
+                  {`⇄ Amb el material d’ací, ${listEx.filter((e) => e.from).length === 1 ? 'canvia 1 exercici' : `canvien ${listEx.filter((e) => e.from).length} exercicis`} pels que treballen els mateixos músculs.`}
+                </Txt>
+              )}
+            </>
+          )}
           <Label>Esta setmana vaig</Label>
           <Row style={{ flexWrap: 'wrap', gap: 6 }}>
             {[2, 3, 4, 5].map((n) => (
@@ -284,7 +300,10 @@ export default function Home() {
                   <Txt muted style={{ width: 18 }}>{i + 1}.</Txt>
                   <ExerciseThumb id={ex.id} size={40} />
                   <View style={{ flex: 1 }}>
-                    <Txt numberOfLines={1} style={out ? { textDecorationLine: 'line-through', opacity: 0.55 } : undefined}>{ex.name}</Txt>
+                    <Txt numberOfLines={1} style={out ? { textDecorationLine: 'line-through', opacity: 0.55 } : undefined}>
+                      {ex.from ? '⇄ ' : ''}
+                      {ex.name}
+                    </Txt>
                     <Txt muted style={{ fontSize: 13 }}>
                       {out ? 'no cap en el temps · ' : ''}
                       {sets} × {ex.repMin}–{ex.repMax}

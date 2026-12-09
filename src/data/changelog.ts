@@ -5,6 +5,19 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09j',
+    date: '9/12/2026',
+    title: 'Entrenar a casa o en un altre gimnàs',
+    items: [
+      'A l’inici tries on entrenes hui: 🏋️ Gimnàs o 🏠 Casa (o els llocs que afegisques).',
+      'Cada lloc té el seu material (Ajustos → Llocs d’entrenament). Casa ve amb manuelles de fins a 14 kg, barra, banc i el·líptica.',
+      'Els exercicis que no es poden fer allí es canvien sols per uns altres dels mateixos músculs (⇄). El pla de sempre no es toca.',
+      'Si no vols fer un exercici, «⇄ Canviar exercici» et proposa els millors substituts que pots fer on estàs; pots triar «Sempre a Casa» (o al gimnàs).',
+      'Quan arribes al pes màxim de les teues manuelles, et proposa més repeticions, més lentes i després una variant més difícil.',
+      'Si canvies de gimnàs: edita el seu material o afig un lloc nou.',
+    ],
+  },
+  {
     id: '2026-12-09i',
     date: '9/12/2026',
     title: 'Canviar exercicis',

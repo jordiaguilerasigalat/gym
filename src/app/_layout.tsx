@@ -47,6 +47,7 @@ const PARENT: Record<string, Href> = {
   fotos: '/cos',
   records: '/progres',
   objectius: '/progres',
+  llocs: '/ajustos',
 };
 
 function BackButton({ route }: { route: string }) {
@@ -108,6 +109,7 @@ function Navigator() {
       <Stack.Screen name="activitats" options={{ title: 'Altres activitats' }} />
       <Stack.Screen name="cami" options={{ title: 'El teu camí' }} />
       <Stack.Screen name="mobilitat" options={{ title: 'Mobilitat' }} />
+      <Stack.Screen name="llocs" options={{ title: 'Llocs d’entrenament' }} />
       <Stack.Screen name="objectius" options={{ title: 'Objectius' }} />
       <Stack.Screen name="exercicis/nou" options={{ title: 'Exercici propi' }} />
     </Stack>

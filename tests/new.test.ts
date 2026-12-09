@@ -294,3 +294,25 @@ describe('canviar exercicis', async () => {
     expect([r.sets, r.repMin, r.repMax, r.restSec, r.superset]).toEqual([orig.sets, orig.repMin, orig.repMax, orig.restSec, true]);
   });
 });
+
+describe('llocs d’entrenament', async () => {
+  const { adaptToPlace } = await import('@/data/plan');
+  const { DEFAULT_PLACES, canDo } = await import('@/data/equipment');
+  const casa = DEFAULT_PLACES[1];
+  it('a casa (manuelles, barra, banc) canvia el que no es pot fer pel mateix múscul', () => {
+    const a = adaptToPlace(DEFAULT_DAYS[0].exercises, casa);
+    const esq = a.find((e) => e.from === 'esquat')!;
+    expect(muscleOf(esq.id)).toBe('Quàdriceps');
+    expect(canDo(esq.id, casa)).toBe(true);
+    expect(esq.sets).toBe(DEFAULT_DAYS[0].exercises[0].sets);
+    expect(a.find((e) => e.id === 'press-banca')?.from).toBeUndefined();
+    expect(a.every((e) => canDo(e.id, casa))).toBe(true);
+    expect(new Set(a.map((e) => e.id)).size).toBe(a.length);
+  });
+  it('al gimnàs no canvia res i respecta els canvis triats per al lloc', () => {
+    const gym = DEFAULT_PLACES[0];
+    expect(adaptToPlace(DEFAULT_DAYS[1].exercises, gym).some((e) => e.from)).toBe(false);
+    const b = adaptToPlace(DEFAULT_DAYS[1].exercises, { ...gym, swaps: { premsa: 'lib-hack' } });
+    expect(b.find((e) => e.from === 'premsa')?.id).toBe('lib-hack');
+  });
+});

@@ -10,10 +10,11 @@ import { Button, Card, H2, Label, Notice, Row, Toggle, Txt } from '@/components/
 import { Spacing, useColors } from '@/constants/theme';
 import { ExerciseImage, ExerciseThumb } from '@/components/exercise-image';
 import { ExercisePicker } from '@/components/exercise-picker';
-import { catalog, getDays, getExercise, LOAD_LABEL, muscleOf, replaceKeeping, type Exercise } from '@/data/plan';
+import { catalog, getDays, getExercise, getPlace, LOAD_LABEL, muscleOf, type Exercise } from '@/data/plan';
+import { alternativesFor } from '@/data/equipment';
 import { useStore } from '@/data/store';
 import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
-import { fmtSeconds, parseNum } from '@/logic/format';
+import { fmtNum, fmtSeconds, parseNum } from '@/logic/format';
 import { weightStep } from '@/logic/plates';
 import { lastLogs, suggestFor } from '@/logic/progression';
 import { restFor } from '@/logic/time';
@@ -40,7 +41,8 @@ type NowProps = {
 
 export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, onRepeat, onSkip, onDrop, onSwap, onChoose, onChange }: NowProps) {
   const c = useColors();
-  const { state, setExerciseNote, setDayExercises } = useStore();
+  const { state, setExerciseNote, setPlaceSwap } = useStore();
+  const place = getPlace();
   const big = state.settings.bigText;
   const draft = active.exercises[exIdx];
   const ex = getExercise(draft.exerciseId)!;
@@ -64,9 +66,8 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
   const inPlan = getDays().some((d) => d.exercises.some((e) => e.id === ex.id));
   const swapTo = (alt: Exercise) => {
     setSwapping(null);
-    if (forever)
-      for (const d of getDays())
-        if (d.exercises.some((e) => e.id === ex.id)) setDayExercises(d.key, d.exercises.map((e) => (e.id === ex.id ? replaceKeeping(e, alt) : e)));
+    // Per a sempre en este lloc: es guarda com a canvi del lloc (es pot desfer en Ajustos → Llocs)
+    if (forever) setPlaceSwap(state.placeId, ex.from ?? ex.id, alt.id);
     setForever(false);
     onSwap(alt);
   };
@@ -76,9 +77,8 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
   const manual = active.focus === exIdx;
   const used = active.exercises.map((e) => e.exerciseId);
   const muscle = muscleOf(ex.id);
-  const alternatives = catalog()
-    .filter((e) => e.id !== ex.id && !used.includes(e.id) && muscle && muscleOf(e.id) === muscle)
-    .slice(0, 5);
+  // Alternatives que es poden fer on estàs, primer les que recomanaria un entrenador per a este exercici
+  const alternatives = alternativesFor(getExercise(ex.from ?? '') ?? ex, place, catalog(), muscleOf, used).slice(0, 6);
   const partner = draft.group
     ? active.exercises.filter((e, i) => i !== exIdx && e.group === draft.group).map((e) => getExercise(e.exerciseId)?.name)
     : [];
@@ -194,6 +194,11 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
       </Txt>
       {suggestion.pain && <Notice tone="warn">⚠︎ L’últim dia vas marcar molèstia. Comença suau.</Notice>}
       {k === 0 && !isWarm && <Notice tone={suggestion.tone}>{suggestion.text}</Notice>}
+      {!draft.sets.some((st) => st.done && st.kind !== 'warmup') && place?.maxDumbbell != null && ex.load === 'manuelles' && suggestion.weight != null && suggestion.weight >= place.maxDumbbell && (
+        <Notice tone="keep">
+          {`Ja arribes a les manuelles de ${fmtNum(place.maxDumbbell)} kg. En lloc de pujar pes: puja repeticions (fins a ${ex.repMax + 5}), baixa en 3 segons i fes una pausa d’1 s abaix. Quan ho aconseguisques, passa a una variant més difícil amb «⇄ Canviar exercici» (per exemple, a una cama o a un braç).`}
+        </Notice>
+      )}
 
       <Row>
         <BigInput
@@ -263,12 +268,12 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
           {inPlan && (
             <Row style={{ flexWrap: 'wrap', gap: 6 }}>
               <Toggle label="Només hui" value={!forever} onChange={() => setForever(false)} />
-              <Toggle label="També al pla (sempre)" value={forever} onChange={() => setForever(true)} />
+              <Toggle label={`Sempre${place ? ` a ${place.name}` : ''}`} value={forever} onChange={() => setForever(true)} />
             </Row>
           )}
           <Txt muted style={{ fontSize: 12 }}>
             {forever
-              ? 'L’exercici nou ocuparà el seu lloc en el pla, amb les mateixes sèries i repeticions. L’historial de l’antic es manté.'
+              ? `Cada vegada que entrenes${place ? ` a ${place.name}` : ''} faràs el nou, amb les mateixes sèries i repeticions. L’historial de l’antic es manté i ho pots desfer en Ajustos → Llocs d’entrenament.`
               : 'Màquina ocupada? Canvia’l per a esta sessió; la pròxima vegada tornarà a eixir el del pla. Si només vols esperar, usa «Fer-ne un altre ara».'}
           </Txt>
           {alternatives.map((alt) => (

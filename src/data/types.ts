@@ -1,3 +1,4 @@
+import { DEFAULT_PLACES, type Place } from './equipment';
 import type { ActiveActivity, Activity, ActivityType } from './activities';
 import { CHANGELOG } from './changelog';
 import type { CustomDays, DayKey, Exercise } from './plan';
@@ -145,6 +146,10 @@ export type AppState = {
   activityTypes: ActivityType[];
   /** Objectius personals (marca en un exercici, pes, cintura, km caminats per setmana) */
   goals: Goal[];
+  /** Llocs on entrenes (gimnàs, casa...) amb el seu material */
+  places: Place[];
+  /** Lloc on entrenes ara */
+  placeId: string;
   /** Activitat amb el cronòmetre en marxa */
   activeActivity: ActiveActivity | null;
 };
@@ -252,6 +257,8 @@ export const EMPTY_STATE: AppState = {
   activities: [],
   activityTypes: [],
   goals: [],
+  places: DEFAULT_PLACES,
+  placeId: 'gym',
   activeActivity: null,
   // Una instal·lació nova no ha de veure novetats antigues
   seenRelease: CHANGELOG[0]?.id ?? null,

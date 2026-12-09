@@ -9,7 +9,7 @@ import { ExerciseThumb } from '@/components/exercise-image';
 import { ExercisePicker } from '@/components/exercise-picker';
 import { Button, Card, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
-import { getDay, getDays, LOAD_LABEL, replaceKeeping, type DayKey, type Exercise, type LoadType } from '@/data/plan';
+import { getBaseDays, getDays, getExercise, getPlace, LOAD_LABEL, replaceKeeping, type DayKey, type Exercise, type LoadType } from '@/data/plan';
 import { useDayName, useStore } from '@/data/store';
 import { confirm } from '@/logic/confirm';
 import { fmtNum, fmtSeconds } from '@/logic/format';
@@ -21,10 +21,13 @@ export default function EditarPla() {
   const { state, setDayExercises, resetPlan } = useStore();
   const dayName = useDayName();
   const { dia } = useLocalSearchParams<{ dia?: string }>();
-  const [dayKey, setDayKey] = useState<DayKey>(dia && getDay(dia) ? (dia as DayKey) : 'A');
+  const [dayKey, setDayKey] = useState<DayKey>(dia && getBaseDays().some((d) => d.key === dia) ? (dia as DayKey) : 'A');
   const [editing, setEditing] = useState<number | null>(null);
   const [picker, setPicker] = useState<PickerMode>(null);
-  const exercises = getDay(dayKey)!.exercises;
+  // S'edita el pla base; en cada lloc, el que no es puga fer es canvia sol
+  const exercises = (getBaseDays().find((d) => d.key === dayKey) ?? getBaseDays()[0]).exercises;
+  const place = getPlace();
+  const changedHere = (getDays().find((d) => d.key === dayKey)?.exercises ?? []).filter((e) => e.from);
 
   const save = (list: Exercise[]) => setDayExercises(dayKey, list);
   const update = (i: number, patch: Partial<Exercise>) => {
@@ -57,8 +60,13 @@ export default function EditarPla() {
 
   return (
     <Screen>
+      {place && changedHere.length > 0 && (
+        <Notice tone="keep">
+          {`Edites el pla de sempre. A ${place.name} ${changedHere.length === 1 ? 'es canvia sol 1 exercici' : `es canvien sols ${changedHere.length} exercicis`} d’este dia: ${changedHere.map((e) => `${getExercise(e.from!)?.name ?? e.from} → ${e.name}`).join('; ')}.`}
+        </Notice>
+      )}
       <Row style={{ gap: 8 }}>
-        {getDays().map((d) => {
+        {getBaseDays().map((d) => {
           const sel = d.key === dayKey;
           return (
             <Pressable

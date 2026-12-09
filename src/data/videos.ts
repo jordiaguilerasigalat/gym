@@ -65,6 +65,11 @@ const QUERY: Record<string, string> = {
   'lib-roda': 'rueda abdominal técnica',
   'lib-pallof': 'press pallof técnica',
   'lib-dead-bug': 'dead bug ejercicio técnica',
+  'lib-arnold': 'press arnold mancuernas técnica',
+  'lib-flexions-pica': 'flexiones en pica hombros técnica',
+  'lib-pullover-manuella': 'pullover con mancuerna en banco técnica',
+  'lib-romanes-una-cama': 'peso muerto rumano a una pierna con mancuerna técnica',
+  'lib-bessons-manuella': 'elevación de talones a una pierna con mancuerna en escalón',
 };
 
 export function videoSearchUrl(id: string, name: string): string {

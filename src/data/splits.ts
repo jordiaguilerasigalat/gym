@@ -105,7 +105,7 @@ function build(item: Item): Exercise | null {
   const [id, sets, repMin, repMax, restSec, accessory] = item;
   const src = getExercise(id) ?? LIBRARY.find((e) => e.id === id);
   if (!src) return null;
-  const ex: Exercise = { ...src, sets, repMin, repMax, restSec, accessory: accessory || undefined, superset: undefined, base: undefined };
+  const ex: Exercise = { ...src, sets, repMin, repMax, restSec, accessory: accessory || undefined, superset: undefined, base: undefined, from: undefined };
   // L'exercici per temps (planxa) manté els seus segons
   if (src.kind === 'time') return { ...ex, repMin: src.repMin, repMax: src.repMax };
   return ex;

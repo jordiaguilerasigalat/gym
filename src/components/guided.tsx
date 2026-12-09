@@ -10,7 +10,7 @@ import { fmtSeconds } from '@/logic/format';
 export type Step = { text: string; sec: number };
 
 export const WARMUP_STEPS: Step[] = [
-  { text: 'Bici o cinta suau, a ritme còmode', sec: 180 },
+  { text: 'Bici, cinta o el·líptica suau, a ritme còmode (o caminar per casa)', sec: 180 },
   { text: 'Cercles d’espatles: 10 cap avant i 10 cap arrere', sec: 30 },
   { text: 'Gat-camell a quatre grapes: arredonir i arquejar l’esquena a poc a poc', sec: 30 },
   { text: 'Balancejos de cama dreta (avant i arrere)', sec: 25 },

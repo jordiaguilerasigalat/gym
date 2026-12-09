@@ -1,3 +1,4 @@
+import { DEFAULT_PLACES } from './equipment';
 import { DEFAULT_SETTINGS, EMPTY_STATE, STATE_VERSION, type AppState } from './types';
 
 type Raw = Record<string, unknown> & { version?: unknown };
@@ -50,6 +51,8 @@ export function loadState(raw: unknown): LoadResult {
       activities: p.activities ?? [],
       activityTypes: p.activityTypes ?? [],
       goals: p.goals ?? [],
+      places: p.places?.length ? p.places : DEFAULT_PLACES,
+      placeId: p.places?.some((x) => x.id === p.placeId) ? p.placeId! : (p.places?.[0]?.id ?? 'gym'),
       activeActivity: p.activeActivity ?? null,
       // Dades guardades d'abans de les novetats: se'ls ensenyaran
       seenRelease: p.seenRelease ?? null,
