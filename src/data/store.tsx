@@ -38,6 +38,7 @@ type Store = {
   /** El navegador ha promés no esborrar les dades (null = no se sap) */
   storageProtected: boolean | null;
   markBackup: () => void;
+  markReleaseSeen: (id: string) => void;
   state: AppState;
   startWorkout: (dayKey: DayKey, opts: { quick: boolean; deload: boolean }) => void;
   /** `undoable`: es pot desfer amb undoActive (accions, no cada tecla) */
@@ -268,6 +269,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState(next);
   }, []);
 
+  const markReleaseSeen = useCallback((id: string) => setState((s) => ({ ...s, seenRelease: id })), []);
+
   const markBackup = useCallback(() => setState((s) => ({ ...s, lastBackupAt: new Date().toISOString() })), []);
 
   const archive = (s: AppState, list: Exercise[]) => {
@@ -339,6 +342,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       loadError,
       storageProtected,
       markBackup,
+      markReleaseSeen,
       undoActive,
       canUndo: undoCount > 0,
       setExerciseNote,
@@ -361,7 +365,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addExerciseToActive,
       swapActiveExercise,
     }),
-    [ready, saveError, loadError, storageProtected, markBackup, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, resetPlan, addExerciseToActive, swapActiveExercise],
+    [ready, saveError, loadError, storageProtected, markBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, resetPlan, addExerciseToActive, swapActiveExercise],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

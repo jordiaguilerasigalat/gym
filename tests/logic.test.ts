@@ -217,3 +217,11 @@ describe('resum i gràfica combinada', () => {
     expect(pts.at(-1)?.b).toBeCloseTo(125);
   });
 });
+
+describe('novetats', () => {
+  it('les dades antigues veuen les novetats i una instal·lació nova no', () => {
+    const res = loadState({ version: 1, workouts: [], body: [] });
+    expect('state' in res && res.state.seenRelease).toBeNull();
+    expect(EMPTY_STATE.seenRelease).toBeTruthy();
+  });
+});

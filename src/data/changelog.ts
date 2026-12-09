@@ -1,0 +1,20 @@
+// Novetats que es mostren a l'inici després d'una actualització.
+// Per a anunciar-ne de noves, afig una entrada al principi amb un `id` nou.
+
+export type Release = { id: string; date: string; title: string; items: string[] };
+
+export const CHANGELOG: Release[] = [
+  {
+    id: '2026-12-09',
+    date: '9/12/2026',
+    title: 'Gran actualització',
+    items: [
+      'Esforç (RIR) de cada sèrie, escalfament calculat, calculadora de discos i rècords en directe.',
+      'Superseries, cada costat a part, notes per exercici, «Desfer» i «Ocupat? Canviar».',
+      '«Com es fa» en cada exercici, i escalfament i estiraments guiats.',
+      'Bloc 2 i següents (volum i força) i avís quan toca descàrrega.',
+      'Resum de la setmana, gràfica Força i pes, mesures, proteïna, fotos de progrés i llista de la compra.',
+      'Tema fosc, lletra gran, dreceres de la icona i còpia de seguretat més segura.',
+    ],
+  },
+];

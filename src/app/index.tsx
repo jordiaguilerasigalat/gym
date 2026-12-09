@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { BackupReminder } from '@/components/backup';
+import { WhatsNew } from '@/components/whats-new';
 import { ExerciseThumb } from '@/components/exercise-image';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
@@ -72,6 +73,7 @@ export default function Home() {
         )}
       </View>
 
+      <WhatsNew />
       {!state.active && <BackupReminder />}
 
       {state.active && (

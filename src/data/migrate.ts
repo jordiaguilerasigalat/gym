@@ -40,6 +40,8 @@ export function loadState(raw: unknown): LoadResult {
       exerciseNotes: p.exerciseNotes ?? {},
       measures: p.measures ?? [],
       block: p.block ?? 1,
+      // Dades guardades d'abans de les novetats: se'ls ensenyaran
+      seenRelease: p.seenRelease ?? null,
     } as AppState,
   };
 }

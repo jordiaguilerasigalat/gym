@@ -1,3 +1,4 @@
+import { CHANGELOG } from './changelog';
 import type { CustomDays, DayKey, Exercise } from './plan';
 
 /** Sèrie guardada. En exercicis per temps, `reps` són segons. */
@@ -122,6 +123,8 @@ export type AppState = {
   block: number;
   /** Mesures corporals extra i fotos */
   measures: MeasureEntry[];
+  /** Última entrada de novetats que s'ha vist (null = usuari nou) */
+  seenRelease?: string | null;
 };
 
 /** Mesures del cos en cm (opcionals) */
@@ -215,4 +218,6 @@ export const EMPTY_STATE: AppState = {
   lastBackupAt: null,
   block: 1,
   measures: [],
+  // Una instal·lació nova no ha de veure novetats antigues
+  seenRelease: CHANGELOG[0]?.id ?? null,
 };
