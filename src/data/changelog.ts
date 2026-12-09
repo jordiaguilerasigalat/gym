@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09u',
+    date: '2026-12-09',
+    title: 'Variants de flexions',
+    items: [
+      'Noves flexions: inclinades (mans en un banc), declinades (peus en un banc) i diamant (mans juntes).',
+      'A la fitxa de qualsevol flexió hi ha una guia amb dibuixos de quina part del pit, espatla i tríceps treballa cada variant i quan usar-la.',
+      'Si no et va bé una flexió, el canvi d’exercici et proposa primer les altres variants.',
+    ],
+  },
+  {
     id: '2026-12-09t',
     date: '9/12/2026',
     title: 'Flexions',

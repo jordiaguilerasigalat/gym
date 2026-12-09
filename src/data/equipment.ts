@@ -78,6 +78,8 @@ export const DEFAULT_PLACES: Place[] = [
  * Els que no apareixen (o els propis) es poden fer en qualsevol lloc.
  */
 const REQ: Record<string, EquipId[][]> = {
+  'lib-flexions-inclinades': [['banc']],
+  'lib-flexions-declinades': [['banc']],
   esquat: [['rack']],
   'press-banca': [['banc'], ['barra']],
   'rem-maquina': [['maq-rem']],
@@ -163,6 +165,7 @@ const PREFER: Record<string, string[]> = {
   'lib-curl-politja': ['curl-biceps', 'lib-curl-martell', 'lib-curl-barra'],
   'lib-face-pull': ['lib-ocells'],
   'lib-creuats-politja': ['lib-contractora', 'lib-flexions', 'lib-obertures'],
+  'lib-flexions': ['lib-flexions-declinades', 'lib-flexions-inclinades', 'lib-flexions-diamant', 'lib-press-banca-manuelles'],
   'lib-press-pit-maquina': ['press-banca', 'lib-press-banca-manuelles', 'lib-flexions'],
   'lib-laterals-politja': ['elevacions-laterals'],
   'elevacions-laterals': ['lib-laterals-politja'],

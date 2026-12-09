@@ -36,6 +36,9 @@ export const LIBRARY: Exercise[] = [
   ex('lib-obertures', 'Obertures amb manuelles', 'Pit', 'manuelles', acc),
   ex('lib-creuats-politja', 'Creuats en politja', 'Pit', 'maquina', acc),
   ex('lib-flexions', 'Flexions', 'Pit', 'corporal', { repMin: 8, repMax: 15 }),
+  ex('lib-flexions-inclinades', 'Flexions inclinades (mans en un banc)', 'Pit', 'corporal', { repMin: 10, repMax: 15 }),
+  ex('lib-flexions-declinades', 'Flexions declinades (peus en un banc)', 'Pit', 'corporal', { repMin: 6, repMax: 12 }),
+  ex('lib-flexions-diamant', 'Flexions diamant (mans juntes)', 'Tríceps', 'corporal', { repMin: 6, repMax: 12 }),
   ex('lib-fons', 'Fons en paral·leles', 'Pit', 'corporal', { repMin: 6, repMax: 12 }),
   // Esquena
   ex('lib-dominades', 'Dominades', 'Esquena', 'corporal', { repMin: 4, repMax: 8, restSec: 120 }),

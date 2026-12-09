@@ -7,6 +7,7 @@ import { Linking, Pressable, TextInput, View } from 'react-native';
 import { BodyMap } from '@/components/body-map';
 
 import { ExerciseImage, ExerciseThumb } from '@/components/exercise-image';
+import { isPushup, PushupGuide } from '@/components/pushup-guide';
 import { TechniqueBox } from '@/components/technique';
 import { Button, Card, H2, Label, Notice, Screen, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
@@ -76,6 +77,8 @@ export default function ExerciciFitxa() {
             <Button small variant="ghost" title="✎ Editar el meu exercici" onPress={() => router.push({ pathname: '/exercicis/nou', params: { id: ex.id } })} />
           )}
         </Card>
+
+        {isPushup(ex.from ?? ex.id) && <PushupGuide current={ex.id} />}
 
         {mm.primary && (
           <Card>
