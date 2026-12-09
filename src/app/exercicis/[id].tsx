@@ -1,0 +1,110 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Pressable, TextInput, View } from 'react-native';
+
+import { ExerciseImage, ExerciseThumb } from '@/components/exercise-image';
+import { TechniqueBox } from '@/components/technique';
+import { Button, Card, H2, Label, Notice, Screen, Txt } from '@/components/ui';
+import { useColors } from '@/constants/theme';
+import { catalog, getDays, getExercise, LOAD_LABEL, muscleOf } from '@/data/plan';
+import { useDayName, useStore } from '@/data/store';
+import { formatDate } from '@/logic/dates';
+import { fmtSeconds } from '@/logic/format';
+import { formatSets, lastLogs, suggestFor } from '@/logic/progression';
+
+/** Fitxa d'un exercici: com es fa, com el tens en el pla i què vas fer l'últim dia. */
+export default function ExerciciFitxa() {
+  const c = useColors();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { state, setExerciseNote } = useStore();
+  const dayName = useDayName();
+  const ex = getExercise(id);
+  if (!ex) {
+    return (
+      <Screen>
+        <Txt>No s’ha trobat este exercici.</Txt>
+      </Screen>
+    );
+  }
+  const days = getDays().filter((d) => d.exercises.some((e) => e.id === ex.id));
+  const planned = days[0]?.exercises.find((e) => e.id === ex.id) ?? ex;
+  const history = lastLogs(state.workouts, ex.id);
+  const last = history[0];
+  const suggestion = suggestFor(planned, history);
+  const muscle = muscleOf(ex.id);
+  const similar = catalog()
+    .filter((e) => e.id !== ex.id && muscle && muscleOf(e.id) === muscle)
+    .slice(0, 6);
+  const unit = planned.kind === 'time' ? 's' : planned.perSide ? 'reps per costat' : 'reps';
+
+  return (
+    <>
+      <Stack.Screen options={{ title: ex.name }} />
+      <Screen>
+        <Card>
+          <H2>{ex.name}</H2>
+          <Txt muted style={{ fontSize: 13 }}>
+            {muscle ?? 'Altres'} · {LOAD_LABEL[ex.load]}
+          </Txt>
+          <ExerciseImage id={ex.id} height={230} showLabel />
+          <TechniqueBox id={ex.id} initiallyOpen />
+          {ex.cue && <Txt style={{ fontSize: 14 }}>💡 {ex.cue}</Txt>}
+          {ex.alternative && <Txt muted style={{ fontSize: 13 }}>↔︎ {ex.alternative}</Txt>}
+        </Card>
+
+        <Card>
+          <Label>{days.length ? `En el teu pla · ${days.map((d) => dayName(d.key)).join(', ')}` : 'No està en el teu pla'}</Label>
+          <Txt>
+            {planned.sets} sèries × {planned.repMin}–{planned.repMax} {unit} · descans {fmtSeconds(planned.restSec)}
+          </Txt>
+          {planned.warmup.map((w, i) => (
+            <Txt key={i} muted style={{ fontSize: 13 }}>
+              Escalfament {i + 1}: {w}
+            </Txt>
+          ))}
+          <Notice tone={suggestion.tone}>{suggestion.text}</Notice>
+          {last && (
+            <Txt muted style={{ fontSize: 13 }}>
+              Últim dia ({formatDate(last.workout.finishedAt)}): {formatSets(planned, last.log.sets)}
+            </Txt>
+          )}
+          <TextInput
+            accessibilityLabel={`Nota per a ${ex.name}`}
+            value={state.exerciseNotes[ex.id] ?? ''}
+            onChangeText={(t) => setExerciseNote(ex.id, t)}
+            placeholder="📝 Nota que es recordarà (seient, agarre…)"
+            placeholderTextColor={c.textSecondary}
+            style={{ color: c.text, backgroundColor: c.input, borderRadius: 10, padding: 10, fontSize: 14 }}
+          />
+          {history.length > 0 && (
+            <Button
+              small
+              variant="secondary"
+              title="📈 Veure el progrés"
+              onPress={() => router.push({ pathname: '/progres/[exerciseId]', params: { exerciseId: ex.id } })}
+            />
+          )}
+        </Card>
+
+        {similar.length > 0 && (
+          <Card>
+            <Label>Altres de {muscle?.toLowerCase()}</Label>
+            {similar.map((e) => (
+              <Pressable
+                key={e.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Veure ${e.name}`}
+                onPress={() => router.push({ pathname: '/exercicis/[id]', params: { id: e.id } })}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>
+                <ExerciseThumb id={e.id} size={40} />
+                <View style={{ flex: 1 }}>
+                  <Txt numberOfLines={1}>{e.name}</Txt>
+                </View>
+                <Txt muted>›</Txt>
+              </Pressable>
+            ))}
+          </Card>
+        )}
+      </Screen>
+    </>
+  );
+}

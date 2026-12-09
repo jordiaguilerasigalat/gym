@@ -184,11 +184,17 @@ export default function Home() {
             <Txt muted>Et toca el {dayName(next)} perquè l’últim que vas fer va ser el {dayName(last.dayKey)}.</Txt>
           )}
 
-          <View style={{ gap: 6, marginTop: Spacing.xs }}>
+          <Txt muted style={{ fontSize: 12, marginTop: Spacing.xs }}>Toca un exercici per a veure com es fa.</Txt>
+          <View style={{ gap: 6 }}>
             {day.exercises.map((ex, i) => {
               const s = suggestFor(ex, lastLogs(state.workouts, ex.id));
               return (
-                <View key={ex.id} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                <Pressable
+                  key={ex.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Veure com es fa ${ex.name}`}
+                  onPress={() => router.push({ pathname: '/exercicis/[id]', params: { id: ex.id } })}
+                  style={({ pressed }) => ({ flexDirection: 'row', gap: 8, alignItems: 'center', opacity: pressed ? 0.6 : 1 })}>
                   <Txt muted style={{ width: 18 }}>{i + 1}.</Txt>
                   <ExerciseThumb id={ex.id} size={40} />
                   <View style={{ flex: 1 }}>
@@ -200,7 +206,8 @@ export default function Home() {
                       {s.tone === 'up' ? ' ⬆︎' : ''}
                     </Txt>
                   </View>
-                </View>
+                  <Txt muted>›</Txt>
+                </Pressable>
               );
             })}
           </View>
@@ -221,6 +228,7 @@ export default function Home() {
       </Row>
       <Row>
         <Button style={{ flex: 1 }} variant="secondary" title="Pla" onPress={() => router.push('/pla')} />
+        <Button style={{ flex: 1 }} variant="secondary" title="Exercicis" onPress={() => router.push('/exercicis')} />
         <Button style={{ flex: 1 }} variant="secondary" title="Ajustos" onPress={() => router.push('/ajustos')} />
       </Row>
 

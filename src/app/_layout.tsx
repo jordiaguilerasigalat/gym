@@ -64,6 +64,8 @@ function Navigator() {
       <Stack.Screen name="ajustos" options={{ title: 'Ajustos' }} />
       <Stack.Screen name="editar-pla" options={{ title: 'Editar el pla' }} />
       <Stack.Screen name="fotos" options={{ title: 'Fotos de progrés' }} />
+      <Stack.Screen name="exercicis/index" options={{ title: 'Exercicis' }} />
+      <Stack.Screen name="exercicis/[id]" options={{ title: 'Exercici' }} />
     </Stack>
     <StorageBanner />
     </View>

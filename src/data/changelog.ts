@@ -5,6 +5,17 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09c',
+    date: '9/12/2026',
+    title: 'Exercicis',
+    items: [
+      'Nou botó «Exercicis» a l’inici: tots els exercicis amb fotos, com es fan i errors típics, sense començar la sessió.',
+      'En «Pròxim entrenament», toca qualsevol exercici per a veure’n la fitxa.',
+      'Durant l’entrenament tries l’ordre: «☰ Fer un altre exercici» o «▶ Fer-lo ara».',
+      'Colors nous en verd fosc, també en la icona.',
+    ],
+  },
+  {
     id: '2026-12-09b',
     date: '9/12/2026',
     title: 'Tu tries l’ordre',
