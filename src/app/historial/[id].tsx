@@ -1,3 +1,6 @@
+// El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
+'use no memo';
+
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Txt } from '@/components/ui';

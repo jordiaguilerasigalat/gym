@@ -103,6 +103,7 @@ function Navigator() {
       <Stack.Screen name="exercicis/[id]" options={{ title: 'Exercici' }} />
       <Stack.Screen name="records" options={{ title: 'Rècords personals' }} />
       <Stack.Screen name="activitats" options={{ title: 'Altres activitats' }} />
+      <Stack.Screen name="cami" options={{ title: 'El teu camí' }} />
       <Stack.Screen name="exercicis/nou" options={{ title: 'Exercici propi' }} />
     </Stack>
     <StorageBanner />

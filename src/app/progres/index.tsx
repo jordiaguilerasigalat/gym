@@ -1,3 +1,6 @@
+// El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
+'use no memo';
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';

@@ -46,3 +46,20 @@ export function workoutDuration(w: { startedAt: string; finishedAt: string; acti
   }
   return formatDuration(w.startedAt, w.finishedAt);
 }
+
+/**
+ * Setmana del bloc comptant només les setmanes entrenades de veritat: una setmana amb menys
+ * de la meitat de les sessions previstes no compta (el pla no avança si no l'has fet).
+ * `finished`: dates (ISO) de les sessions fetes.
+ */
+export function effectiveBlockWeek(startDate: string, today: string, finished: string[], goal: number): { week: number; lost: number } {
+  const elapsed = Math.max(0, Math.floor(daysBetween(startDate, today) / 7));
+  const need = Math.max(1, Math.ceil(goal / 2));
+  const perWeek = new Array<number>(elapsed).fill(0);
+  for (const iso of finished) {
+    const i = Math.floor(daysBetween(startDate, localDateKey(new Date(iso))) / 7);
+    if (i >= 0 && i < elapsed) perWeek[i]++;
+  }
+  const counted = perWeek.filter((n) => n >= need).length;
+  return { week: counted + 1, lost: elapsed - counted };
+}

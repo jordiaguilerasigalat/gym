@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { draftToLog } from '@/data/draft';
 import { loadState } from '@/data/migrate';
@@ -12,6 +12,12 @@ import { strengthVsWeight, weekSummary } from '@/logic/summary';
 import { adjustForBlock, blockKind, deloadAdvice, isDeloadWeek, nextBlockDays, weekInfo } from '@/logic/blocks';
 
 const squat = DEFAULT_DAYS[0].exercises.find((e) => e.id === 'esquat')!;
+
+// Les proves usen dates de desembre de 2026: es fixa el «hui» perquè no depenguen del dia en què s'executen
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-09T12:00:00'));
+});
 
 function entry(sets: SetLog[], id = 'w1', date = '2026-12-01'): LastEntry {
   const workout: Workout = {

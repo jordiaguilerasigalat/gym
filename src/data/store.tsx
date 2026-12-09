@@ -2,11 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { getDay, getDays, setActivePlan, type DayKey, type Exercise } from './plan';
+import { splitCustomDays, splitDays, type SplitId } from './splits';
 import { loadState } from './migrate';
 import { EMPTY_STATE, type ActiveWorkout, type AppState, type BodyEntry, type MeasureEntry, type Settings, type Workout } from './types';
-import { localDateKey, weekOfBlock } from '@/logic/dates';
+import { effectiveBlockWeek, localDateKey } from '@/logic/dates';
 import { lastLog, suggestFor } from '@/logic/progression';
-import { nextBlockDays } from '@/logic/blocks';
+import { adjustForBlock, blockKind, nextBlockDays } from '@/logic/blocks';
 import { protectStorage } from '@/logic/storage';
 import type { ActiveActivity, Activity, ActivityType } from './activities';
 import { draftToLog } from './draft';
@@ -41,7 +42,12 @@ type Store = {
   markBackup: () => void;
   markReleaseSeen: (id: string) => void;
   state: AppState;
-  startWorkout: (dayKey: DayKey, opts: { quick: boolean; deload: boolean; minutes?: number | null }) => void;
+  startWorkout: (
+    dayKey: DayKey,
+    opts: { quick: boolean; deload: boolean; minutes?: number | null; exercises?: Exercise[]; adapted?: string },
+  ) => void;
+  /** Dies que vas esta setmana (null = els habituals) */
+  setWeekDays: (week: string, days: number | null) => void;
   /** `undoable`: es pot desfer amb undoActive (accions, no cada tecla) */
   updateActive: (fn: (a: ActiveWorkout) => ActiveWorkout, undoable?: boolean) => void;
   undoActive: () => void;
@@ -60,6 +66,8 @@ type Store = {
   replaceState: (next: AppState) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   setDayExercises: (key: DayKey, list: Exercise[]) => void;
+  /** Canvia el pla pel recomanat per a 3, 4 o 5 dies (posa també els noms dels dies) */
+  applySplit: (id: SplitId) => void;
   resetPlan: () => void;
   addExerciseToActive: (ex: Exercise) => void;
   /** Canvia un exercici de la sessió per un altre (només per a hui) */
@@ -131,23 +139,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((s) => {
       const day = getDay(dayKey);
       if (!day) return s;
+      const list = opts.exercises ?? day.exercises;
       const today = localDateKey(new Date());
       const startDate = s.startDate ?? today;
       const active: ActiveWorkout = {
         id: newId(),
         dayKey,
-        week: weekOfBlock(startDate, today),
+        week: effectiveBlockWeek(startDate, today, s.workouts.map((w) => w.finishedAt), Math.max(1, s.settings.trainingWeekdays.length)).week,
         startedAt: new Date().toISOString(),
         quick: opts.quick || opts.minutes != null,
         deload: opts.deload,
         notes: '',
         minutes: opts.minutes ?? null,
-        exercises: planToday(day.exercises, opts, s).map(({ ex, sets: n, warmups: warm, weight, dropped }, i) => ({
+        adapted: opts.adapted ?? null,
+        exercises: planToday(list, opts, s).map(({ ex, sets: n, warmups: warm, weight, dropped }, i) => ({
             exerciseId: ex.id,
             pain: false,
             // Els exercicis que no caben es deixen saltats, però es poden fer igualment
             skipped: dropped ? true : undefined,
-            group: supersetGroup(day.exercises, i),
+            group: supersetGroup(list, i),
             sets: [
               ...warm.map((w) => ({ weight: fmtInput(w.weight), reps: String(w.reps), done: false, kind: 'warmup' as const })),
               ...Array.from({ length: n }, () => ({ weight, reps: '', done: false })),
@@ -333,7 +343,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const setActiveActivity = useCallback((a: ActiveActivity | null) => setState((s) => ({ ...s, activeActivity: a })), []);
 
-  const resetPlan = useCallback(() => setState((s) => ({ ...s, customDays: null })), []);
+  const setWeekDays = useCallback((week: string, days: number | null) => {
+    setState((s) => ({ ...s, weekOverride: days == null ? null : { week, days } }));
+  }, []);
+
+  const applySplit = useCallback((id: SplitId) => {
+    setState((s) => {
+      const days = splitDays(id);
+      const custom = splitCustomDays(id);
+      // Es respecta el bloc actual (volum / força) en els exercicis nous
+      const kind = blockKind(s.block ?? 1);
+      const customDays = custom
+        ? Object.fromEntries(Object.entries(custom).map(([k, list]) => [k, list!.map((e) => adjustForBlock(e, kind))]))
+        : s.block > 1
+          ? nextBlockDays(splitDays(3).map((d) => ({ key: d.key, name: d.name, exercises: d.exercises })), s.block)
+          : null;
+      const dayNames = id === 3 ? {} : Object.fromEntries(days.map((d) => [d.key, d.name]));
+      return { ...s, split: id, customDays, settings: { ...s.settings, dayNames } };
+    });
+  }, []);
+
+  // Torna al pla recomanat dels dies que tens triats (sense els canvis de l'editor)
+  const resetPlan = useCallback(() => setState((s) => ({ ...s, customDays: splitCustomDays((s.split ?? 3) as SplitId) })), []);
 
   const addExerciseToActive = useCallback((ex: Exercise) => {
     setState((s) => {
@@ -408,6 +439,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       replaceState,
       updateSettings,
       setDayExercises,
+      applySplit,
+      setWeekDays,
       resetPlan,
       addExerciseToActive,
       swapActiveExercise,
@@ -419,7 +452,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       deleteActivityType,
       setActiveActivity,
     }),
-    [ready, saveError, loadError, storageProtected, markBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity],
+    [ready, saveError, loadError, storageProtected, markBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -109,3 +109,89 @@ describe('músculs', () => {
     expect(m.secondary).toContain('Espatles');
   });
 });
+
+describe('tornar després de dies sense entrenar', () => {
+  it('baixa el pes segons els dies que han passat', async () => {
+    const { suggestFor } = await import('@/logic/progression');
+    const w = wk('a', '2026-11-01', 60, 8);
+    const hist = [{ log: w.exercises[0], workout: w }];
+    const day = 86_400_000;
+    const t = new Date('2026-11-01T19:00:00').getTime();
+    expect(suggestFor(squat, hist, t + 5 * day).weight).toBe(62.5);
+    expect(suggestFor(squat, hist, t + 20 * day).weight).toBe(55);
+    expect(suggestFor(squat, hist, t + 40 * day).weight).toBe(47.5);
+  });
+});
+
+describe('redisseny de la setmana', () => {
+  it('3 dies → 2: reparteix els principals de A, B i C en 2 sessions', async () => {
+    const { planRestOfWeek } = await import('@/logic/week');
+    const { muscleOf } = await import('@/data/plan');
+    const wp = planRestOfWeek(DEFAULT_DAYS, [], 2, muscleOf);
+    expect(wp.sessions).toHaveLength(2);
+    const ids = wp.sessions.flatMap((s) => s.exercises.map((e) => e.id));
+    for (const main of ['esquat', 'press-banca', 'romanes-barra', 'jalo-pit', 'press-militar']) expect(ids).toContain(main);
+    for (const s of wp.sessions) expect(s.exercises.reduce((n, e) => n + e.sets, 0)).toBeLessThanOrEqual(24);
+  });
+
+  it('té en compte el que ja has fet esta setmana', async () => {
+    const { planRestOfWeek } = await import('@/logic/week');
+    const { muscleOf } = await import('@/data/plan');
+    const doneA: Workout = {
+      ...wk('x', '2026-12-07', 60, 8),
+      exercises: DEFAULT_DAYS[0].exercises.map((e) => ({ exerciseId: e.id, sets: Array.from({ length: e.sets }, () => ({ weight: 20, reps: 8 })) })),
+    };
+    const wp = planRestOfWeek(DEFAULT_DAYS, [doneA], 2, muscleOf);
+    expect(wp.sessions).toHaveLength(1);
+    const ids = wp.sessions[0].exercises.map((e) => e.id);
+    expect(ids).not.toContain('esquat');
+    expect(ids).not.toContain('press-banca');
+    expect(ids).toContain('romanes-barra');
+  });
+
+  it('3 dies → 4: cap sessió queda buida', async () => {
+    const { planRestOfWeek } = await import('@/logic/week');
+    const { muscleOf } = await import('@/data/plan');
+    const wp = planRestOfWeek(DEFAULT_DAYS, [], 4, muscleOf);
+    expect(wp.sessions).toHaveLength(4);
+    for (const s of wp.sessions) expect(s.exercises.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('plans de 4 i 5 dies amb volum raonable', async () => {
+    const { splitDays, weeklySets } = await import('@/data/splits');
+    for (const id of [4, 5] as const) {
+      const v = weeklySets(splitDays(id));
+      for (const m of ['Pit', 'Esquena', 'Quàdriceps', 'Isquiotibials i glutis'] as const) {
+        const sets = v.find((x) => x.muscle === m)!.sets;
+        expect(sets).toBeGreaterThanOrEqual(8);
+        expect(sets).toBeLessThanOrEqual(20);
+      }
+      expect(splitDays(id)).toHaveLength(id);
+    }
+  });
+});
+
+describe('setmanes del bloc', () => {
+  it('les setmanes sense entrenar no fan avançar el bloc', async () => {
+    const { effectiveBlockWeek } = await import('@/logic/dates');
+    const s = '2026-11-02';
+    const done = ['2026-11-03T18:00:00', '2026-11-05T18:00:00', '2026-11-17T18:00:00', '2026-11-19T18:00:00'];
+    // 3 setmanes passades: la 2a sense sessions → setmana efectiva 3, 1 perduda
+    expect(effectiveBlockWeek(s, '2026-11-23', done, 3)).toEqual({ week: 3, lost: 1 });
+  });
+});
+
+describe('el teu camí', () => {
+  it('previsions prudents per a 86 kg i 181 cm', async () => {
+    const { milestones, roadmap } = await import('@/logic/roadmap');
+    const m = milestones(86, 181, 1);
+    expect(m[0].weight!.max).toBeLessThan(86);
+    expect(m[2].weight!.min).toBeGreaterThan(76);
+    // Amb la meitat de sessions, menys canvi
+    expect(milestones(86, 181, 0.4)[0].strength).toBeLessThan(m[0].strength);
+    // Si perds setmanes, el bloc s'allarga en el calendari
+    const full = roadmap(1, 1, new Date('2026-12-09'), 1);
+    const half = roadmap(1, 1, new Date('2026-12-09'), 0.5);
+    expect(half[0].end.getTime()).toBeGreaterThan(full[0].end.getTime());
+  });
+});

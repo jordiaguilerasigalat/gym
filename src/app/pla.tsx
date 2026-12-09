@@ -1,4 +1,9 @@
+// El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
+'use no memo';
+
 import { router } from 'expo-router';
+
+import { SPLITS, type SplitId } from '@/data/splits';
 import { View } from 'react-native';
 
 import { Button, Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
@@ -19,6 +24,8 @@ export default function Pla() {
   return (
     <Screen>
       <Button title="✎ Editar exercicis del pla" onPress={() => router.push('/editar-pla')} />
+      <Button variant="secondary" title="🗺️ El teu camí: evolució prevista" onPress={() => router.push('/cami')} />
+      <Button variant="secondary" title="Canviar a un pla de 3, 4 o 5 dies" onPress={() => router.push('/ajustos')} />
       <Card>
         <Label>
           Bloc {state.block} · {meta.title}
@@ -29,7 +36,7 @@ export default function Pla() {
             • {t}
           </Txt>
         ))}
-        <Txt>3 dies per setmana (per defecte dilluns, dimecres i divendres; es pot canviar en Ajustos), 65–80 min per sessió.</Txt>
+        <Txt>{SPLITS[(state.split ?? 3) as SplitId].title}: {getDays().length} entrenaments que es van alternant ({getDays().map((d) => d.key).join(' → ')}), 60–75 min per sessió. Es pot canviar en Ajustos.</Txt>
         <Txt muted>Objectiu: baixar greix a poc a poc (0,2–0,4 kg/setmana) mentre guanyes força i múscul.</Txt>
       </Card>
 

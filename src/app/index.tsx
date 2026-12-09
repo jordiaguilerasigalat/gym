@@ -1,3 +1,6 @@
+// El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
+'use no memo';
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -7,7 +10,9 @@ import { WhatsNew } from '@/components/whats-new';
 import { ExerciseThumb } from '@/components/exercise-image';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
-import { getDays, getDay, type DayKey } from '@/data/plan';
+import { getDays, getDay, muscleOf, type DayKey } from '@/data/plan';
+import { mondayKey } from '@/logic/stats';
+import { planRestOfWeek } from '@/logic/week';
 import { planTodayInfo } from '@/data/today';
 import { activityType } from '@/data/activities';
 import { fmtMinutes } from '@/logic/time';
@@ -15,17 +20,21 @@ import { BLOCK_META, blockFinished, blockKind, deloadAdvice, isDeloadWeek, weekI
 import { confirm } from '@/logic/confirm';
 import { useDayName, useStore } from '@/data/store';
 import { currentReview, waistDue } from '@/logic/body';
-import { formatDate, localDateKey, weekdayName, weekOfBlock } from '@/logic/dates';
+import { effectiveBlockWeek, formatDate, localDateKey, weekdayName } from '@/logic/dates';
 import { lastLogs, suggestFor } from '@/logic/progression';
 import { isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/schedule';
 
 export default function Home() {
   const c = useColors();
-  const { ready, state, startWorkout, startNextBlock } = useStore();
+  const { ready, state, startWorkout, startNextBlock, setWeekDays } = useStore();
   const dayName = useDayName();
   const today = new Date();
   const todayKey = localDateKey(today);
-  const week = state.startDate ? weekOfBlock(state.startDate, todayKey) : 1;
+  const goalDays = Math.max(1, state.settings.trainingWeekdays.length);
+  const bw = state.startDate
+    ? effectiveBlockWeek(state.startDate, todayKey, state.workouts.map((w) => w.finishedAt), goalDays)
+    : { week: 1, lost: 0 };
+  const week = bw.week;
   const info = weekInfo(week, state.block);
   const next = nextDayKey(state.workouts);
   const trainingToday = isTrainingDay(state.settings.trainingWeekdays, today);
@@ -54,6 +63,8 @@ export default function Home() {
   if (!ready) return <Screen><Txt muted>Carregant…</Txt></Screen>;
 
   const done = workoutsThisWeek(state.workouts, today);
+  const lastAll = [...state.workouts].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))[0];
+  const gapDays = lastAll ? Math.floor((today.getTime() - new Date(lastAll.finishedAt).getTime()) / 86_400_000) : 0;
   const last = [...state.workouts].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))[0];
   const trainedToday = last && localDateKey(new Date(last.finishedAt)) === todayKey;
   const weighedToday = state.body.some((b) => b.date === todayKey && b.weight != null);
@@ -61,10 +72,29 @@ export default function Home() {
   const review = currentReview(state, todayKey);
   const reviewPending = review && !('pending' in review) && !review.done ? review : null;
 
-  const today_ = planTodayInfo(day.exercises, { quick: false, deload, minutes }, state);
+  // Setmana redissenyada: si esta setmana vas més o menys dies dels del pla
+  const monday = mondayKey(today);
+  const planDays = getDays().length;
+  const weekDays = state.weekOverride?.week === monday ? state.weekOverride.days : null;
+  const weekDone = state.workouts.filter((w) => localDateKey(new Date(w.finishedAt)) >= monday);
+  const weekPlan = weekDays != null && weekDays !== planDays ? planRestOfWeek(getDays(), weekDone, weekDays, muscleOf) : null;
+  const adapted = weekPlan?.sessions[0] ?? null;
+  const listEx = adapted ? adapted.exercises : day.exercises;
+  const today_ = planTodayInfo(listEx, { quick: false, deload, minutes }, state);
   const plannedOf = new Map(today_.items.map((it) => [it.ex.id, it]));
 
   const start = () => {
+    if (adapted) {
+      startWorkout(next, {
+        quick: false,
+        deload,
+        minutes,
+        exercises: adapted.exercises,
+        adapted: `Setmana de ${weekDays} dies · sessió ${weekPlan!.doneSessions + 1} de ${weekDays}`,
+      });
+      router.push('/entrenament');
+      return;
+    }
     startWorkout(dayKey, { quick: false, deload, minutes });
     router.push('/entrenament');
   };
@@ -121,6 +151,16 @@ export default function Home() {
           <Notice tone="keep">Has acabat el mes 1. Fes 2 setmanes més pujant càrregues i després una de descàrrega.</Notice>
         )}
         {info.deload && <Notice tone="warn">Setmana de descàrrega: 2 sèries per exercici i sense apurar.</Notice>}
+        {gapDays >= 8 && (
+          <Notice tone="keep">
+            {`Fa ${gapDays} dies que no entrenes. No passa res: ${gapDays >= 15 ? 'hui els pesos proposats baixen una mica per a tornar sense risc, i en 1–3 sessions recuperaràs on estaves.' : 'continua on ho deixares, amb el següent dia de la rotació.'}`}
+          </Notice>
+        )}
+        {bw.lost > 0 && (
+          <Txt muted style={{ fontSize: 12 }}>
+            {`${bw.lost} ${bw.lost === 1 ? 'setmana amb poques sessions no ha comptat' : 'setmanes amb poques sessions no han comptat'}: el bloc avança només amb les setmanes entrenades.`}
+          </Txt>
+        )}
         {!info.deload && advice.suggest && !finished && week >= 3 && (
           <Notice tone="warn">
             Sembla que toca descansar: {advice.stalled.length >= 2 ? `${advice.stalled.join(', ')} no pugen i ja vas al límit` : ''}
@@ -165,7 +205,35 @@ export default function Home() {
 
       {!state.active && (
         <Card>
-          <Label>Pròxim entrenament</Label>
+          <Label>Esta setmana vaig</Label>
+          <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+            {[2, 3, 4, 5].map((n) => (
+              <Toggle
+                key={n}
+                label={`${n} dies`}
+                value={(weekDays ?? planDays) === n}
+                onChange={() => setWeekDays(monday, n === planDays ? null : n)}
+              />
+            ))}
+          </Row>
+          {weekPlan && (
+            <Notice tone={weekPlan.sessions.length ? 'keep' : 'up'}>
+              {weekPlan.sessions.length
+                ? [
+                    `Setmana de ${weekDays} dies en lloc de ${planDays}. Ja n’has fet ${weekPlan.doneSessions}; el que queda s’ha repartit en ${weekPlan.sessions.length} ${weekPlan.sessions.length === 1 ? 'sessió' : 'sessions'}, prioritzant els exercicis principals i els músculs que encara no has treballat:`,
+                    ...weekPlan.sessions.map((ss, i) => `• ${i === 0 ? 'Hui' : `Sessió ${i + 1}`}: ${ss.muscles.join(', ').toLowerCase()}`),
+                    ...(weekPlan.leftOut.length || weekPlan.leftOutAccessories
+                      ? [
+                          `No caben esta setmana: ${[...weekPlan.leftOut, ...(weekPlan.leftOutAccessories ? [`${weekPlan.leftOutAccessories} ${weekPlan.leftOutAccessories === 1 ? 'accessori' : 'accessoris'}`] : [])].join(', ')}.`,
+                        ]
+                      : []),
+                    'La setmana que ve torna el pla normal.',
+                  ].join('\n')
+                : `Ja has fet els ${weekDays} entrenaments d’esta setmana. 💪 Si vols fer-ne un altre, tria «${planDays} dies».`}
+            </Notice>
+          )}
+          {!adapted && <Label>Pròxim entrenament</Label>}
+          {!adapted && (
           <Row style={{ gap: Spacing.sm, alignItems: 'stretch' }}>
             {getDays().map((d) => {
               const sel = d.key === dayKey;
@@ -193,13 +261,14 @@ export default function Home() {
               );
             })}
           </Row>
-          {dayKey === next && last && (
+          )}
+          {!adapted && dayKey === next && last && (
             <Txt muted>Et toca el {dayName(next)} perquè l’últim que vas fer va ser el {dayName(last.dayKey)}.</Txt>
           )}
 
           <Txt muted style={{ fontSize: 12, marginTop: Spacing.xs }}>Toca un exercici per a veure com es fa.</Txt>
           <View style={{ gap: 6 }}>
-            {day.exercises.map((ex, i) => {
+            {listEx.map((ex, i) => {
               const s = suggestFor(ex, lastLogs(state.workouts, ex.id));
               const plan = plannedOf.get(ex.id);
               const out = !!plan?.dropped;
@@ -250,7 +319,7 @@ export default function Home() {
           <Row style={{ flexWrap: 'wrap', marginTop: Spacing.xs }}>
             <Toggle label="Descàrrega" value={deload} onChange={setDeload} />
           </Row>
-          <Button title={`Començar: ${dayName(dayKey)}`} onPress={start} />
+          <Button title={adapted ? 'Començar la sessió d’hui' : `Començar: ${dayName(dayKey)}`} onPress={start} />
         </Card>
       )}
 
@@ -265,7 +334,10 @@ export default function Home() {
         <Button style={{ flex: 1 }} variant="secondary" title="Ajustos" onPress={() => router.push('/ajustos')} />
       </Row>
 
-      <Button variant="secondary" title="🏃 Altra activitat: córrer, bici, el·líptica…" onPress={() => router.push('/activitats')} />
+      <Row>
+        <Button style={{ flex: 1 }} variant="secondary" title="🗺️ El teu camí" onPress={() => router.push('/cami')} />
+        <Button style={{ flex: 1 }} variant="secondary" title="🏃 Altra activitat" onPress={() => router.push('/activitats')} />
+      </Row>
 
       {last && (
         <Txt muted style={{ textAlign: 'center', fontSize: 13 }}>

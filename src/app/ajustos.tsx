@@ -1,3 +1,6 @@
+// El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
+'use no memo';
+
 import { useState } from 'react';
 import { Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
@@ -5,6 +8,7 @@ import { Button, Card, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/com
 import { useColors } from '@/constants/theme';
 import { getDays } from '@/data/plan';
 import { useBackup } from '@/components/backup';
+import { SplitChooser } from '@/components/split-chooser';
 import { loadState } from '@/data/migrate';
 import { useDayName, useStore } from '@/data/store';
 import type { Alerts, Reminders } from '@/data/types';
@@ -30,6 +34,7 @@ const WEEKDAYS = [
 export default function Ajustos() {
   const c = useColors();
   const { state, updateSettings, replaceState, resetBlock, storageProtected, startNextBlock } = useStore();
+  const days = getDays();
   const backup = useBackup();
   const { settings } = state;
   const [msg, setMsg] = useState<string | null>(null);
@@ -101,7 +106,9 @@ export default function Ajustos() {
     <Screen>
       <Card>
         <H2>Noms dels dies</H2>
-        <Txt muted style={{ fontSize: 13 }}>Posa-li a cada dia el nom que vulgues. Els exercicis no canvien.</Txt>
+        <Txt muted style={{ fontSize: 13 }}>
+          Posa-li a cada entrenament el nom que vulgues. Els exercicis no canvien (es canvien en Pla → Editar).
+        </Txt>
         {getDays().map((d) => (
           <Row key={d.key}>
             <Text style={{ color: c.accent, fontWeight: '800', fontSize: 18, width: 22 }}>{d.key}</Text>
@@ -122,13 +129,14 @@ export default function Ajustos() {
         <H2>Quins dies vas al gimnàs?</H2>
         <Txt muted style={{ fontSize: 13 }}>
           Marca els dies que sols anar. Si un dia canvies (per exemple dijous en lloc de divendres), no passa res: l’app sempre et
-          proposa el següent de la rotació A → B → C.
+          proposa el següent de la rotació {days.map((d) => d.key).join(' → ')}.
         </Txt>
         <WeekdayPicker value={settings.trainingWeekdays} onToggle={toggleWeekday} />
         <Txt muted style={{ fontSize: 13 }}>
           Objectiu: {settings.trainingWeekdays.length || 1} {settings.trainingWeekdays.length === 1 ? 'entrenament' : 'entrenaments'} per
           setmana (és el que compta per a la ratxa).
         </Txt>
+        <SplitChooser />
       </Card>
 
       <Card>

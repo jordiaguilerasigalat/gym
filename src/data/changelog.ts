@@ -5,6 +5,17 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09e',
+    date: '9/12/2026',
+    title: 'Pla que s’adapta a tu',
+    items: [
+      'Plans de 3, 4 o 5 dies dissenyats com ho faria un entrenador (Ajustos → «Pla segons els dies que vas»), amb vista prèvia i sèries per múscul.',
+      '«Esta setmana vaig 2 · 3 · 4 · 5 dies» a l’inici: la setmana es redissenya tenint en compte el que ja has fet.',
+      'Si tornes després de dies sense entrenar, els pesos baixen una mica; les setmanes amb poques sessions no fan avançar el bloc.',
+      'Nova pantalla «El teu camí»: blocs dels pròxims mesos i què pots esperar en força, pes i cintura, segons com vas complint.',
+    ],
+  },
+  {
     id: '2026-12-09d',
     date: '9/12/2026',
     title: 'Temps, rècords i activitats',

@@ -79,7 +79,29 @@ export type Suggestion = {
 const unit = (ex: Exercise) => (ex.load === 'manuelles' ? ' per mà' : '');
 
 /** Doble progressió aplicada exercici a exercici. */
-export function suggestFor(ex: Exercise, history: LastEntry[]): Suggestion {
+/**
+ * Pes per a hui. Si fa temps que no fas l'exercici, es baixa per a tornar sense risc:
+ * 15–28 dies → un 10 % menys; 29 dies o més → un 20 % menys (i es recupera en 1–3 sessions).
+ */
+export function suggestFor(ex: Exercise, history: LastEntry[], now = Date.now()): Suggestion {
+  const base = suggestBase(ex, history);
+  const last = history[0];
+  if (!last || base.weight == null || ex.kind === 'time') return base;
+  const gap = Math.floor((now - new Date(last.workout.finishedAt).getTime()) / 86_400_000);
+  if (gap < 15) return base;
+  const cut = gap >= 29 ? 0.2 : 0.1;
+  const step = ex.increment > 0 ? ex.increment : 1;
+  const ref = Math.min(base.weight, maxWeight(workSets(last.log.sets)) || base.weight);
+  const weight = Math.max(step, Math.round((ref * (1 - cut)) / step) * step);
+  return {
+    ...base,
+    weight,
+    tone: 'keep',
+    text: `Fa ${gap} dies que no el fas: torna amb ${String(weight).replace('.', ',')} kg (un ${cut * 100} % menys) i busca el sostre de repeticions. En 1–3 sessions tornaràs on estaves.`,
+  };
+}
+
+function suggestBase(ex: Exercise, history: LastEntry[]): Suggestion {
   const last = history[0];
   if (!last) {
     return {

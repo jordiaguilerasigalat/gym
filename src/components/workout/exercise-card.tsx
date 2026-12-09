@@ -1,3 +1,6 @@
+// El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
+'use no memo';
+
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 

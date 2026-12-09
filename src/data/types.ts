@@ -93,6 +93,8 @@ export type ActiveWorkout = {
   pr?: { text: string } | null;
   /** Minuts disponibles triats en començar (mode «tinc poc temps») */
   minutes?: number | null;
+  /** Sessió redissenyada per a esta setmana (p. ex. «Setmana de 2 dies · sessió 1 de 2») */
+  adapted?: string | null;
 };
 
 /** Registre diari del cos i hàbits (tot opcional). */
@@ -133,6 +135,10 @@ export type AppState = {
   measures: MeasureEntry[];
   /** Última entrada de novetats que s'ha vist (null = usuari nou) */
   seenRelease?: string | null;
+  /** Dies que vas esta setmana, si són diferents dels habituals (es redissenya la setmana) */
+  weekOverride?: { week: string; days: number } | null;
+  /** Pla triat segons els dies per setmana (3 = cos sencer, 4 = tors/cames, 5) */
+  split?: 3 | 4 | 5;
   /** Altres activitats: córrer, bici, el·líptica... */
   activities: Activity[];
   /** Tipus d'activitat creats per l'usuari */
@@ -172,6 +178,8 @@ export type Settings = {
   restScale: RestScale;
   /** Allargar el descans si la sèrie ha costat molt (RIR 0–1) */
   smartRest: boolean;
+  /** Altura (cm), per a les previsions del camí */
+  heightCm: number | null;
 };
 
 export type PlateSettings = {
@@ -219,6 +227,7 @@ export const DEFAULT_SETTINGS: Settings = {
   proteinTarget: 140,
   restScale: 'normal',
   smartRest: true,
+  heightCm: null,
 };
 
 export const DEFAULT_KCAL = 2300;

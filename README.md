@@ -40,6 +40,10 @@ Per a tindre-la com una app: en Android (Chrome) menú ⋮ → *Afegeix a la pan
 - **Mesures** de pit, braç, maluc i cuixa, **proteïna** del dia amb objectiu, menús alternatius i **llista de la compra**.
 - **Fotos de progrés** (davant, perfil i esquena) guardades només al mòbil, amb comparació «abans i ara».
 - **Aparença** clara, fosca o com el mòbil, i opció de lletra i botons grans durant l’entrenament.
+- **Plans de 3, 4 o 5 dies**: cos sencer, tors/cames o tors/cames/empènyer/estirar/cames, amb el volum setmanal per múscul. Els exercicis que ja feies continuen la seua progressió.
+- **Setmana flexible**: si una setmana vas més o menys dies, la resta de la setmana es redissenya amb el que ja has fet (prioritza els principals i els músculs pendents).
+- **Si perds sessions**: la rotació no salta cap dia, les setmanes amb poques sessions no fan avançar el bloc i, si tornes després de 15 dies o més, els pesos baixen un 10–20 %.
+- **El teu camí**: blocs dels pròxims mesos amb dates que es mouen segons el compliment, i previsió de força, pes i cintura.
 - **Repositori d’exercicis**: tots els exercicis amb cercador, filtres per múscul, fitxa amb fotos, com es fa, **mapa del cos** amb els músculs que treballa, botó **Veure vídeo** (cerca de YouTube) i què vas fer l’últim dia. Es poden crear **exercicis propis** amb foto feta amb el mòbil.
 - **Rècords personals** de cada exercici (més pes, 1RM estimat, millor sèrie) i **resum de cada mes** (sessions, kg moguts, rècords, pes, cintura i activitats).
 - **Altres activitats**: córrer, bicicleta, el·líptica, caminar o les que crees tu, amb cronòmetre o a mà, distància, ritme i calories aproximades.
@@ -80,6 +84,7 @@ src/
     exercicis/          Repositori d’exercicis, fitxa i exercicis propis
     records.tsx         Rècords personals
     activitats.tsx      Córrer, bici, el·líptica i altres
+    cami.tsx            Evolució prevista
   components/workout/ Targeta «Ara», llista d’exercicis i preguntes de la sessió
   data/
     plan.ts             Exercicis i regles del pla (editable)
@@ -92,6 +97,8 @@ src/
     plates.ts           Discos i escalfament
     time.ts             Durada estimada, ajust al temps i descansos
     records.ts          Rècords i resum del mes
+    week.ts             Redisseny de la setmana
+    roadmap.ts          Blocs previstos i previsions
 tests/                Proves de la lògica (npm test)
 ```
 

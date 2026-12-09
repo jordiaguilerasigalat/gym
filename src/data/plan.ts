@@ -30,7 +30,10 @@ export type Exercise = {
   base?: { sets: number; repMin: number; repMax: number; restSec: number };
 };
 
-export type DayKey = 'A' | 'B' | 'C';
+export type DayKey = 'A' | 'B' | 'C' | 'D' | 'E';
+
+/** Dies que es poden afegir al pla (per a anar 4 o 5 dies a la setmana) */
+export const EXTRA_DAY_KEYS = ['D', 'E'] as const;
 
 export type TrainingDay = {
   key: DayKey;
@@ -266,6 +269,11 @@ let archive: Exercise[] = [];
 /** El magatzem crida açò amb els canvis de l'editor del pla. */
 export function setActivePlan(custom: CustomDays | null | undefined, archived: Exercise[] = []) {
   activeDays = DEFAULT_DAYS.map((d) => (custom?.[d.key] ? { ...d, exercises: custom[d.key]! } : d));
+  // Dies extra (D, E): només si s'han afegit, i en ordre
+  for (const k of EXTRA_DAY_KEYS) {
+    if (!custom?.[k]) break;
+    activeDays.push({ key: k, name: `Dia ${k}`, exercises: custom[k]! });
+  }
   archive = archived;
 }
 

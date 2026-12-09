@@ -1,3 +1,6 @@
+// El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
+'use no memo';
+
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -321,7 +324,7 @@ export default function Entrenament() {
 
   return (
     <>
-      <Stack.Screen options={{ title: `${dayName(day.key)} · Setmana ${active.week}` }} />
+      <Stack.Screen options={{ title: active.adapted ? `Sessió adaptada · Setmana ${active.week}` : `${dayName(day.key)} · Setmana ${active.week}` }} />
       <Screen
         header={header}
         footer={<RestTimer rest={active.rest} alerts={alerts} onChange={(r) => updateActive((a) => ({ ...a, rest: r }))} />}>
@@ -368,9 +371,9 @@ export default function Entrenament() {
           <Txt muted style={{ fontSize: 13 }}>
             {info.goal}. {info.weight}.
           </Txt>
-          {(active.quick || active.deload) && (
+          {(active.quick || active.deload || active.adapted) && (
             <Txt muted style={{ fontSize: 13 }}>
-              {[active.minutes ? `Ajustat a ${active.minutes} min` : active.quick && 'Mode pressa', active.deload && 'Descàrrega'].filter(Boolean).join(' · ')}
+              {[active.adapted, active.minutes ? `Ajustat a ${active.minutes} min` : active.quick && 'Mode pressa', active.deload && 'Descàrrega'].filter(Boolean).join(' · ')}
             </Txt>
           )}
         </Card>
