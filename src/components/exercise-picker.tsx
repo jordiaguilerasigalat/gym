@@ -3,6 +3,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, H2, Label, Row, Toggle, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
+import { ExerciseThumb } from './exercise-image';
 import { catalog, MUSCLES, muscleOf, type Exercise, type LoadType, type Muscle } from '@/data/plan';
 
 const LOADS: { key: LoadType; label: string }[] = [
@@ -116,8 +117,10 @@ export function ExercisePicker({
                       borderColor: c.border,
                       flexDirection: 'row',
                       alignItems: 'center',
+                      gap: 10,
                       opacity: pressed ? 0.6 : 1,
                     })}>
+                    <ExerciseThumb id={e.id} size={46} />
                     <View style={{ flex: 1 }}>
                       <Txt>{e.name}</Txt>
                       <Txt muted style={{ fontSize: 12 }}>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { ExerciseThumb } from '@/components/exercise-image';
 import { ExercisePicker } from '@/components/exercise-picker';
 import { Button, Card, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
@@ -74,6 +75,7 @@ export default function EditarPla() {
         <Card key={`${ex.id}-${i}`}>
           <Row style={{ alignItems: 'flex-start' }}>
             <Text style={{ color: c.accent, fontWeight: '800', fontSize: 18, width: 24 }}>{i + 1}</Text>
+            <ExerciseThumb id={ex.id} />
             <View style={{ flex: 1 }}>
               <H2 style={{ fontSize: 16, lineHeight: 22 }}>{ex.name}</H2>
               <Txt muted style={{ fontSize: 13 }}>

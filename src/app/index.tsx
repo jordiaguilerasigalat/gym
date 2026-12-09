@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { ExerciseThumb } from '@/components/exercise-image';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
 import { getDays, getDay, weekInfo, type DayKey } from '@/data/plan';
@@ -132,8 +133,9 @@ export default function Home() {
             {day.exercises.map((ex, i) => {
               const s = suggestFor(ex, lastLogs(state.workouts, ex.id));
               return (
-                <View key={ex.id} style={{ flexDirection: 'row', gap: 8 }}>
+                <View key={ex.id} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
                   <Txt muted style={{ width: 18 }}>{i + 1}.</Txt>
+                  <ExerciseThumb id={ex.id} size={40} />
                   <View style={{ flex: 1 }}>
                     <Txt numberOfLines={1}>{ex.name}</Txt>
                     <Txt muted style={{ fontSize: 13 }}>

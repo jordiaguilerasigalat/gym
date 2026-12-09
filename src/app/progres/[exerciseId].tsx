@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { ExerciseImage } from '@/components/exercise-image';
 import { LineChart } from '@/components/line-chart';
 import { Button, Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
@@ -60,6 +61,7 @@ export default function ExerciseProgress() {
           {muscleOf(ex.id) ?? 'Altres'} · {ex.sets} × {ex.repMin}–{ex.repMax}
           {ex.kind === 'time' ? ' s' : ''} · {LOAD_LABEL[ex.load]}
         </Txt>
+        <ExerciseImage id={ex.id} height={200} />
 
         {series.length === 0 ? (
           <Card>

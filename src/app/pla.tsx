@@ -5,6 +5,7 @@ import { Button, Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import { getDays, GENERAL_WARMUP, LOAD_LABEL, RULES, WEEKS } from '@/data/plan';
 import { useDayName } from '@/data/store';
+import { ExerciseImage } from '@/components/exercise-image';
 import { fmtSeconds } from '@/logic/format';
 
 export default function Pla() {
@@ -57,6 +58,7 @@ export default function Pla() {
               <Txt style={{ fontWeight: '700' }}>
                 {i + 1}. {ex.name}
               </Txt>
+              <ExerciseImage id={ex.id} height={160} style={{ marginVertical: 4 }} />
               <Txt muted style={{ fontSize: 13 }}>
                 {ex.sets} × {ex.repMin}–{ex.repMax}
                 {ex.kind === 'time' ? ' s' : ex.perSide ? ' per cama' : ''} · descans {fmtSeconds(ex.restSec)} · inici {ex.start}
@@ -71,6 +73,9 @@ export default function Pla() {
           ))}
         </Card>
       ))}
+      <Txt muted style={{ fontSize: 11, textAlign: 'center' }}>
+        Imatges dels exercicis: Free Exercise DB (domini públic). Toca una imatge per a parar-la.
+      </Txt>
     </Screen>
   );
 }

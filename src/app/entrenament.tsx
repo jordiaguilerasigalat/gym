@@ -3,6 +3,7 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 
+import { ExerciseImage } from '@/components/exercise-image';
 import { ExercisePicker } from '@/components/exercise-picker';
 import { RestTimer } from '@/components/rest-timer';
 import { Button, Card, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
@@ -358,6 +359,7 @@ function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, onRepeat
         <Txt muted style={{ fontSize: 13 }}>descans {fmtSeconds(ex.restSec)}</Txt>
       </Row>
       <H2 style={{ fontSize: 21, lineHeight: 27 }}>{ex.name}</H2>
+      <ExerciseImage id={ex.id} height={190} />
       <Txt>
         <Txt style={{ fontWeight: '800', color: c.accent }}>
           Sèrie {setIdx + 1} de {draft.sets.length}
@@ -552,6 +554,7 @@ function ExerciseCard({ index, ex, draft, isCurrent, onChange, onComplete, onUnd
 
       {open && !draft.skipped && (
         <>
+          <ExerciseImage id={ex.id} height={170} />
           <Txt muted style={{ fontSize: 13 }}>{LOAD_LABEL[ex.load]}</Txt>
           {last && <Txt muted style={{ fontSize: 13 }}>Últim dia: {formatSets(ex, last.log.sets)}</Txt>}
           {ex.warmup.map((w, i) => (
