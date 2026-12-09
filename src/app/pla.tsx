@@ -1,0 +1,72 @@
+import { View } from 'react-native';
+
+import { Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
+import { useColors } from '@/constants/theme';
+import { DAYS, GENERAL_WARMUP, LOAD_LABEL, RULES, WEEKS } from '@/data/plan';
+import { fmtSeconds } from '@/logic/format';
+
+export default function Pla() {
+  const c = useColors();
+  return (
+    <Screen>
+      <Card>
+        <Label>Mes 1 · Recomposició corporal</Label>
+        <Txt>3 dies per setmana (dilluns, dimecres i divendres), 65–80 min per sessió.</Txt>
+        <Txt muted>Objectiu: baixar greix a poc a poc (0,2–0,4 kg/setmana) mentre guanyes força i múscul.</Txt>
+      </Card>
+
+      <Card>
+        <H2>Progressió de les 4 setmanes</H2>
+        {WEEKS.map((w) => (
+          <Row key={w.week} style={{ alignItems: 'flex-start', paddingVertical: 4, borderTopWidth: w.week > 1 ? 1 : 0, borderColor: c.border }}>
+            <Txt style={{ width: 70, fontWeight: '700' }}>Setm. {w.week}</Txt>
+            <View style={{ flex: 1 }}>
+              <Txt>
+                {w.goal} · <Txt style={{ fontWeight: '700' }}>RIR {w.rir}</Txt>
+              </Txt>
+              <Txt muted style={{ fontSize: 13 }}>{w.weight}</Txt>
+            </View>
+          </Row>
+        ))}
+      </Card>
+
+      <Card>
+        <H2>Regles</H2>
+        {RULES.map((r) => (
+          <Txt key={r} style={{ fontSize: 14 }}>• {r}</Txt>
+        ))}
+      </Card>
+
+      <Card>
+        <H2>Escalfament general</H2>
+        {GENERAL_WARMUP.map((w) => (
+          <Txt key={w} style={{ fontSize: 14 }}>• {w}</Txt>
+        ))}
+      </Card>
+
+      {DAYS.map((d) => (
+        <Card key={d.key}>
+          <Label>{d.weekdayName}</Label>
+          <H2>{d.name}</H2>
+          {d.exercises.map((ex, i) => (
+            <View key={ex.id} style={{ gap: 2, paddingTop: 8, borderTopWidth: 1, borderColor: c.border }}>
+              <Txt style={{ fontWeight: '700' }}>
+                {i + 1}. {ex.name}
+              </Txt>
+              <Txt muted style={{ fontSize: 13 }}>
+                {ex.sets} × {ex.repMin}–{ex.repMax}
+                {ex.kind === 'time' ? ' s' : ex.perSide ? ' per cama' : ''} · descans {fmtSeconds(ex.restSec)} · inici {ex.start}
+              </Txt>
+              <Txt muted style={{ fontSize: 13 }}>Pes: {LOAD_LABEL[ex.load]}</Txt>
+              {ex.warmup.map((w, j) => (
+                <Txt key={j} muted style={{ fontSize: 13 }}>Escalfament {j + 1}: {w}</Txt>
+              ))}
+              {ex.cue && <Txt style={{ fontSize: 13 }}>💡 {ex.cue}</Txt>}
+              {ex.alternative && <Txt muted style={{ fontSize: 13 }}>↔︎ {ex.alternative}</Txt>}
+            </View>
+          ))}
+        </Card>
+      ))}
+    </Screen>
+  );
+}

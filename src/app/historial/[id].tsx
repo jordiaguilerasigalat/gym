@@ -1,0 +1,107 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+
+import { Button, Card, H1, H2, Label, Notice, Row, Screen, Txt } from '@/components/ui';
+import { getDay, getExercise } from '@/data/plan';
+import { useStore } from '@/data/store';
+import { formatDate, formatDuration } from '@/logic/dates';
+import { confirm } from '@/logic/confirm';
+import { fmtKg, fmtNum } from '@/logic/format';
+import { bestE1rm, findRecords, formatSets, volume } from '@/logic/progression';
+
+export default function Sessio() {
+  const { id, nou } = useLocalSearchParams<{ id: string; nou?: string }>();
+  const { state, deleteWorkout } = useStore();
+  const w = state.workouts.find((x) => x.id === id);
+
+  if (!w) {
+    return (
+      <Screen>
+        <Txt>No s’ha trobat esta sessió.</Txt>
+        <Button title="Tornar a l’inici" onPress={() => router.replace('/')} />
+      </Screen>
+    );
+  }
+
+  const day = getDay(w.dayKey);
+  const before = state.workouts.filter((x) => x.finishedAt < w.finishedAt);
+  const records = findRecords(w, before);
+  const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0);
+  const vol = w.exercises.reduce((n, e) => n + volume(e.sets), 0);
+
+  const remove = () =>
+    confirm('Esborrar sessió', 'Esta sessió desapareixerà de l’historial.', 'Esborrar', () => {
+      deleteWorkout(w.id);
+      router.back();
+    });
+
+  return (
+    <>
+      <Stack.Screen options={{ title: nou ? 'Entrenament guardat' : day?.name ?? 'Sessió' }} />
+      <Screen>
+        {nou && <H1>Bona feina! 💪</H1>}
+        <Card>
+          <Label>{day?.name} · Setmana {w.week}</Label>
+          <Txt style={{ textTransform: 'capitalize' }}>{formatDate(w.finishedAt)}</Txt>
+          <Txt muted>
+            {formatDuration(w.startedAt, w.finishedAt)} · {sets} sèries · {fmtNum(Math.round(vol))} kg de volum
+          </Txt>
+          {(w.quick || w.deload) && (
+            <Txt muted style={{ fontSize: 13 }}>
+              {[w.quick && 'Mode pressa', w.deload && 'Descàrrega'].filter(Boolean).join(' · ')}
+            </Txt>
+          )}
+        </Card>
+
+        {records.length > 0 && (
+          <Card>
+            <H2>🏆 Rècords nous</H2>
+            {records.map((r) => (
+              <Notice key={r.exerciseId} tone="up">
+                {getExercise(r.exerciseId)?.name}: 1RM estimat {fmtKg(Math.round(r.value * 10) / 10)} (abans{' '}
+                {fmtKg(Math.round(r.previous * 10) / 10)})
+              </Notice>
+            ))}
+          </Card>
+        )}
+
+        {w.exercises.map((log) => {
+          const ex = getExercise(log.exerciseId);
+          if (!ex) return null;
+          const e1 = bestE1rm(log.sets);
+          return (
+            <Card key={log.exerciseId}>
+              <H2>{ex.name}</H2>
+              {log.sets.length > 0 ? (
+                <Txt>{formatSets(ex, log.sets)}</Txt>
+              ) : (
+                <Txt muted>Sense sèries registrades</Txt>
+              )}
+              <Row style={{ flexWrap: 'wrap' }}>
+                {ex.kind === 'reps' && volume(log.sets) > 0 && (
+                  <Txt muted style={{ fontSize: 13 }}>Volum {fmtNum(Math.round(volume(log.sets)))} kg</Txt>
+                )}
+                {e1 > 0 && ex.kind === 'reps' && (
+                  <Txt muted style={{ fontSize: 13 }}>· 1RM estimat {fmtKg(Math.round(e1 * 10) / 10)}</Txt>
+                )}
+              </Row>
+              {log.pain && <Notice tone="warn">⚠︎ Molèstia marcada</Notice>}
+            </Card>
+          );
+        })}
+
+        {w.notes && (
+          <Card>
+            <Label>Notes</Label>
+            <Txt>{w.notes}</Txt>
+          </Card>
+        )}
+
+        {nou ? (
+          <Button title="Tornar a l’inici" onPress={() => router.dismissTo('/')} />
+        ) : (
+          <Button title="Esborrar sessió" variant="ghost" onPress={remove} />
+        )}
+      </Screen>
+    </>
+  );
+}

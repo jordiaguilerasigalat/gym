@@ -1,0 +1,293 @@
+// Pla del mes 1 — Recomposició corporal (3 dies/setmana: dilluns, dimecres i divendres)
+
+export type LoadType = 'barra' | 'manuelles' | 'maquina' | 'corporal';
+
+export type Exercise = {
+  id: string;
+  name: string;
+  /** 'reps' = repeticions, 'time' = segons */
+  kind: 'reps' | 'time';
+  perSide?: boolean;
+  load: LoadType;
+  sets: number;
+  repMin: number;
+  repMax: number;
+  restSec: number;
+  /** Quant pujar quan s'arriba al sostre del rang (kg; per mà en manuelles) */
+  increment: number;
+  start: string;
+  warmup: string[];
+  cue?: string;
+  alternative?: string;
+  /** Els accessoris són els que es retallen en «mode pressa» */
+  accessory?: boolean;
+};
+
+export type DayKey = 'A' | 'B' | 'C';
+
+export type TrainingDay = {
+  key: DayKey;
+  name: string;
+  weekday: number; // 0 = diumenge, 1 = dilluns...
+  weekdayName: string;
+  exercises: Exercise[];
+};
+
+export const LOAD_LABEL: Record<LoadType, string> = {
+  barra: 'pes total (barra de 20 kg + discos)',
+  manuelles: 'kg per mà',
+  maquina: 'kg de la màquina',
+  corporal: 'pes corporal',
+};
+
+export const GENERAL_WARMUP = [
+  'Bici o cinta suau: 3–4 min a ritme còmode.',
+  'Mobilitat: 10 cercles d’espatles per costat, 10 balancejos suaus de cama per costat i 10 esquats sense pes.',
+];
+
+export const WEEKS = [
+  { week: 1, rir: '3', goal: 'Aprendre la tècnica', weight: 'Tanteja i fixa el pes base' },
+  { week: 2, rir: '2–3', goal: 'Pujar repeticions', weight: 'Mateix pes i +1–2 reps' },
+  { week: 3, rir: '2', goal: 'Tocar el sostre del rang', weight: 'Puja només on arribes al sostre' },
+  { week: 4, rir: '1–2', goal: 'Consolidar càrregues', weight: 'Puja pes i torna al mínim' },
+];
+
+export function weekInfo(week: number) {
+  if (week <= 4) return WEEKS[Math.max(0, week - 1)];
+  if (week === 7) {
+    return { week, rir: '3–4', goal: 'Setmana de descàrrega', weight: 'Mateix pes, només 2 sèries per exercici' };
+  }
+  return { week, rir: '1–2', goal: 'Continuar pujant càrregues', weight: 'Doble progressió en cada exercici' };
+}
+
+export const DAYS: TrainingDay[] = [
+  {
+    key: 'A',
+    name: 'Dia A',
+    weekday: 1,
+    weekdayName: 'Dilluns',
+    exercises: [
+      {
+        id: 'esquat',
+        name: 'Esquat amb barra o multipower',
+        kind: 'reps',
+        load: 'barra',
+        sets: 3, repMin: 6, repMax: 8, restSec: 120, increment: 2.5,
+        start: '20 kg (o multipower buit)',
+        warmup: ['8 reps sense pes', '6 reps amb la barra sola (20 kg) o multipower buit · descansa 1 min'],
+        cue: 'Peus a l’amplada dels muscles, genolls seguint la punta del peu i esquena neutra.',
+      },
+      {
+        id: 'press-banca',
+        name: 'Press de banca amb barra o manuelles',
+        kind: 'reps',
+        load: 'barra',
+        sets: 3, repMin: 6, repMax: 8, restSec: 120, increment: 2.5,
+        start: '20 kg amb barra o 8–10 kg per mà',
+        warmup: ['8 reps amb manuelles de 4–6 kg', '5 reps amb 15–20 kg o manuelles de 6–8 kg · descansa 1 min'],
+        cue: 'Peus ferms, muscles arrere i avall, canells rectes i barra al pit mig-baix.',
+      },
+      {
+        id: 'rem-maquina',
+        name: 'Rem en màquina amb pit recolzat',
+        kind: 'reps',
+        load: 'maquina',
+        sets: 3, repMin: 8, repMax: 10, restSec: 90, increment: 2.5,
+        start: '25–35 kg',
+        warmup: ['8 reps amb 15–20 kg · descansa 45–60 s'],
+        cue: 'Tronc ferm sense estirades, colzes arrere i muscles lluny de les orelles.',
+      },
+      {
+        id: 'romanes-manuelles',
+        name: 'Pes mort romanés amb manuelles',
+        kind: 'reps',
+        load: 'manuelles',
+        sets: 3, repMin: 8, repMax: 10, restSec: 90, increment: 1,
+        start: '8–12 kg per mà',
+        warmup: ['8 reps amb 4–6 kg per mà · descansa 45–60 s'],
+        cue: 'Genolls quasi rectes, maluc arrere fregant les cuixes i esquena neutra.',
+        alternative: 'Si vols no repetir el romanés dos dies, canvia’l per hip thrust (3 × 8–10).',
+      },
+      {
+        id: 'elevacions-laterals',
+        name: 'Elevacions laterals amb manuelles',
+        kind: 'reps',
+        load: 'manuelles',
+        sets: 3, repMin: 12, repMax: 15, restSec: 60, increment: 1,
+        start: '4–6 kg per mà',
+        warmup: [],
+        accessory: true,
+      },
+      {
+        id: 'planxa',
+        name: 'Planxa abdominal',
+        kind: 'time',
+        load: 'corporal',
+        sets: 3, repMin: 30, repMax: 45, restSec: 60, increment: 0,
+        start: 'Pes corporal',
+        warmup: [],
+        accessory: true,
+      },
+    ],
+  },
+  {
+    key: 'B',
+    name: 'Dia B',
+    weekday: 3,
+    weekdayName: 'Dimecres',
+    exercises: [
+      {
+        id: 'romanes-barra',
+        name: 'Pes mort romanés amb barra o manuelles',
+        kind: 'reps',
+        load: 'barra',
+        sets: 3, repMin: 6, repMax: 8, restSec: 120, increment: 2.5,
+        start: '20–30 kg total (o 10–12 kg per mà)',
+        warmup: ['8 reps sense pes (maluc arrere)', '6 reps amb 15 kg o manuelles de 6 kg · descansa 1 min'],
+        cue: 'Genolls quasi rectes, maluc arrere fregant les cuixes i esquena neutra.',
+      },
+      {
+        id: 'press-inclinat',
+        name: 'Press inclinat amb manuelles',
+        kind: 'reps',
+        load: 'manuelles',
+        sets: 3, repMin: 8, repMax: 10, restSec: 120, increment: 1,
+        start: '8–10 kg per mà',
+        warmup: ['8 reps amb 4–6 kg', '5 reps amb 6–8 kg · descansa 1 min'],
+      },
+      {
+        id: 'jalo-pit',
+        name: 'Jaló al pit en politja',
+        kind: 'reps',
+        load: 'maquina',
+        sets: 3, repMin: 8, repMax: 10, restSec: 90, increment: 2.5,
+        start: '30–40 kg',
+        warmup: ['8 reps amb 15–20 kg · descansa 45–60 s'],
+        cue: 'Pit alt i barra a la part alta del pit sense balancejar-te.',
+      },
+      {
+        id: 'premsa',
+        name: 'Premsa de cames',
+        kind: 'reps',
+        load: 'maquina',
+        sets: 3, repMin: 10, repMax: 12, restSec: 90, increment: 5,
+        start: '40–60 kg',
+        warmup: ['8 reps amb 20–30 kg · descansa 45–60 s'],
+      },
+      {
+        id: 'curl-biceps',
+        name: 'Curl de bíceps amb manuelles',
+        kind: 'reps',
+        load: 'manuelles',
+        sets: 2, repMin: 10, repMax: 12, restSec: 60, increment: 1,
+        start: '6–8 kg per mà',
+        warmup: [],
+        accessory: true,
+      },
+      {
+        id: 'extensio-triceps',
+        name: 'Extensió de tríceps en politja',
+        kind: 'reps',
+        load: 'maquina',
+        sets: 2, repMin: 10, repMax: 12, restSec: 60, increment: 2.5,
+        start: '15–20 kg',
+        warmup: [],
+        accessory: true,
+      },
+    ],
+  },
+  {
+    key: 'C',
+    name: 'Dia C',
+    weekday: 5,
+    weekdayName: 'Divendres',
+    exercises: [
+      {
+        id: 'gambades',
+        name: 'Gambades estàtiques amb manuelles',
+        kind: 'reps',
+        perSide: true,
+        load: 'manuelles',
+        sets: 3, repMin: 8, repMax: 10, restSec: 90, increment: 1,
+        start: 'Sense pes o 4–6 kg per mà',
+        warmup: ['6 reps per cama sense pes', '4 reps per cama amb el pes de treball (si en portes) · descansa 1 min'],
+        cue: 'Pas estable i genoll davanter alineat amb la punta del peu.',
+      },
+      {
+        id: 'press-militar',
+        name: 'Press militar amb manuelles assegut',
+        kind: 'reps',
+        load: 'manuelles',
+        sets: 3, repMin: 8, repMax: 10, restSec: 120, increment: 1,
+        start: '6–8 kg per mà',
+        warmup: ['8 reps amb 4 kg', '5 reps amb 5–6 kg · descansa 1 min'],
+      },
+      {
+        id: 'rem-politja',
+        name: 'Rem en politja baixa',
+        kind: 'reps',
+        load: 'maquina',
+        sets: 3, repMin: 10, repMax: 12, restSec: 90, increment: 2.5,
+        start: '25–35 kg',
+        warmup: ['8 reps amb 15–20 kg · descansa 45–60 s'],
+        cue: 'Tronc ferm sense estirades, colzes arrere i muscles lluny de les orelles.',
+      },
+      {
+        id: 'curl-femoral',
+        name: 'Curl femoral assegut o estirat',
+        kind: 'reps',
+        load: 'maquina',
+        sets: 3, repMin: 10, repMax: 12, restSec: 90, increment: 2.5,
+        start: '20–30 kg',
+        warmup: ['8 reps amb 10–15 kg · descansa 45–60 s'],
+      },
+      {
+        id: 'bessons',
+        name: 'Bessons en premsa',
+        kind: 'reps',
+        load: 'maquina',
+        sets: 3, repMin: 12, repMax: 15, restSec: 60, increment: 5,
+        start: '30–50 kg',
+        warmup: [],
+        accessory: true,
+      },
+      {
+        id: 'abdomen',
+        name: 'Elevació de genolls recolzat o crunch en politja',
+        kind: 'reps',
+        load: 'corporal',
+        sets: 3, repMin: 10, repMax: 15, restSec: 60, increment: 2.5,
+        start: 'Pes corporal o 15–20 kg',
+        warmup: [],
+        accessory: true,
+      },
+    ],
+  },
+];
+
+export const ALL_EXERCISES: Exercise[] = DAYS.flatMap((d) => d.exercises);
+
+export function getDay(key: string): TrainingDay | undefined {
+  return DAYS.find((d) => d.key === key);
+}
+
+export function getExercise(id: string): Exercise | undefined {
+  return ALL_EXERCISES.find((e) => e.id === id);
+}
+
+/** Quantes sèries toquen hui segons els modes actius. */
+export function plannedSets(ex: Exercise, opts: { quick: boolean; deload: boolean }): number {
+  let n = ex.sets;
+  if (opts.deload) n = Math.min(n, 2);
+  if (opts.quick && ex.accessory) n = Math.max(1, n - 1);
+  return n;
+}
+
+export const RULES = [
+  'RIR (repeticions en reserva): quantes repeticions et guardes abans de la fallada.',
+  'Doble progressió: primer puges repeticions dins del rang; quan arribes al sostre en totes les sèries, puges pes i tornes al mínim.',
+  'Quant pujar: barra o màquina +2,5–5 kg; manuelles +1–2 kg per mà.',
+  'Si vas amb pressa: retalla 1 sèrie dels exercicis 5 i 6, no dels 3 primers.',
+  'Després de la setmana 4: 2–3 setmanes més pujant càrregues i després 1 setmana de descàrrega (2 sèries per exercici).',
+  'Senyals de fre: la rigidesa muscular difusa l’endemà és normal; una punxada articular, un dolor que empitjora en escalfar o marejos demanen parar eixe exercici i revisar-lo.',
+];
