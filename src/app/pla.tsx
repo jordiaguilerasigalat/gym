@@ -3,15 +3,17 @@ import { View } from 'react-native';
 import { Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import { DAYS, GENERAL_WARMUP, LOAD_LABEL, RULES, WEEKS } from '@/data/plan';
+import { useDayName } from '@/data/store';
 import { fmtSeconds } from '@/logic/format';
 
 export default function Pla() {
   const c = useColors();
+  const dayName = useDayName();
   return (
     <Screen>
       <Card>
         <Label>Mes 1 · Recomposició corporal</Label>
-        <Txt>3 dies per setmana (dilluns, dimecres i divendres), 65–80 min per sessió.</Txt>
+        <Txt>3 dies per setmana (per defecte dilluns, dimecres i divendres; es pot canviar en Ajustos), 65–80 min per sessió.</Txt>
         <Txt muted>Objectiu: baixar greix a poc a poc (0,2–0,4 kg/setmana) mentre guanyes força i múscul.</Txt>
       </Card>
 
@@ -46,8 +48,8 @@ export default function Pla() {
 
       {DAYS.map((d) => (
         <Card key={d.key}>
-          <Label>{d.weekdayName}</Label>
-          <H2>{d.name}</H2>
+          <Label>Dia {d.key}</Label>
+          <H2>{dayName(d.key)}</H2>
           {d.exercises.map((ex, i) => (
             <View key={ex.id} style={{ gap: 2, paddingTop: 8, borderTopWidth: 1, borderColor: c.border }}>
               <Txt style={{ fontWeight: '700' }}>

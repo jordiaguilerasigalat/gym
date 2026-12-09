@@ -10,12 +10,15 @@ Per a tindre-la com una app: en Android (Chrome) menú ⋮ → *Afegeix a la pan
 
 - **Pla del mes 1 carregat**: dies A, B i C amb exercicis, sèries, rangs, descansos, escalfaments i consells de tècnica.
 - **Hui toca…**: l’app proposa el dia següent de la rotació A → B → C i mostra la setmana del bloc i el RIR objectiu.
-- **Registre de l’entrenament**: pes × repeticions per sèrie, amb el que vas fer l’últim dia.
+- **Entrenament en directe**: targeta «Ara» amb l’exercici i la sèrie que toca; botons per a començar la sèrie (cronòmetre), marcar-la feta, repetir-la o saltar l’exercici. Cronòmetre total de la sessió amb pausa i temps de cada exercici.
+- **Registre de l’entrenament**: pes × repeticions per sèrie, amb el que vas fer l’últim dia. En exercicis per temps (planxa) el cronòmetre apunta els segons.
 - **Doble progressió automàtica**: si arribes al sostre del rang en totes les sèries, et proposa pujar pes (+2,5 kg barra/màquina, +1 kg per mà en manuelles) i tornar al mínim de repeticions. Si fas dos dies seguits per davall del mínim, et proposa baixar un 10 %.
-- **Temporitzador de descans** automàtic en marcar cada sèrie, amb vibració en acabar.
+- **Temporitzador de descans** automàtic en marcar cada sèrie: avís 10 s abans i en acabar (so, vibració o notificació, a triar), i compta el temps de més si et passes.
 - **Mode pressa** (retalla 1 sèrie dels exercicis 5 i 6) i **setmana de descàrrega** (2 sèries).
 - **Molèstia**: marca un exercici amb dolor i t’avisarà el pròxim dia.
 - **Historial** de sessions amb volum, 1RM estimat i **rècords nous**.
+- **Cos i hàbits**: pes en dejú amb mitjana de 7 dies i ritme setmanal, cintura (dies 1, 15 i 29), passos i son, revisió automàtica del dia 15 (ajust de calories) i dieta amb macros i menú base.
+- **Ajustos**: noms dels dies, dies que vas al gimnàs (la rotació A → B → C no es perd si canvies de dia), avisos del descans, recordatoris al calendari del mòbil (entrenament, pesar-se, cintura), còpia de seguretat i exportació a CSV.
 - **Progrés**: gràfica de cada exercici (1RM estimat, pes màxim, volum, reps), rècords personals, calendari d'entrenaments, ratxa de setmanes amb 3 sessions i sèries per grup muscular de la setmana.
 
 ## Publicació automàtica
@@ -54,6 +57,3 @@ src/
 
 Per a canviar exercicis, pesos inicials o rangs, edita `src/data/plan.ts`.
 
-## Pròximes fases
-
-- **Fase 3**: pes corporal (mitjana setmanal), cintura (dies 1, 15 i 29), revisió automàtica del dia 15, passos i son, i exportar a CSV.

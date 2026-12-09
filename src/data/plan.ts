@@ -28,8 +28,6 @@ export type DayKey = 'A' | 'B' | 'C';
 export type TrainingDay = {
   key: DayKey;
   name: string;
-  weekday: number; // 0 = diumenge, 1 = dilluns...
-  weekdayName: string;
   exercises: Exercise[];
 };
 
@@ -64,8 +62,6 @@ export const DAYS: TrainingDay[] = [
   {
     key: 'A',
     name: 'Dia A',
-    weekday: 1,
-    weekdayName: 'Dilluns',
     exercises: [
       {
         id: 'esquat',
@@ -133,8 +129,6 @@ export const DAYS: TrainingDay[] = [
   {
     key: 'B',
     name: 'Dia B',
-    weekday: 3,
-    weekdayName: 'Dimecres',
     exercises: [
       {
         id: 'romanes-barra',
@@ -199,8 +193,6 @@ export const DAYS: TrainingDay[] = [
   {
     key: 'C',
     name: 'Dia C',
-    weekday: 5,
-    weekdayName: 'Divendres',
     exercises: [
       {
         id: 'gambades',
@@ -327,5 +319,3 @@ export const MUSCLE_OF: Record<string, Muscle> = {
   bessons: 'Bessons',
   abdomen: 'Abdomen',
 };
-
-export const SESSIONS_PER_WEEK = 3;

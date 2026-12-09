@@ -37,3 +37,12 @@ export function formatDuration(startIso: string, endIso: string): string {
   if (min < 60) return `${min} min`;
   return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
 }
+
+/** Durada d'una sessió: el temps actiu (sense pauses) si n'hi ha, si no, inici → final. */
+export function workoutDuration(w: { startedAt: string; finishedAt: string; activeSec?: number }): string {
+  if (w.activeSec != null) {
+    const min = Math.round(w.activeSec / 60);
+    return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
+  }
+  return formatDuration(w.startedAt, w.finishedAt);
+}

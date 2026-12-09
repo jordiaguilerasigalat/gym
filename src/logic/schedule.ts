@@ -10,9 +10,9 @@ export function nextDayKey(workouts: Workout[]): DayKey {
   return DAYS[(i + 1) % DAYS.length].key;
 }
 
-/** Dia del pla previst per a hui segons el calendari (dilluns, dimecres, divendres). */
-export function scheduledToday(date = new Date()): DayKey | null {
-  return DAYS.find((d) => d.weekday === date.getDay())?.key ?? null;
+/** Si hui és un dels dies de la setmana que sols entrenar. */
+export function isTrainingDay(trainingWeekdays: number[], date = new Date()): boolean {
+  return trainingWeekdays.includes(date.getDay());
 }
 
 /** Entrenaments fets en la setmana actual (de dilluns a diumenge). */

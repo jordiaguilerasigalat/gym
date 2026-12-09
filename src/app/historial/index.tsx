@@ -2,14 +2,14 @@ import { router } from 'expo-router';
 import { Pressable } from 'react-native';
 
 import { Button, Card, H2, Row, Screen, Txt } from '@/components/ui';
-import { getDay } from '@/data/plan';
-import { useStore } from '@/data/store';
-import { formatDate, formatDuration } from '@/logic/dates';
+import { useDayName, useStore } from '@/data/store';
+import { formatDate, workoutDuration } from '@/logic/dates';
 import { fmtNum } from '@/logic/format';
 import { volume } from '@/logic/progression';
 
 export default function Historial() {
   const { state } = useStore();
+  const dayName = useDayName();
   const workouts = [...state.workouts].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
 
   if (workouts.length === 0) {
@@ -37,12 +37,12 @@ export default function Historial() {
             onPress={() => router.push({ pathname: '/historial/[id]', params: { id: w.id } })}>
             <Card>
               <Row style={{ justifyContent: 'space-between' }}>
-                <H2>{getDay(w.dayKey)?.name}</H2>
+                <H2>{dayName(w.dayKey)}</H2>
                 <Txt muted style={{ fontSize: 13 }}>Setmana {w.week}</Txt>
               </Row>
               <Txt muted style={{ textTransform: 'capitalize' }}>{formatDate(w.finishedAt)}</Txt>
               <Txt style={{ fontSize: 14 }}>
-                {formatDuration(w.startedAt, w.finishedAt)} · {sets} sèries · {fmtNum(Math.round(vol))} kg de volum
+                ⏱ {workoutDuration(w)} · {sets} sèries · {fmtNum(Math.round(vol))} kg de volum
                 {pain ? ' · ⚠︎ molèstia' : ''}
               </Txt>
             </Card>

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { getDay, plannedSets, type DayKey } from './plan';
-import { EMPTY_STATE, type ActiveWorkout, type AppState, type Workout } from './types';
+import { DEFAULT_SETTINGS, EMPTY_STATE, type ActiveWorkout, type AppState, type BodyEntry, type Settings, type Workout } from './types';
 import { localDateKey, weekOfBlock } from '@/logic/dates';
 import { lastLog, suggestFor } from '@/logic/progression';
 import { parseNum } from '@/logic/format';
@@ -18,7 +18,22 @@ type Store = {
   discardActive: () => void;
   deleteWorkout: (id: string) => void;
   resetBlock: () => void;
+  saveBody: (date: string, patch: Omit<BodyEntry, 'date'>) => void;
+  setKcalTarget: (kcal: number) => void;
+  markReview: (key: string) => void;
+  replaceState: (next: AppState) => void;
+  updateSettings: (patch: Partial<Settings>) => void;
 };
+
+/** Comprova i completa un estat importat (còpia de seguretat). */
+export function normalizeState(raw: unknown): AppState | null {
+  const parsed = raw as Partial<AppState> | null;
+  if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.workouts)) return null;
+  const st = { ...DEFAULT_SETTINGS, ...parsed.settings };
+  st.alerts = { ...DEFAULT_SETTINGS.alerts, ...parsed.settings?.alerts };
+  st.reminders = { ...DEFAULT_SETTINGS.reminders, ...parsed.settings?.reminders };
+  return { ...EMPTY_STATE, ...parsed, settings: st } as AppState;
+}
 
 const StoreContext = createContext<Store | null>(null);
 
@@ -39,8 +54,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
         if (raw) {
-          const parsed = JSON.parse(raw) as AppState;
-          if (parsed?.version === 1) setState({ ...EMPTY_STATE, ...parsed });
+          const parsed = normalizeState(JSON.parse(raw));
+          if (parsed) setState(parsed);
         }
       })
       .catch(() => {})
@@ -100,16 +115,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       quick: a.quick,
       deload: a.deload,
       notes: a.notes.trim() || undefined,
+      activeSec: activeSeconds(a, Date.now()),
       exercises: a.exercises
-        .map((e) => ({
-          exerciseId: e.exerciseId,
-          pain: e.pain || undefined,
-          sets: e.sets
-            .filter((st) => st.done)
-            .map((st) => ({ weight: parseNum(st.weight) ?? 0, reps: parseNum(st.reps) ?? 0 }))
-            .filter((st) => st.reps > 0),
-        }))
-        .filter((e) => e.sets.length > 0 || e.pain),
+        .map((e) => {
+          const done = e.sets.filter((st) => st.done);
+          const starts = done.map((st) => st.startedAt ?? st.doneAt ?? 0).filter((t) => t > 0);
+          const ends = done.map((st) => st.doneAt ?? 0).filter((t) => t > 0);
+          const durationSec =
+            starts.length && ends.length ? Math.round((Math.max(...ends) - Math.min(...starts)) / 1000) : undefined;
+          return {
+            exerciseId: e.exerciseId,
+            pain: e.pain || undefined,
+            skipped: e.skipped && done.length === 0 ? true : undefined,
+            durationSec: durationSec && durationSec > 0 ? durationSec : undefined,
+            sets: done
+              .map((st) => ({ weight: parseNum(st.weight) ?? 0, reps: parseNum(st.reps) ?? 0 }))
+              .filter((st) => st.reps > 0),
+          };
+        })
+        .filter((e) => e.sets.length > 0 || e.pain || e.skipped),
     };
     setState((s) => ({ ...s, active: null, workouts: [...s.workouts, workout] }));
     return workout;
@@ -125,9 +149,48 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((s) => ({ ...s, startDate: localDateKey(new Date()) }));
   }, []);
 
+  const saveBody = useCallback<Store['saveBody']>((date, patch) => {
+    setState((s) => {
+      const existing = s.body.find((b) => b.date === date) ?? { date };
+      const merged: BodyEntry = { ...existing, ...patch };
+      for (const k of ['weight', 'waist', 'steps', 'sleep'] as const) if (merged[k] == null) delete merged[k];
+      const others = s.body.filter((b) => b.date !== date);
+      const hasData = Object.keys(merged).length > 1;
+      const body = hasData ? [...others, merged] : others;
+      body.sort((a, b) => a.date.localeCompare(b.date));
+      return { ...s, body };
+    });
+  }, []);
+
+  const setKcalTarget = useCallback((kcal: number) => setState((s) => ({ ...s, kcalTarget: Math.round(kcal) })), []);
+
+  const markReview = useCallback((key: string) => {
+    setState((s) => (s.reviewsDone.includes(key) ? s : { ...s, reviewsDone: [...s.reviewsDone, key] }));
+  }, []);
+
+  const replaceState = useCallback((next: AppState) => setState(next), []);
+
+  const updateSettings = useCallback((patch: Partial<Settings>) => {
+    setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
+  }, []);
+
   const value = useMemo<Store>(
-    () => ({ ready, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock }),
-    [ready, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock],
+    () => ({
+      ready,
+      state,
+      startWorkout,
+      updateActive,
+      finishWorkout,
+      discardActive,
+      deleteWorkout,
+      resetBlock,
+      saveBody,
+      setKcalTarget,
+      markReview,
+      replaceState,
+      updateSettings,
+    }),
+    [ready, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, setKcalTarget, markReview, replaceState, updateSettings],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
@@ -137,4 +200,17 @@ export function useStore(): Store {
   const ctx = useContext(StoreContext);
   if (!ctx) throw new Error('useStore ha d’anar dins de StoreProvider');
   return ctx;
+}
+
+/** Nom que es mostra per a cada dia (el personalitzat o el per defecte). */
+export function useDayName(): (key: DayKey) => string {
+  const { state } = useStore();
+  return (key) => state.settings.dayNames[key]?.trim() || getDay(key)?.name || `Dia ${key}`;
+}
+
+/** Segons actius d'una sessió (descomptant pauses). */
+export function activeSeconds(a: ActiveWorkout, now: number): number {
+  const start = new Date(a.startedAt).getTime();
+  const pausedNow = a.pausedAt ? now - a.pausedAt : 0;
+  return Math.max(0, Math.round((now - start - (a.pausedMs ?? 0) - pausedNow) / 1000));
 }

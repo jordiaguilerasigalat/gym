@@ -1,21 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '@/constants/theme';
+import type { Alerts, RestTimerState } from '@/data/types';
+import { beep, notify, vibrate } from '@/logic/alerts';
 import { fmtSeconds } from '@/logic/format';
 
-export type RestState = { endsAt: number; total: number; label: string } | null;
-
-/** Barra inferior amb el compte enrere del descans. Usa l'hora de finalització perquè no es desquadre. */
-export function RestTimer({ rest, onChange }: { rest: RestState; onChange: (r: RestState) => void }) {
+/**
+ * Barra inferior del descans: compte enrere i, quan s'acaba, avisa (so, vibració, notificació)
+ * i compta el temps que et passes. Usa l'hora de finalització, així no es desquadra.
+ */
+export function RestTimer({
+  rest,
+  alerts,
+  onChange,
+}: {
+  rest: RestTimerState | null | undefined;
+  alerts: Alerts;
+  onChange: (r: RestTimerState | null) => void;
+}) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [now, setNow] = useState(Date.now());
+  const warned = useRef(false);
   const buzzed = useRef(false);
 
   useEffect(() => {
+    warned.current = false;
     buzzed.current = false;
+    setNow(Date.now());
     if (!rest) return;
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
@@ -23,16 +37,26 @@ export function RestTimer({ rest, onChange }: { rest: RestState; onChange: (r: R
 
   const left = rest ? Math.ceil((rest.endsAt - now) / 1000) : 0;
   const finished = !!rest && left <= 0;
+  const warnNow = !!rest && left <= 10 && left > 0 && rest.total > 20;
+
+  useEffect(() => {
+    if (warnNow && !warned.current && alerts.warn10) {
+      warned.current = true;
+      if (alerts.sound) beep(1, 660);
+    }
+  }, [warnNow, alerts]);
 
   useEffect(() => {
     if (finished && !buzzed.current) {
       buzzed.current = true;
-      if (Platform.OS !== 'web') Vibration.vibrate([0, 400, 200, 400]);
-      else (globalThis.navigator as { vibrate?: (p: number[]) => boolean } | undefined)?.vibrate?.([400, 200, 400]);
+      if (alerts.sound) beep(3, 990);
+      if (alerts.vibrate) vibrate([400, 200, 400]);
+      if (alerts.notify) notify('Descans acabat', rest?.next ? `Ara: ${rest.next}` : 'A per la següent sèrie!');
     }
-  }, [finished]);
+  }, [finished, alerts, rest]);
 
   if (!rest) return null;
+  const over = Math.max(0, Math.floor((now - rest.endsAt) / 1000));
   const progress = Math.min(1, Math.max(0, 1 - (rest.endsAt - now) / (rest.total * 1000)));
 
   return (
@@ -47,10 +71,11 @@ export function RestTimer({ rest, onChange }: { rest: RestState; onChange: (r: R
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: finished ? '#fff' : c.textSecondary, fontSize: 13 }} numberOfLines={1}>
-            {finished ? 'Descans acabat' : `Descans · ${rest.label}`}
+            {finished ? 'Descans acabat · et passes' : 'Descans'}
+            {rest.next ? ` · Ara: ${rest.next}` : ''}
           </Text>
-          <Text style={{ color: finished ? '#fff' : c.text, fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
-            {finished ? 'A per la següent!' : fmtSeconds(left)}
+          <Text style={{ color: finished ? '#fff' : c.text, fontSize: 32, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+            {finished ? `+${fmtSeconds(over)}` : fmtSeconds(left)}
           </Text>
         </View>
         {!finished && (

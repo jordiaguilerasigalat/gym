@@ -34,6 +34,8 @@ function Navigator() {
       <Stack.Screen name="pla" options={{ title: 'El meu pla' }} />
       <Stack.Screen name="progres/index" options={{ title: 'Progrés' }} />
       <Stack.Screen name="progres/[exerciseId]" options={{ title: 'Exercici' }} />
+      <Stack.Screen name="cos" options={{ title: 'Cos i hàbits' }} />
+      <Stack.Screen name="ajustos" options={{ title: 'Ajustos' }} />
     </Stack>
   );
 }

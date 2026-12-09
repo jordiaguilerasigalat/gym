@@ -66,6 +66,17 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// En tocar una notificació (p. ex. «Descans acabat»), torna a l'app
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => c.url.includes(BASE));
+      return open ? open.focus() : self.clients.openWindow(BASE);
+    }),
+  );
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;

@@ -4,8 +4,8 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Button, Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
-import { DAYS, SESSIONS_PER_WEEK } from '@/data/plan';
-import { useStore } from '@/data/store';
+import { DAYS } from '@/data/plan';
+import { useDayName, useStore } from '@/data/store';
 import { localDateKey } from '@/logic/dates';
 import { fmtKg, fmtNum } from '@/logic/format';
 import {
@@ -26,9 +26,11 @@ const WEEK_HEAD = ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'];
 export default function Progres() {
   const c = useColors();
   const { state } = useStore();
+  const dayName = useDayName();
+  const goal = Math.max(1, state.settings.trainingWeekdays.length);
   const workouts = state.workouts;
   const today = new Date();
-  const streak = weekStreak(workouts, SESSIONS_PER_WEEK, today);
+  const streak = weekStreak(workouts, goal, today);
   const thisWeek = mondayKey(today);
   const muscles = setsPerMuscle(workouts, thisWeek);
   const maxMuscle = Math.max(1, ...muscles.map((m) => m.sets));
@@ -53,7 +55,7 @@ export default function Progres() {
         <Stat label="Sessions" value={`${workouts.length}`} unit="en total" />
       </Row>
       <Txt muted style={{ fontSize: 13 }}>
-        La ratxa compta les setmanes seguides amb {SESSIONS_PER_WEEK} entrenaments. Volum total mogut:{' '}
+        La ratxa compta les setmanes seguides amb {goal} entrenaments. Volum total mogut:{' '}
         {fmtNum(Math.round(totalVolume(workouts)))} kg.
       </Txt>
 
@@ -75,7 +77,7 @@ export default function Progres() {
 
       {DAYS.map((d) => (
         <Card key={d.key}>
-          <Label>{d.name} · {d.weekdayName}</Label>
+          <Label>Dia {d.key} · {dayName(d.key)}</Label>
           {d.exercises.map((ex) => {
             const series = exerciseSeries(workouts, ex.id);
             const pr = personalRecords(series);

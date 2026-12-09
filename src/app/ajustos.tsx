@@ -1,0 +1,274 @@
+import { useState } from 'react';
+import { Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
+
+import { Button, Card, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
+import { useColors } from '@/constants/theme';
+import { DAYS } from '@/data/plan';
+import { normalizeState, useDayName, useStore } from '@/data/store';
+import type { Alerts, Reminders } from '@/data/types';
+import { beep, notificationPermission, notificationsSupported, requestNotifications, unlockAudio, vibrate } from '@/logic/alerts';
+import { googleCalendarLinks, remindersIcs } from '@/logic/reminders';
+import { confirm } from '@/logic/confirm';
+import { localDateKey } from '@/logic/dates';
+import { bodyCsv, pickTextFileWeb, saveTextFile, workoutsCsv } from '@/logic/export';
+
+const WEEKDAYS = [
+  { d: 1, label: 'Dl' },
+  { d: 2, label: 'Dt' },
+  { d: 3, label: 'Dc' },
+  { d: 4, label: 'Dj' },
+  { d: 5, label: 'Dv' },
+  { d: 6, label: 'Ds' },
+  { d: 0, label: 'Dg' },
+];
+
+export default function Ajustos() {
+  const c = useColors();
+  const { state, updateSettings, replaceState, resetBlock } = useStore();
+  const { settings } = state;
+  const [msg, setMsg] = useState<string | null>(null);
+  const today = localDateKey(new Date());
+
+  const dayName = useDayName();
+  const [perm, setPerm] = useState(notificationPermission());
+  const toggle = (list: number[], d: number) => {
+    const set = new Set(list);
+    if (set.has(d)) set.delete(d);
+    else set.add(d);
+    return [...set].sort();
+  };
+  const toggleWeekday = (d: number) => updateSettings({ trainingWeekdays: toggle(settings.trainingWeekdays, d) });
+  const setAlerts = (patch: Partial<Alerts>) => updateSettings({ alerts: { ...settings.alerts, ...patch } });
+  const setRem = (patch: Partial<Reminders>) => updateSettings({ reminders: { ...settings.reminders, ...patch } });
+  const r = settings.reminders;
+  const namesText = DAYS.map((d) => dayName(d.key)).join(' → ');
+
+  const askNotify = async (on: boolean) => {
+    if (on) {
+      const ok = await requestNotifications();
+      setPerm(notificationPermission());
+      setAlerts({ notify: ok });
+      if (!ok) setMsg('El navegador no ha donat permís per a les notificacions.');
+    } else setAlerts({ notify: false });
+  };
+
+  const testAlert = () => {
+    unlockAudio();
+    if (settings.alerts.sound) beep(3, 990);
+    if (settings.alerts.vibrate) vibrate([400, 200, 400]);
+  };
+
+  const exportBackup = () =>
+    saveTextFile(`gym-copia-${today}.json`, JSON.stringify({ ...state, active: null }, null, 1), 'application/json');
+
+  const importBackup = async () => {
+    const text = await pickTextFileWeb();
+    if (!text) return;
+    let next = null;
+    try {
+      next = normalizeState(JSON.parse(text));
+    } catch {}
+    if (!next) {
+      setMsg('Este fitxer no és una còpia de seguretat de Gym.');
+      return;
+    }
+    const n = next.workouts.length;
+    confirm(
+      'Restaurar còpia',
+      `Se substituiran totes les dades actuals per les de la còpia (${n} entrenaments).`,
+      'Restaurar',
+      () => {
+        replaceState(next);
+        setMsg(`Còpia restaurada: ${n} entrenaments.`);
+      },
+    );
+  };
+
+  return (
+    <Screen>
+      <Card>
+        <H2>Noms dels dies</H2>
+        <Txt muted style={{ fontSize: 13 }}>Posa-li a cada dia el nom que vulgues. Els exercicis no canvien.</Txt>
+        {DAYS.map((d) => (
+          <Row key={d.key}>
+            <Text style={{ color: c.accent, fontWeight: '800', fontSize: 18, width: 22 }}>{d.key}</Text>
+            <TextInput
+              value={settings.dayNames[d.key] ?? ''}
+              onChangeText={(t) => updateSettings({ dayNames: { ...settings.dayNames, [d.key]: t } })}
+              placeholder={d.name}
+              placeholderTextColor={c.textSecondary}
+              maxLength={28}
+              style={{ flex: 1, height: 44, borderRadius: 10, paddingHorizontal: 12, fontSize: 16, color: c.text, backgroundColor: c.input }}
+            />
+          </Row>
+        ))}
+      </Card>
+
+      <Card>
+        <H2>Quins dies vas al gimnàs?</H2>
+        <Txt muted style={{ fontSize: 13 }}>
+          Marca els dies que sols anar. Si un dia canvies (per exemple dijous en lloc de divendres), no passa res: l’app sempre et
+          proposa el següent de la rotació A → B → C.
+        </Txt>
+        <WeekdayPicker value={settings.trainingWeekdays} onToggle={toggleWeekday} />
+        <Txt muted style={{ fontSize: 13 }}>
+          Objectiu: {settings.trainingWeekdays.length || 1} {settings.trainingWeekdays.length === 1 ? 'entrenament' : 'entrenaments'} per
+          setmana (és el que compta per a la ratxa).
+        </Txt>
+      </Card>
+
+      <Card>
+        <H2>Avisos del descans</H2>
+        <Txt muted style={{ fontSize: 13 }}>Quan s’acaba el temps de descans entre sèries.</Txt>
+        <Row style={{ flexWrap: 'wrap' }}>
+          <Toggle label="So" value={settings.alerts.sound} onChange={(v) => setAlerts({ sound: v })} />
+          <Toggle label="Vibració" value={settings.alerts.vibrate} onChange={(v) => setAlerts({ vibrate: v })} />
+          <Toggle label="Avís 10 s abans" value={settings.alerts.warn10} onChange={(v) => setAlerts({ warn10: v })} />
+          {notificationsSupported() && (
+            <Toggle label="Notificació" value={settings.alerts.notify && perm === 'granted'} onChange={askNotify} />
+          )}
+        </Row>
+        <Txt muted style={{ fontSize: 12 }}>
+          La notificació salta si estàs en una altra app. La vibració no funciona en iPhone (Safari no ho permet).
+        </Txt>
+        <Button small variant="secondary" title="Provar l’avís" onPress={testAlert} />
+      </Card>
+
+      <Card>
+        <H2>Recordatoris</H2>
+        <Txt muted style={{ fontSize: 13 }}>
+          Els recordatoris es posen en el calendari del mòbil, així t’avisen encara que l’app estiga tancada. Tria quan vols
+          que t’arriben i després afig-los al calendari.
+        </Txt>
+
+        <Toggle label="Recordatori d’entrenament" value={r.training} onChange={(v) => setRem({ training: v })} />
+        {r.training && (
+          <View style={{ gap: 6, paddingLeft: 4 }}>
+            <Row>
+              <Txt style={{ flex: 1 }}>Hora del gimnàs</Txt>
+              <TimeInput value={r.trainingTime} onChange={(t) => setRem({ trainingTime: t })} />
+            </Row>
+            <Txt muted style={{ fontSize: 13 }}>Avisa’m abans:</Txt>
+            <Row style={{ flexWrap: 'wrap' }}>
+              {[0, 15, 30, 60, 120].map((m) => (
+                <Toggle key={m} label={m === 0 ? 'A l’hora' : m < 60 ? `${m} min` : `${m / 60} h`} value={r.minutesBefore === m} onChange={() => setRem({ minutesBefore: m })} />
+              ))}
+            </Row>
+            <Txt muted style={{ fontSize: 12 }}>Els dies són els que has marcat dalt.</Txt>
+          </View>
+        )}
+
+        <Toggle label="Recordatori per a pesar-te" value={r.weigh} onChange={(v) => setRem({ weigh: v })} />
+        {r.weigh && (
+          <View style={{ gap: 6, paddingLeft: 4 }}>
+            <Row>
+              <Txt style={{ flex: 1 }}>Hora</Txt>
+              <TimeInput value={r.weighTime} onChange={(t) => setRem({ weighTime: t })} />
+            </Row>
+            <WeekdayPicker value={r.weighWeekdays} onToggle={(d) => setRem({ weighWeekdays: toggle(r.weighWeekdays, d) })} />
+          </View>
+        )}
+
+        <Toggle label="Recordatori de la cintura (dies 1, 15 i 29)" value={r.waist} onChange={(v) => setRem({ waist: v })} />
+
+        <Button title="Afegir al calendari (iPhone i altres)" onPress={() => saveTextFile('gym-recordatoris.ics', remindersIcs(state, namesText), 'text/calendar')} />
+        <Label>O bé, en Google Calendar (Android)</Label>
+        {googleCalendarLinks(state, namesText).map((l) => (
+          <Button key={l.url} small variant="secondary" title={`+ ${l.label}`} onPress={() => Linking.openURL(l.url)} />
+        ))}
+        <Txt muted style={{ fontSize: 12 }}>
+          Si canvies hores o dies, esborra els recordatoris antics del calendari i torna’ls a afegir.
+        </Txt>
+      </Card>
+
+      <Card>
+        <H2>Les teues dades</H2>
+        <Txt muted style={{ fontSize: 13 }}>
+          Tot es guarda només en este mòbil{Platform.OS === 'web' ? ' (en el navegador)' : ''}. Fes de tant en tant una còpia de seguretat
+          per si canvies de mòbil o esborres les dades del navegador.
+        </Txt>
+        <Button title="Descarregar còpia de seguretat" onPress={exportBackup} />
+        {Platform.OS === 'web' && <Button title="Restaurar una còpia" variant="secondary" onPress={importBackup} />}
+        <Label>Exportar a full de càlcul (CSV)</Label>
+        <Row>
+          <Button
+            small
+            style={{ flex: 1 }}
+            variant="secondary"
+            title="Entrenaments"
+            onPress={() => saveTextFile(`gym-entrenaments-${today}.csv`, workoutsCsv(state), 'text/csv')}
+          />
+          <Button
+            small
+            style={{ flex: 1 }}
+            variant="secondary"
+            title="Cos i hàbits"
+            onPress={() => saveTextFile(`gym-cos-${today}.csv`, bodyCsv(state), 'text/csv')}
+          />
+        </Row>
+        {msg && <Notice tone="keep">{msg}</Notice>}
+      </Card>
+
+      <Card>
+        <H2>Bloc d’entrenament</H2>
+        <Txt muted style={{ fontSize: 13 }}>
+          {state.startDate ? `El bloc actual va començar el ${state.startDate.split('-').reverse().join('/')}.` : 'Encara no has començat el bloc.'}{' '}
+          Quan comences un pla nou, reinicia el bloc perquè la setmana, el RIR i les revisions tornen a l’inici. L’historial no s’esborra.
+        </Txt>
+        <Button
+          variant="secondary"
+          title="Començar un bloc nou hui"
+          onPress={() => confirm('Bloc nou', 'La setmana 1 començarà hui. L’historial es manté.', 'Començar', resetBlock)}
+        />
+      </Card>
+      <View style={{ height: 8 }} />
+    </Screen>
+  );
+}
+
+function WeekdayPicker({ value, onToggle }: { value: number[]; onToggle: (d: number) => void }) {
+  const c = useColors();
+  return (
+    <Row style={{ justifyContent: 'space-between' }}>
+      {WEEKDAYS.map(({ d, label }) => {
+        const on = value.includes(d);
+        return (
+          <Pressable
+            key={d}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: on }}
+            onPress={() => onToggle(d)}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: on ? c.accent : c.input,
+            }}>
+            <Text style={{ color: on ? c.accentText : c.text, fontWeight: '700' }}>{label}</Text>
+          </Pressable>
+        );
+      })}
+    </Row>
+  );
+}
+
+/** Hora en format HH:MM, amb botons de ±15 min. */
+function TimeInput({ value, onChange }: { value: string; onChange: (t: string) => void }) {
+  const c = useColors();
+  const shift = (mins: number) => {
+    const [h, m] = value.split(':').map(Number);
+    const t = (((h * 60 + m + mins) % 1440) + 1440) % 1440;
+    onChange(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`);
+  };
+  return (
+    <Row>
+      <Button small variant="secondary" title="−" onPress={() => shift(-15)} />
+      <Text style={{ color: c.text, fontSize: 20, fontWeight: '800', minWidth: 64, textAlign: 'center', fontVariant: ['tabular-nums'] }}>
+        {value}
+      </Text>
+      <Button small variant="secondary" title="+" onPress={() => shift(15)} />
+    </Row>
+  );
+}

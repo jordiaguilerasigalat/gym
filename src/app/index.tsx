@@ -5,19 +5,23 @@ import { Pressable, Text, View } from 'react-native';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
 import { DAYS, getDay, weekInfo, type DayKey } from '@/data/plan';
-import { useStore } from '@/data/store';
+import { useDayName, useStore } from '@/data/store';
+import { currentReview, waistDue } from '@/logic/body';
 import { formatDate, localDateKey, weekdayName, weekOfBlock } from '@/logic/dates';
 import { lastLogs, suggestFor } from '@/logic/progression';
-import { nextDayKey, scheduledToday, workoutsThisWeek } from '@/logic/schedule';
+import { isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/schedule';
 
 export default function Home() {
   const c = useColors();
   const { ready, state, startWorkout } = useStore();
+  const dayName = useDayName();
   const today = new Date();
-  const week = state.startDate ? weekOfBlock(state.startDate, localDateKey(today)) : 1;
+  const todayKey = localDateKey(today);
+  const week = state.startDate ? weekOfBlock(state.startDate, todayKey) : 1;
   const info = weekInfo(week);
   const next = nextDayKey(state.workouts);
-  const scheduled = scheduledToday(today);
+  const trainingToday = isTrainingDay(state.settings.trainingWeekdays, today);
+  const goal = Math.max(1, state.settings.trainingWeekdays.length);
 
   const [picked, setPicked] = useState<DayKey | null>(null);
   const [quick, setQuick] = useState(false);
@@ -30,6 +34,11 @@ export default function Home() {
 
   const done = workoutsThisWeek(state.workouts, today);
   const last = [...state.workouts].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))[0];
+  const trainedToday = last && localDateKey(new Date(last.finishedAt)) === todayKey;
+  const weighedToday = state.body.some((b) => b.date === todayKey && b.weight != null);
+  const waist = waistDue(state, todayKey);
+  const review = currentReview(state, todayKey);
+  const reviewPending = review && !('pending' in review) && !review.done ? review : null;
 
   const start = () => {
     startWorkout(dayKey, { quick, deload });
@@ -40,15 +49,29 @@ export default function Home() {
     <Screen>
       <View style={{ gap: 2 }}>
         <Txt muted style={{ textTransform: 'capitalize' }}>{weekdayName(today)}</Txt>
-        <H1>{scheduled ? `Hui toca entrenar` : `Hui és dia de descans`}</H1>
+        <H1>{trainedToday ? 'Entrenament fet! 💪' : trainingToday ? 'Hui toca entrenar' : 'Hui no és dia de gimnàs'}</H1>
+        {!trainedToday && !trainingToday && (
+          <Txt muted>Però si hi vas, et toca el {dayName(next)}. Pots canviar els teus dies en Ajustos.</Txt>
+        )}
       </View>
 
       {state.active && (
         <Card style={{ borderColor: c.accent, borderWidth: 1.5 }}>
           <H2>Tens un entrenament a mitges</H2>
-          <Txt muted>{getDay(state.active.dayKey)?.name} · començat {formatDate(state.active.startedAt)}</Txt>
+          <Txt muted>{dayName(state.active.dayKey)} · començat {formatDate(state.active.startedAt)}</Txt>
           <Button title="Continuar entrenament" onPress={() => router.push('/entrenament')} />
         </Card>
+      )}
+
+      {(!weighedToday || waist != null || reviewPending) && (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/cos')}>
+          <Card>
+            <Label>Cos i hàbits</Label>
+            {reviewPending && <Notice tone="warn">📋 Toca la revisió del dia {reviewPending.day}: mira si cal ajustar les calories.</Notice>}
+            {waist != null && <Notice tone="warn">📏 Toca mesurar la cintura (dia {waist} del bloc).</Notice>}
+            {!weighedToday && <Txt>⚖️ Apunta el pes d’hui (en dejú) i com has dormit ›</Txt>}
+          </Card>
+        </Pressable>
       )}
 
       <Card>
@@ -60,22 +83,21 @@ export default function Home() {
         {!state.startDate && <Txt muted>El bloc comença el dia que fas el primer entrenament.</Txt>}
         {week > 4 && week < 7 && <Notice tone="keep">Has acabat el mes 1. Fes 2–3 setmanes més pujant càrregues i després una de descàrrega.</Notice>}
         {week === 7 && <Notice tone="warn">Setmana de descàrrega: 2 sèries per exercici i sense apurar.</Notice>}
-        <Row style={{ marginTop: Spacing.xs }}>
+        <Row style={{ marginTop: Spacing.xs, flexWrap: 'wrap' }}>
           <Txt muted>Aquesta setmana:</Txt>
-          {[0, 1, 2].map((i) => (
-            <View
-              key={i}
-              style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: i < done ? c.success : c.input }}
-            />
+          {Array.from({ length: goal }, (_, i) => (
+            <View key={i} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: i < done ? c.success : c.input }} />
           ))}
-          <Txt muted>{Math.min(done, 3)}/3</Txt>
+          <Txt muted>
+            {done}/{goal}
+          </Txt>
         </Row>
       </Card>
 
       {!state.active && (
         <Card>
           <Label>Pròxim entrenament</Label>
-          <Row style={{ gap: Spacing.sm }}>
+          <Row style={{ gap: Spacing.sm, alignItems: 'stretch' }}>
             {DAYS.map((d) => {
               const sel = d.key === dayKey;
               return (
@@ -86,18 +108,24 @@ export default function Home() {
                   style={{
                     flex: 1,
                     paddingVertical: 10,
+                    paddingHorizontal: 6,
                     borderRadius: 12,
                     alignItems: 'center',
+                    justifyContent: 'center',
                     backgroundColor: sel ? c.accent : c.input,
                   }}>
-                  <Text style={{ color: sel ? c.accentText : c.text, fontWeight: '800', fontSize: 17 }}>{d.name}</Text>
-                  <Text style={{ color: sel ? c.accentText : c.textSecondary, fontSize: 12 }}>{d.weekdayName}</Text>
+                  <Text style={{ color: sel ? c.accentText : c.text, fontWeight: '800', fontSize: 18 }}>{d.key}</Text>
+                  <Text
+                    numberOfLines={2}
+                    style={{ color: sel ? c.accentText : c.textSecondary, fontSize: 12, textAlign: 'center' }}>
+                    {dayName(d.key)}
+                  </Text>
                 </Pressable>
               );
             })}
           </Row>
-          {dayKey === next && state.workouts.length > 0 && (
-            <Txt muted>Et toca el {day.name} perquè l’últim que vas fer va ser el {getDay(last.dayKey)?.name}.</Txt>
+          {dayKey === next && last && (
+            <Txt muted>Et toca el {dayName(next)} perquè l’últim que vas fer va ser el {dayName(last.dayKey)}.</Txt>
           )}
 
           <View style={{ gap: 6, marginTop: Spacing.xs }}>
@@ -125,19 +153,23 @@ export default function Home() {
             <Toggle label="Descàrrega" value={deload} onChange={setDeload} />
           </Row>
           {quick && <Txt muted style={{ fontSize: 13 }}>Es retalla 1 sèrie dels exercicis 5 i 6.</Txt>}
-          <Button title={`Començar ${day.name}`} onPress={start} />
+          <Button title={`Començar: ${dayName(dayKey)}`} onPress={start} />
         </Card>
       )}
 
       <Row>
         <Button style={{ flex: 1 }} variant="secondary" title="Progrés" onPress={() => router.push('/progres')} />
+        <Button style={{ flex: 1 }} variant="secondary" title="Cos" onPress={() => router.push('/cos')} />
         <Button style={{ flex: 1 }} variant="secondary" title="Historial" onPress={() => router.push('/historial')} />
+      </Row>
+      <Row>
         <Button style={{ flex: 1 }} variant="secondary" title="Pla" onPress={() => router.push('/pla')} />
+        <Button style={{ flex: 1 }} variant="secondary" title="Ajustos" onPress={() => router.push('/ajustos')} />
       </Row>
 
       {last && (
         <Txt muted style={{ textAlign: 'center', fontSize: 13 }}>
-          Últim entrenament: {getDay(last.dayKey)?.name}, {formatDate(last.finishedAt)} · {state.workouts.length} en total
+          Últim entrenament: {dayName(last.dayKey)}, {formatDate(last.finishedAt)} · {state.workouts.length} en total
         </Txt>
       )}
     </Screen>

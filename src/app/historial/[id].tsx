@@ -1,16 +1,17 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Txt } from '@/components/ui';
-import { getDay, getExercise } from '@/data/plan';
-import { useStore } from '@/data/store';
-import { formatDate, formatDuration } from '@/logic/dates';
+import { getExercise } from '@/data/plan';
+import { useDayName, useStore } from '@/data/store';
+import { formatDate, workoutDuration } from '@/logic/dates';
 import { confirm } from '@/logic/confirm';
-import { fmtKg, fmtNum } from '@/logic/format';
+import { fmtKg, fmtNum, fmtSeconds } from '@/logic/format';
 import { bestE1rm, findRecords, formatSets, volume } from '@/logic/progression';
 
 export default function Sessio() {
   const { id, nou } = useLocalSearchParams<{ id: string; nou?: string }>();
   const { state, deleteWorkout } = useStore();
+  const dayName = useDayName();
   const w = state.workouts.find((x) => x.id === id);
 
   if (!w) {
@@ -22,7 +23,6 @@ export default function Sessio() {
     );
   }
 
-  const day = getDay(w.dayKey);
   const before = state.workouts.filter((x) => x.finishedAt < w.finishedAt);
   const records = findRecords(w, before);
   const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0);
@@ -36,14 +36,14 @@ export default function Sessio() {
 
   return (
     <>
-      <Stack.Screen options={{ title: nou ? 'Entrenament guardat' : day?.name ?? 'Sessió' }} />
+      <Stack.Screen options={{ title: nou ? 'Entrenament guardat' : dayName(w.dayKey) }} />
       <Screen>
         {nou && <H1>Bona feina! 💪</H1>}
         <Card>
-          <Label>{day?.name} · Setmana {w.week}</Label>
+          <Label>{dayName(w.dayKey)} · Setmana {w.week}</Label>
           <Txt style={{ textTransform: 'capitalize' }}>{formatDate(w.finishedAt)}</Txt>
           <Txt muted>
-            {formatDuration(w.startedAt, w.finishedAt)} · {sets} sèries · {fmtNum(Math.round(vol))} kg de volum
+            ⏱ {workoutDuration(w)} · {sets} sèries · {fmtNum(Math.round(vol))} kg de volum
           </Txt>
           {(w.quick || w.deload) && (
             <Txt muted style={{ fontSize: 13 }}>
@@ -74,7 +74,7 @@ export default function Sessio() {
               {log.sets.length > 0 ? (
                 <Txt>{formatSets(ex, log.sets)}</Txt>
               ) : (
-                <Txt muted>Sense sèries registrades</Txt>
+                <Txt muted>{log.skipped ? '⏭ Saltat' : 'Sense sèries registrades'}</Txt>
               )}
               <Row style={{ flexWrap: 'wrap' }}>
                 {ex.kind === 'reps' && volume(log.sets) > 0 && (
@@ -84,6 +84,7 @@ export default function Sessio() {
                   <Txt muted style={{ fontSize: 13 }}>· 1RM estimat {fmtKg(Math.round(e1 * 10) / 10)}</Txt>
                 )}
               </Row>
+              {log.durationSec != null && <Txt muted style={{ fontSize: 13 }}>⏱ {fmtSeconds(log.durationSec)} min en l’exercici</Txt>}
               {log.pain && <Notice tone="warn">⚠︎ Molèstia marcada</Notice>}
             </Card>
           );
