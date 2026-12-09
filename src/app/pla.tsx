@@ -3,26 +3,38 @@ import { View } from 'react-native';
 
 import { Button, Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
-import { getDays, GENERAL_WARMUP, LOAD_LABEL, RULES, WEEKS } from '@/data/plan';
-import { useDayName } from '@/data/store';
+import { getDays, GENERAL_WARMUP, LOAD_LABEL, RULES } from '@/data/plan';
+import { useDayName, useStore } from '@/data/store';
+import { BLOCK_META, blockKind, blockWeeks } from '@/logic/blocks';
 import { ExerciseImage } from '@/components/exercise-image';
 import { fmtSeconds } from '@/logic/format';
 
 export default function Pla() {
   const c = useColors();
   const dayName = useDayName();
+  const { state } = useStore();
+  const meta = BLOCK_META[blockKind(state.block)];
+  const weeks = blockWeeks(state.block);
   return (
     <Screen>
       <Button title="✎ Editar exercicis del pla" onPress={() => router.push('/editar-pla')} />
       <Card>
-        <Label>Mes 1 · Recomposició corporal</Label>
+        <Label>
+          Bloc {state.block} · {meta.title}
+        </Label>
+        {state.block > 1 && <Txt>{meta.summary}</Txt>}
+        {meta.changes.map((t) => (
+          <Txt key={t} muted style={{ fontSize: 13 }}>
+            • {t}
+          </Txt>
+        ))}
         <Txt>3 dies per setmana (per defecte dilluns, dimecres i divendres; es pot canviar en Ajustos), 65–80 min per sessió.</Txt>
         <Txt muted>Objectiu: baixar greix a poc a poc (0,2–0,4 kg/setmana) mentre guanyes força i múscul.</Txt>
       </Card>
 
       <Card>
-        <H2>Progressió de les 4 setmanes</H2>
-        {WEEKS.map((w) => (
+        <H2>Setmanes del bloc</H2>
+        {weeks.map((w) => (
           <Row key={w.week} style={{ alignItems: 'flex-start', paddingVertical: 4, borderTopWidth: w.week > 1 ? 1 : 0, borderColor: c.border }}>
             <Txt style={{ width: 70, fontWeight: '700' }}>Setm. {w.week}</Txt>
             <View style={{ flex: 1 }}>

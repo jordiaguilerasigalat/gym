@@ -8,6 +8,8 @@ import { platesFor, warmupRamp } from '@/logic/plates';
 import { avgRir, findRecords, suggestFor, workSets, type LastEntry } from '@/logic/progression';
 import { findCurrent } from '@/components/workout/session';
 
+import { adjustForBlock, blockKind, deloadAdvice, isDeloadWeek, nextBlockDays, weekInfo } from '@/logic/blocks';
+
 const squat = DEFAULT_DAYS[0].exercises.find((e) => e.id === 'esquat')!;
 
 function entry(sets: SetLog[], id = 'w1', date = '2026-12-01'): LastEntry {
@@ -138,5 +140,50 @@ describe('superseries', () => {
   it('sense grups va en ordre', () => {
     expect(findCurrent(active([null, null], [[1, 0], [0, 0]]))).toEqual({ ex: 0, set: 1 });
     expect(findCurrent(active([null, null], [[1, 1], [1, 1]]))).toBeNull();
+  });
+});
+
+describe('blocs', () => {
+  const press = DEFAULT_DAYS[0].exercises.find((e) => e.id === 'press-banca')!;
+  const lateral = DEFAULT_DAYS[0].exercises.find((e) => e.accessory && e.kind === 'reps')!;
+
+  it('alterna volum i força després del bloc 1', () => {
+    expect([1, 2, 3, 4].map(blockKind)).toEqual(['inici', 'volum', 'forca', 'volum']);
+    expect(isDeloadWeek(7, 1)).toBe(true);
+    expect(isDeloadWeek(5, 2)).toBe(true);
+    expect(weekInfo(6, 2).goal).toBe('Bloc acabat');
+  });
+
+  it('ajusta els exercicis sempre des dels valors base', () => {
+    const vol = adjustForBlock(press, 'volum');
+    expect(vol.sets).toBe(Math.min(4, press.sets + 1));
+    const str = adjustForBlock(vol, 'forca');
+    expect(str.sets).toBe(press.sets);
+    expect(str.repMin).toBe(Math.max(3, press.repMin - 2));
+    expect(str.restSec).toBe(press.restSec + 30);
+    const back = adjustForBlock(str, 'volum');
+    expect(back.repMin).toBe(press.repMin);
+    expect(adjustForBlock(lateral, 'volum').repMax).toBe(lateral.repMax + 2);
+  });
+
+  it('genera el pla del bloc següent per a tots els dies', () => {
+    const next = nextBlockDays(DEFAULT_DAYS, 2);
+    expect(Object.keys(next)).toEqual(['A', 'B', 'C']);
+  });
+
+  it('proposa descàrrega quan els principals s’estanquen al límit', () => {
+    const mk = (i: number, w: number, rir: number): Workout => ({
+      id: `w${i}`,
+      dayKey: 'A',
+      week: 3,
+      startedAt: `2026-12-0${i}T18:00:00Z`,
+      finishedAt: `2026-12-0${i}T19:00:00Z`,
+      quick: false,
+      deload: false,
+      exercises: ['esquat', 'press-banca'].map((id) => ({ exerciseId: id, sets: [{ weight: w, reps: 6, rir }] })),
+    });
+    const today = new Date('2026-12-08T12:00:00Z');
+    expect(deloadAdvice([mk(1, 50, 2), mk(3, 50, 1), mk(5, 50, 0)], DEFAULT_DAYS, today).suggest).toBe(true);
+    expect(deloadAdvice([mk(1, 45, 2), mk(3, 50, 1), mk(5, 55, 1)], DEFAULT_DAYS, today).suggest).toBe(false);
   });
 });

@@ -11,7 +11,8 @@ import { dropWeight, NowCard } from '@/components/workout/now-card';
 import { PrBanner, RirPrompt } from '@/components/workout/prompts';
 import { findCurrent, fmtClock, livePr, targetReps, workIndex, type Pos } from '@/components/workout/session';
 import { Spacing, useColors } from '@/constants/theme';
-import { GENERAL_WARMUP, getDay, getExercise, weekInfo } from '@/data/plan';
+import { GENERAL_WARMUP, getDay, getExercise } from '@/data/plan';
+import { weekInfo } from '@/logic/blocks';
 import { activeSeconds, useDayName, useStore } from '@/data/store';
 import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
 import { unlockAudio, vibrate } from '@/logic/alerts';
@@ -80,7 +81,7 @@ export default function Entrenament() {
   }
 
   const day = getDay(active.dayKey)!;
-  const info = weekInfo(active.week);
+  const info = weekInfo(active.week, state.block);
   const live = active.exercises.filter((e) => !e.skipped);
   const isWork = (s: DraftSet) => s.kind !== 'warmup';
   const totalSets = live.reduce((n, e) => n + e.sets.filter(isWork).length, 0);

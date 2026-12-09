@@ -22,7 +22,11 @@ export default function EditarPla() {
   const exercises = getDay(dayKey)!.exercises;
 
   const save = (list: Exercise[]) => setDayExercises(dayKey, list);
-  const update = (i: number, patch: Partial<Exercise>) => save(exercises.map((e, j) => (j === i ? { ...e, ...patch } : e)));
+  const update = (i: number, patch: Partial<Exercise>) => {
+    // Si canvies sèries, repeticions o descans a mà, eixos passen a ser els valors base per als blocs següents
+    const touchesBase = ['sets', 'repMin', 'repMax', 'restSec'].some((k) => k in patch);
+    save(exercises.map((e, j) => (j === i ? { ...e, ...patch, ...(touchesBase ? { base: undefined } : {}) } : e)));
+  };
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir;
     if (j < 0 || j >= exercises.length) return;

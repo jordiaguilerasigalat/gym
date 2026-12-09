@@ -6,7 +6,9 @@ import { BackupReminder } from '@/components/backup';
 import { ExerciseThumb } from '@/components/exercise-image';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
-import { getDays, getDay, weekInfo, type DayKey } from '@/data/plan';
+import { getDays, getDay, type DayKey } from '@/data/plan';
+import { BLOCK_META, blockFinished, blockKind, deloadAdvice, isDeloadWeek, weekInfo } from '@/logic/blocks';
+import { confirm } from '@/logic/confirm';
 import { useDayName, useStore } from '@/data/store';
 import { currentReview, waistDue } from '@/logic/body';
 import { formatDate, localDateKey, weekdayName, weekOfBlock } from '@/logic/dates';
@@ -15,12 +17,12 @@ import { isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/schedule';
 
 export default function Home() {
   const c = useColors();
-  const { ready, state, startWorkout } = useStore();
+  const { ready, state, startWorkout, startNextBlock } = useStore();
   const dayName = useDayName();
   const today = new Date();
   const todayKey = localDateKey(today);
   const week = state.startDate ? weekOfBlock(state.startDate, todayKey) : 1;
-  const info = weekInfo(week);
+  const info = weekInfo(week, state.block);
   const next = nextDayKey(state.workouts);
   const trainingToday = isTrainingDay(state.settings.trainingWeekdays, today);
   const goal = Math.max(1, state.settings.trainingWeekdays.length);
@@ -30,7 +32,11 @@ export default function Home() {
   const [deloadChoice, setDeload] = useState<boolean | null>(null);
   const dayKey = picked ?? next;
   const day = getDay(dayKey)!;
-  const deload = deloadChoice ?? week === 7;
+  const deload = deloadChoice ?? isDeloadWeek(week, state.block);
+
+  const finished = !!state.startDate && blockFinished(week, state.block);
+  const nextKind = blockKind(state.block + 1);
+  const advice = deloadAdvice(state.workouts, getDays(), today);
 
   if (!ready) return <Screen><Txt muted>Carregant…</Txt></Screen>;
 
@@ -79,14 +85,49 @@ export default function Home() {
       )}
 
       <Card>
-        <Label>{state.startDate ? `Setmana ${week} del bloc` : 'Bloc de 4 setmanes'}</Label>
+        <Label>
+          {state.startDate ? `Bloc ${state.block} · setmana ${week}` : BLOCK_META[blockKind(state.block)].title}
+        </Label>
         <H2>{info.goal}</H2>
         <Txt>
           Esforç: <Txt style={{ fontWeight: '700' }}>RIR {info.rir}</Txt> · {info.weight}
         </Txt>
         {!state.startDate && <Txt muted>El bloc comença el dia que fas el primer entrenament.</Txt>}
-        {week > 4 && week < 7 && <Notice tone="keep">Has acabat el mes 1. Fes 2–3 setmanes més pujant càrregues i després una de descàrrega.</Notice>}
-        {week === 7 && <Notice tone="warn">Setmana de descàrrega: 2 sèries per exercici i sense apurar.</Notice>}
+        {state.block === 1 && week > 4 && week < 7 && (
+          <Notice tone="keep">Has acabat el mes 1. Fes 2 setmanes més pujant càrregues i després una de descàrrega.</Notice>
+        )}
+        {info.deload && <Notice tone="warn">Setmana de descàrrega: 2 sèries per exercici i sense apurar.</Notice>}
+        {!info.deload && advice.suggest && !finished && week >= 3 && (
+          <Notice tone="warn">
+            Sembla que toca descansar: {advice.stalled.length >= 2 ? `${advice.stalled.join(', ')} no pugen i ja vas al límit` : ''}
+            {advice.stalled.length >= 2 && advice.painCount >= 3 ? ', i ' : ''}
+            {advice.painCount >= 3 ? `has marcat ${advice.painCount} molèsties en 2 setmanes` : ''}. Fes la pròxima sessió en descàrrega (activa
+            «Descàrrega» abans de començar).
+          </Notice>
+        )}
+        {finished && (
+          <View style={{ gap: Spacing.sm }}>
+            <Notice tone="up">
+              Has acabat el bloc {state.block}! El pròxim és un {BLOCK_META[nextKind].title.toLowerCase()}. {BLOCK_META[nextKind].summary}
+            </Notice>
+            {BLOCK_META[nextKind].changes.map((t) => (
+              <Txt key={t} muted style={{ fontSize: 13 }}>
+                • {t}
+              </Txt>
+            ))}
+            <Button
+              title={`Començar el bloc ${state.block + 1}`}
+              onPress={() =>
+                confirm(
+                  `Bloc ${state.block + 1}`,
+                  'La setmana 1 començarà hui i el pla s’ajustarà. Podràs canviar-lo en el Pla. L’historial no s’esborra.',
+                  'Començar',
+                  startNextBlock,
+                )
+              }
+            />
+          </View>
+        )}
         <Row style={{ marginTop: Spacing.xs, flexWrap: 'wrap' }}>
           <Txt muted>Aquesta setmana:</Txt>
           {Array.from({ length: goal }, (_, i) => (

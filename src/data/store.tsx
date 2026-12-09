@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { getDay, plannedSets, setActivePlan, type DayKey, type Exercise } from './plan';
+import { getDay, getDays, plannedSets, setActivePlan, type DayKey, type Exercise } from './plan';
 import { loadState } from './migrate';
 import { EMPTY_STATE, type ActiveWorkout, type AppState, type BodyEntry, type Settings, type Workout } from './types';
 import { localDateKey, weekOfBlock } from '@/logic/dates';
 import { lastLog, suggestFor } from '@/logic/progression';
+import { nextBlockDays } from '@/logic/blocks';
 import { warmupRamp } from '@/logic/plates';
 import { protectStorage } from '@/logic/storage';
 import { draftToLog } from './draft';
@@ -44,6 +45,8 @@ type Store = {
   undoActive: () => void;
   canUndo: boolean;
   setExerciseNote: (exerciseId: string, note: string) => void;
+  /** Passa al bloc següent: setmana 1 hui i pla ajustat (volum / força) */
+  startNextBlock: () => void;
   finishWorkout: () => Workout | null;
   discardActive: () => void;
   deleteWorkout: (id: string) => void;
@@ -160,6 +163,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setUndoCount(undoStack.current.length);
     // Es manté el cronòmetre de pauses actual; la resta torna a com estava
     if (prev) setState((s) => (s.active ? { ...s, active: { ...prev, rest: null, rirAsk: null, pr: null } } : s));
+  }, []);
+
+  const startNextBlock = useCallback(() => {
+    setState((s) => {
+      const block = (s.block ?? 1) + 1;
+      return { ...s, block, startDate: localDateKey(new Date()), customDays: nextBlockDays(getDays(), block) };
+    });
   }, []);
 
   const setExerciseNote = useCallback((exerciseId: string, note: string) => {
@@ -294,6 +304,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       undoActive,
       canUndo: undoCount > 0,
       setExerciseNote,
+      startNextBlock,
       state,
       startWorkout,
       updateActive,
@@ -310,7 +321,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       resetPlan,
       addExerciseToActive,
     }),
-    [ready, saveError, loadError, storageProtected, markBackup, undoActive, undoCount, setExerciseNote, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, resetPlan, addExerciseToActive],
+    [ready, saveError, loadError, storageProtected, markBackup, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, resetPlan, addExerciseToActive],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

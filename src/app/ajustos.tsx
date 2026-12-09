@@ -29,7 +29,7 @@ const WEEKDAYS = [
 
 export default function Ajustos() {
   const c = useColors();
-  const { state, updateSettings, replaceState, resetBlock, storageProtected } = useStore();
+  const { state, updateSettings, replaceState, resetBlock, storageProtected, startNextBlock } = useStore();
   const backup = useBackup();
   const { settings } = state;
   const [msg, setMsg] = useState<string | null>(null);
@@ -279,12 +279,24 @@ export default function Ajustos() {
         <H2>Bloc d’entrenament</H2>
         <Txt muted style={{ fontSize: 13 }}>
           {state.startDate ? `El bloc actual va començar el ${state.startDate.split('-').reverse().join('/')}.` : 'Encara no has començat el bloc.'}{' '}
-          Quan comences un pla nou, reinicia el bloc perquè la setmana, el RIR i les revisions tornen a l’inici. L’historial no s’esborra.
+          Cada bloc dura 5–7 setmanes i acaba amb una de descàrrega. En acabar-lo, passa al següent: s’alternen blocs de volum i de força.
         </Txt>
+        <Txt style={{ fontSize: 13 }}>Ara estàs en el bloc {state.block}.</Txt>
+        <Button
+          title={`Passar al bloc ${state.block + 1}`}
+          onPress={() =>
+            confirm(
+              `Bloc ${state.block + 1}`,
+              'La setmana 1 començarà hui i el pla s’ajustarà (volum o força). L’historial es manté.',
+              'Començar',
+              startNextBlock,
+            )
+          }
+        />
         <Button
           variant="secondary"
-          title="Començar un bloc nou hui"
-          onPress={() => confirm('Bloc nou', 'La setmana 1 començarà hui. L’historial es manté.', 'Començar', resetBlock)}
+          title="Tornar a la setmana 1 del mateix bloc"
+          onPress={() => confirm('Reiniciar setmanes', 'La setmana 1 començarà hui, amb el mateix pla. L’historial es manté.', 'Reiniciar', resetBlock)}
         />
       </Card>
       <View style={{ height: 8 }} />

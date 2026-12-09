@@ -26,6 +26,8 @@ export type Exercise = {
   muscle?: Muscle;
   /** Es fa en superserie amb l'exercici següent del dia */
   superset?: boolean;
+  /** Valors del pla base abans dels ajustos de bloc (volum / força) */
+  base?: { sets: number; repMin: number; repMax: number; restSec: number };
 };
 
 export type DayKey = 'A' | 'B' | 'C';
@@ -55,13 +57,6 @@ export const WEEKS = [
   { week: 4, rir: '1–2', goal: 'Consolidar càrregues', weight: 'Puja pes i torna al mínim' },
 ];
 
-export function weekInfo(week: number) {
-  if (week <= 4) return WEEKS[Math.max(0, week - 1)];
-  if (week === 7) {
-    return { week, rir: '3–4', goal: 'Setmana de descàrrega', weight: 'Mateix pes, només 2 sèries per exercici' };
-  }
-  return { week, rir: '1–2', goal: 'Continuar pujant càrregues', weight: 'Doble progressió en cada exercici' };
-}
 
 /** Pla original. El pla actiu (amb els canvis de l'editor) s'obté amb getDays(). */
 export const DEFAULT_DAYS: TrainingDay[] = [
@@ -320,7 +315,7 @@ export const RULES = [
   'Doble progressió: primer puges repeticions dins del rang; quan arribes al sostre en totes les sèries, puges pes i tornes al mínim.',
   'Quant pujar: barra o màquina +2,5–5 kg; manuelles +1–2 kg per mà.',
   'Si vas amb pressa: retalla 1 sèrie dels exercicis 5 i 6, no dels 3 primers.',
-  'Després de la setmana 4: 2–3 setmanes més pujant càrregues i després 1 setmana de descàrrega (2 sèries per exercici).',
+  'Després de la setmana 4: 2 setmanes més pujant càrregues i després 1 setmana de descàrrega (2 sèries per exercici). Després, el bloc 2.',
   'Senyals de fre: la rigidesa muscular difusa l’endemà és normal; una punxada articular, un dolor que empitjora en escalfar o marejos demanen parar eixe exercici i revisar-lo.',
 ];
 
