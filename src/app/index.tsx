@@ -11,7 +11,8 @@ import { WalkCard } from '@/components/walk-card';
 import { ExerciseThumb } from '@/components/exercise-image';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
-import { getDays, getDay, muscleOf, type DayKey } from '@/data/plan';
+import { catalog, getDays, getDay, getPlace, muscleOf, type DayKey } from '@/data/plan';
+import { extraSession, joinCa, SHORT } from '@/logic/extra';
 import { mondayKey } from '@/logic/stats';
 import { planRestOfWeek } from '@/logic/week';
 import { planTodayInfo } from '@/data/today';
@@ -23,7 +24,7 @@ import { useDayName, useStore } from '@/data/store';
 import { currentReview, waistDue } from '@/logic/body';
 import { effectiveBlockWeek, formatDate, localDateKey, weekdayName } from '@/logic/dates';
 import { lastLogs, suggestFor } from '@/logic/progression';
-import { isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/schedule';
+import { dayAfter, isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/schedule';
 
 export default function Home() {
   const c = useColors();
@@ -44,6 +45,7 @@ export default function Home() {
   const [picked, setPicked] = useState<DayKey | null>(null);
   const [minutes, setMinutes] = useState<number | null>(null);
   const [deloadChoice, setDeload] = useState<boolean | null>(null);
+  const [extraOpen, setExtraOpen] = useState(false);
   const dayKey = picked ?? next;
   const day = getDay(dayKey)!;
   const deload = deloadChoice ?? isDeloadWeek(week, state.block);
@@ -67,6 +69,7 @@ export default function Home() {
   const lastAll = [...state.workouts].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))[0];
   const gapDays = lastAll ? Math.floor((today.getTime() - new Date(lastAll.finishedAt).getTime()) / 86_400_000) : 0;
   const last = [...state.workouts].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))[0];
+  const lastPlan = [...state.workouts].filter((w) => !w.extra).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))[0];
   const trainedToday = last && localDateKey(new Date(last.finishedAt)) === todayKey;
   const weighedToday = state.body.some((b) => b.date === todayKey && b.weight != null);
   const waist = waistDue(state, todayKey);
@@ -100,15 +103,55 @@ export default function Home() {
     router.push('/entrenament');
   };
 
+  // Un dia que no tocava: sessió alternativa que no compta en la rotació
+  const extra = extraSession({ workouts: state.workouts, days: getDays(), all: catalog(), place: getPlace(), muscleOf });
+  const extraTime = planTodayInfo(extra.exercises, { quick: false, deload, minutes: null }, state).estimateSec;
+  const startExtra = () => {
+    startWorkout(next, { quick: false, deload, exercises: extra.exercises, extra: extra.label });
+    router.push('/entrenament');
+  };
+
   return (
     <Screen>
       <View style={{ gap: 2 }}>
         <Txt muted style={{ textTransform: 'capitalize' }}>{weekdayName(today)}</Txt>
         <H1>{trainedToday ? 'Entrenament fet! 💪' : trainingToday ? 'Hui toca entrenar' : 'Hui no és dia de gimnàs'}</H1>
         {!trainedToday && !trainingToday && (
-          <Txt muted>Però si hi vas, et toca el {dayName(next)}. Pots canviar els teus dies en Ajustos.</Txt>
+          <Txt muted>Però si et ve de gust, pots entrenar igualment. Els teus dies es canvien en Ajustos.</Txt>
         )}
       </View>
+
+      {!state.active && !trainingToday && !trainedToday && (
+        <Card>
+          <Label>T’apetix moure’t hui?</Label>
+          <Row>
+            <Button style={{ flex: 1 }} title="🏋️ Gimnàs" variant={extraOpen ? 'primary' : 'secondary'} onPress={() => setExtraOpen((v) => !v)} />
+            <Button style={{ flex: 1 }} variant="secondary" title="🏃 Altres" onPress={() => router.push('/activitats')} />
+          </Row>
+          {extraOpen && (
+            <View style={{ gap: Spacing.sm }}>
+              <View style={{ gap: 4, padding: Spacing.sm, borderRadius: 12, backgroundColor: c.input }}>
+                <Txt style={{ fontWeight: '700' }}>⏩ Avançar la sessió que toca</Txt>
+                <Txt muted style={{ fontSize: 13 }}>
+                  {`Fas hui el ${dayName(next)} i tot el calendari es desplaça: el pròxim dia de gimnàs et tocarà el ${dayName(dayAfter(next))}.`}
+                </Txt>
+                <Button small title={adapted ? 'Avançar la sessió d’esta setmana' : `Començar: ${dayName(next)}`} onPress={start} />
+              </View>
+              <View style={{ gap: 4, padding: Spacing.sm, borderRadius: 12, backgroundColor: c.input }}>
+                <Txt style={{ fontWeight: '700' }}>✨ Sessió extra diferent</Txt>
+                <Txt>{extra.label.replace('Extra: ', 'Treballa ')}</Txt>
+                <Txt muted style={{ fontSize: 13 }}>
+                  {extra.exercises.map((e) => `• ${e.name} · ${e.sets} × ${e.repMin}–${e.repMax}${e.kind === 'time' ? ' s' : ''}`).join('\n')}
+                </Txt>
+                <Txt muted style={{ fontSize: 13 }}>
+                  {`Ve del que menys has fet esta setmana${extra.tired.length ? `, i deixa descansar ${joinCa(extra.tired.map((m) => SHORT[m]))}, que vas treballar fa poc` : ''}. Uns ${fmtMinutes(extraTime)}. No mou el calendari: el pròxim dia de gimnàs continuarà tocant el ${dayName(next)}.`}
+                </Txt>
+                <Button small title="Començar la sessió extra" onPress={startExtra} />
+              </View>
+            </View>
+          )}
+        </Card>
+      )}
 
       {state.activeActivity && (
         <Pressable accessibilityRole="button" onPress={() => router.push('/activitats')}>
@@ -123,7 +166,7 @@ export default function Home() {
       {state.active && (
         <Card style={{ borderColor: c.accent, borderWidth: 1.5 }}>
           <H2>Tens un entrenament a mitges</H2>
-          <Txt muted>{dayName(state.active.dayKey)} · començat {formatDate(state.active.startedAt)}</Txt>
+          <Txt muted>{state.active.extra ?? dayName(state.active.dayKey)} · començat {formatDate(state.active.startedAt)}</Txt>
           <Button title="Continuar entrenament" onPress={() => router.push('/entrenament')} />
         </Card>
       )}
@@ -279,8 +322,8 @@ export default function Home() {
             })}
           </Row>
           )}
-          {!adapted && dayKey === next && last && (
-            <Txt muted>Et toca el {dayName(next)} perquè l’últim que vas fer va ser el {dayName(last.dayKey)}.</Txt>
+          {!adapted && dayKey === next && lastPlan && (
+            <Txt muted>Et toca el {dayName(next)} perquè l’últim que vas fer va ser el {dayName(lastPlan.dayKey)}.</Txt>
           )}
 
           <Txt muted style={{ fontSize: 12, marginTop: Spacing.xs }}>Toca un exercici per a veure com es fa.</Txt>
@@ -374,7 +417,7 @@ export default function Home() {
 
       {last && (
         <Txt muted style={{ textAlign: 'center', fontSize: 13 }}>
-          Últim entrenament: {dayName(last.dayKey)}, {formatDate(last.finishedAt)} · {state.workouts.length} en total
+          Últim entrenament: {last.extra ?? dayName(last.dayKey)}, {formatDate(last.finishedAt)} · {state.workouts.length} en total
         </Txt>
       )}
       <BuildStamp />

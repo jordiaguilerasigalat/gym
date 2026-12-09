@@ -316,3 +316,31 @@ describe('llocs d’entrenament', async () => {
     expect(b.find((e) => e.from === 'premsa')?.id).toBe('lib-hack');
   });
 });
+
+describe('sessió extra', () => {
+  it('no compta en la rotació', async () => {
+    const { nextDayKey } = await import('@/logic/schedule');
+    const a = { ...wk('a', '2026-12-07', 60, 8), dayKey: 'A' as const };
+    const x = { ...wk('x', '2026-12-08', 60, 8), dayKey: 'B' as const, extra: 'Extra: bíceps' };
+    expect(nextDayKey([a, x])).toBe('B');
+    expect(nextDayKey([a, { ...x, extra: undefined }])).toBe('C');
+  });
+
+  it('deixa descansar el que has fet fa poc i canvia d’exercicis', async () => {
+    const { extraSession } = await import('@/logic/extra');
+    const { catalog } = await import('@/data/plan');
+    const { DEFAULT_PLACES } = await import('@/data/equipment');
+    const now = new Date('2026-12-09T11:00:00');
+    const legs = { ...wk('a', '2026-12-08', 60, 8) }; // esquat ahir
+    const s = extraSession({ workouts: [legs], days: DEFAULT_DAYS, all: catalog(), place: DEFAULT_PLACES[0], muscleOf, now });
+    expect(s.tired).toContain('Quàdriceps');
+    expect(s.muscles).not.toContain('Quàdriceps');
+    expect(s.exercises.length).toBeGreaterThanOrEqual(4);
+    expect(s.exercises.every((e) => e.sets <= 3)).toBe(true);
+    expect(s.muscles.filter((m) => ['Pit', 'Esquena', 'Quàdriceps', 'Isquiotibials i glutis'].includes(m)).length).toBeLessThanOrEqual(2);
+    const casa = extraSession({ workouts: [], days: DEFAULT_DAYS, all: catalog(), place: DEFAULT_PLACES[1], muscleOf, now });
+    const { canDo } = await import('@/data/equipment');
+    expect(casa.exercises.every((e) => canDo(e.id, DEFAULT_PLACES[1]))).toBe(true);
+    expect(casa.label.startsWith('Extra: ')).toBe(true);
+  });
+});

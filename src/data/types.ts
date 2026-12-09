@@ -43,6 +43,8 @@ export type Workout = {
   notes?: string;
   /** Temps actiu de la sessió, sense pauses (segons) */
   activeSec?: number;
+  /** Sessió extra (un dia que no tocava): no compta en la rotació A → B → C */
+  extra?: string;
 };
 
 /** Sèrie en curs: es guarda com a text per poder escriure «22,5». */
@@ -96,6 +98,8 @@ export type ActiveWorkout = {
   minutes?: number | null;
   /** Sessió redissenyada per a esta setmana (p. ex. «Setmana de 2 dies · sessió 1 de 2») */
   adapted?: string | null;
+  /** Sessió extra fora de la rotació (p. ex. «Extra: espatles, bíceps i abdomen») */
+  extra?: string | null;
 };
 
 /** Registre diari del cos i hàbits (tot opcional). */

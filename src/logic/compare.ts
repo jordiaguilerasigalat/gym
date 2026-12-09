@@ -6,7 +6,7 @@ import type { Workout } from '@/data/types';
  */
 export function compareTargets(w: Workout, all: Workout[]): { prev: Workout | null; month: Workout | null } {
   const same = all
-    .filter((o) => o.id !== w.id && o.dayKey === w.dayKey && o.finishedAt < w.finishedAt)
+    .filter((o) => o.id !== w.id && !w.extra && !o.extra && o.dayKey === w.dayKey && o.finishedAt < w.finishedAt)
     .sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
   const prev = same[0] ?? null;
   const t = new Date(w.finishedAt).getTime();

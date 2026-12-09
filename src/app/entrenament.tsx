@@ -326,7 +326,7 @@ export default function Entrenament() {
 
   return (
     <>
-      <Stack.Screen options={{ title: active.adapted ? `Sessió adaptada · Setmana ${active.week}` : `${dayName(day.key)} · Setmana ${active.week}` }} />
+      <Stack.Screen options={{ title: active.extra ? `Sessió extra · Setmana ${active.week}` : active.adapted ? `Sessió adaptada · Setmana ${active.week}` : `${dayName(day.key)} · Setmana ${active.week}` }} />
       <Screen
         header={header}
         footer={<RestTimer rest={active.rest} alerts={alerts} onChange={(r) => updateActive((a) => ({ ...a, rest: r }))} />}>
@@ -374,9 +374,9 @@ export default function Entrenament() {
           <Txt muted style={{ fontSize: 13 }}>
             {info.goal}. {info.weight}.
           </Txt>
-          {(active.quick || active.deload || active.adapted) && (
+          {(active.quick || active.deload || active.adapted || active.extra) && (
             <Txt muted style={{ fontSize: 13 }}>
-              {[active.adapted, active.minutes ? `Ajustat a ${active.minutes} min` : active.quick && 'Mode pressa', active.deload && 'Descàrrega'].filter(Boolean).join(' · ')}
+              {[active.extra, active.adapted, active.minutes ? `Ajustat a ${active.minutes} min` : active.quick && 'Mode pressa', active.deload && 'Descàrrega'].filter(Boolean).join(' · ')}
             </Txt>
           )}
         </Card>

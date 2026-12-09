@@ -5,6 +5,17 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09k',
+    date: '9/12/2026',
+    title: 'Entrenar un dia que no tocava',
+    items: [
+      'Els dies de descans, a dalt de tot: «T’apetix moure’t hui?» amb 🏋️ Gimnàs o 🏃 Altra activitat.',
+      'Gimnàs → ⏩ Avançar la sessió: fas hui la que tocava i tot el calendari es desplaça una sessió.',
+      'Gimnàs → ✨ Sessió extra diferent: el programa et proposa una sessió curta amb el que menys has fet esta setmana i deixa descansar el que vas treballar ahir. No mou la rotació.',
+      'Les sessions extra es guarden en l’historial i compten en la setmana, amb el seu nom («Extra: espatles, bíceps…»).',
+    ],
+  },
+  {
     id: '2026-12-09j',
     date: '9/12/2026',
     title: 'Entrenar a casa o en un altre gimnàs',
