@@ -74,10 +74,32 @@ const isImmutable = (path) => path.startsWith(BASE + '_expo/static/') || path.st
 // es descarregarà la primera vegada que es demane.
 const fill = (cache, urls) => Promise.allSettled(urls.map((u) => cache.add(u)));
 
+// Els fitxers sense hash (la pàgina, el manifest, les icones) es demanen sempre frescos: si no,
+// el navegador o GitHub poden tornar la còpia vella (fins a 10 min) i la versió nova quedaria amb la pàgina antiga.
+const fresh = (u) =>
+  fetch(u + (u.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(VERSION), { cache: 'no-store' }).then((res) => {
+    if (!res.ok) throw new Error(u + ' ' + res.status);
+    return res;
+  });
+
+// La pàgina és imprescindible i ha de ser d'esta mateixa versió: si no ho és, la instal·lació falla
+// i el navegador ho torna a provar més tard (mentrestant continua la versió que tens, que funciona).
+async function putPage(cache) {
+  const res = await fresh(BASE);
+  const text = await res.clone().text();
+  if (!text.includes(JSON.stringify(VERSION))) throw new Error('pàgina d’una altra versió');
+  await cache.put(BASE, res);
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     Promise.all([
-      caches.open(CACHE).then((c) => fill(c, REST)),
+      caches.open(CACHE).then((c) =>
+        Promise.all([
+          putPage(c),
+          Promise.allSettled(REST.filter((u) => u !== BASE).map((u) => fresh(u).then((res) => c.put(u, res)))),
+        ]),
+      ),
       caches.open(STATIC).then(async (c) => {
         const have = new Set((await c.keys()).map((r) => new URL(r.url).pathname));
         await fill(c, IMMUTABLE.filter((u) => !have.has(u)));
@@ -177,7 +199,7 @@ const head = `
           if (window.caches) jobs.push(caches.keys().then(function (ks) {
             return Promise.all(ks.filter(function (k) { return k.indexOf('gym-') === 0; }).map(function (k) { return caches.delete(k); }));
           }));
-          Promise.all(jobs).catch(function () {}).then(function () { location.replace('${base}'); });
+          Promise.all(jobs).catch(function () {}).then(function () { location.replace('${base}?r=' + Date.now()); });
         };
         function bar(id, html, pos) {
           if (document.getElementById(id)) return null;
@@ -225,7 +247,7 @@ const head = `
           });
         }
         window.addEventListener('load', function () {
-          sw.register('${base}sw.js').then(function (reg) {
+          sw.register('${base}sw.js', { updateViaCache: 'none' }).then(function (reg) {
             if (!reg) return;
             watch(reg, true);
             document.addEventListener('visibilitychange', function () {
