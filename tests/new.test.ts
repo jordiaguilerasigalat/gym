@@ -360,3 +360,19 @@ describe('casa sense barra', () => {
     for (const d of DEFAULT_DAYS) expect(adaptToPlace(d.exercises, DEFAULT_PLACES[1]).some((e) => e.load === 'barra')).toBe(false);
   });
 });
+
+describe('material nou i alternar', () => {
+  it('alterna la variant que fa més temps que no fas', async () => {
+    const { adaptToPlace, alternatePick } = await import('@/data/plan');
+    const { DEFAULT_PLACES } = await import('@/data/equipment');
+    const casa = { ...DEFAULT_PLACES[1], equipment: [...DEFAULT_PLACES[1].equipment, 'barra' as const], alternate: { 'rem-maquina': ['lib-rem-barra', 'lib-rem-manuella'] } };
+    expect(alternatePick(casa, 'rem-maquina', new Map())).toBe('lib-rem-barra');
+    expect(alternatePick(casa, 'rem-maquina', new Map([['lib-rem-barra', '2026-12-08']]))).toBe('lib-rem-manuella');
+    expect(alternatePick(casa, 'rem-maquina', new Map([['lib-rem-barra', '2026-12-08'], ['lib-rem-manuella', '2026-12-09']]))).toBe('lib-rem-barra');
+    // Amb barra, el press de banca torna a ser el del pla
+    expect(adaptToPlace(DEFAULT_DAYS[0].exercises, casa).find((e) => e.id === 'press-banca')).toBeTruthy();
+    // Sense barra, l'alternança es queda amb l'única que es pot fer
+    const sense = { ...casa, equipment: DEFAULT_PLACES[1].equipment };
+    expect(alternatePick(sense, 'rem-maquina', new Map())).toBe('lib-rem-manuella');
+  });
+});

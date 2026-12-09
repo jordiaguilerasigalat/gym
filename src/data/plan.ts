@@ -327,12 +327,25 @@ let activeDays: TrainingDay[] = DEFAULT_DAYS;
 let baseDays: TrainingDay[] = DEFAULT_DAYS;
 let archive: Exercise[] = [];
 let activePlace: Place | null = null;
+/** Última vegada que es va fer cada exercici (per a alternar variants en un lloc) */
+let lastDone = new Map<string, string>();
 
 /**
  * El magatzem crida açò amb els canvis de l'editor del pla i el lloc on entrenes.
  * El pla base (el de l'editor) no canvia; el que es fa hui porta els canvis del lloc.
  */
-export function setActivePlan(custom: CustomDays | null | undefined, archived: Exercise[] = [], place: Place | null = null) {
+export function setActivePlan(
+  custom: CustomDays | null | undefined,
+  archived: Exercise[] = [],
+  place: Place | null = null,
+  workouts: { finishedAt: string; exercises: { exerciseId: string; sets: unknown[] }[] }[] = [],
+) {
+  if (place?.alternate && Object.keys(place.alternate).length) {
+    lastDone = new Map();
+    for (const w of workouts)
+      for (const e of w.exercises)
+        if (e.sets.length && (lastDone.get(e.exerciseId) ?? '') < w.finishedAt) lastDone.set(e.exerciseId, w.finishedAt);
+  }
   const base = DEFAULT_DAYS.map((d) => (custom?.[d.key] ? { ...d, exercises: custom[d.key]! } : d));
   // Dies extra (D, E): només si s'han afegit, i en ordre
   for (const k of EXTRA_DAY_KEYS) {
@@ -350,7 +363,8 @@ export function adaptToPlace(list: Exercise[], place: Place): Exercise[] {
   const all = catalog();
   const used = new Set(list.map((e) => e.id));
   return list.map((ex) => {
-    const chosen = place.swaps[ex.id];
+    const chosen = alternatePick(place, ex.id) ?? place.swaps[ex.id];
+    if (chosen === ex.id && canDo(ex.id, place)) return ex;
     let alt: Exercise | undefined = chosen ? all.find((e) => e.id === chosen) : undefined;
     if (alt && !canDo(alt.id, place)) alt = undefined;
     if (!alt && !canDo(ex.id, place)) alt = alternativesFor(ex, place, all, muscleOf, [...used])[0];
@@ -358,6 +372,13 @@ export function adaptToPlace(list: Exercise[], place: Place): Exercise[] {
     used.add(alt.id);
     return { ...replaceKeeping(ex, alt), from: ex.id };
   });
+}
+
+/** Si alternes variants d'un exercici en este lloc: la que fa més temps que no fas (la primera mai feta). */
+export function alternatePick(place: Place, id: string, done: Map<string, string> = lastDone): string | undefined {
+  const opts = (place.alternate?.[id] ?? []).filter((o) => canDo(o, place));
+  if (opts.length < 2) return opts[0];
+  return [...opts].sort((a, b) => (done.get(a) ?? '').localeCompare(done.get(b) ?? ''))[0];
 }
 
 export function getPlace(): Place | null {

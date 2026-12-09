@@ -89,6 +89,8 @@ type Store = {
   deletePlace: (id: string) => void;
   /** En este lloc, fer `toId` en lloc de `fromId` (null = tornar al del pla) */
   setPlaceSwap: (placeId: string, fromId: string, toId: string | null) => void;
+  /** Alternar variants d'un exercici en un lloc (null o menys de 2 = deixar d'alternar) */
+  setPlaceAlternate: (placeId: string, fromId: string, ids: string[] | null) => void;
 };
 
 
@@ -101,7 +103,7 @@ function newId() {
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(EMPTY_STATE);
   // El pla actiu (amb els canvis de l'editor) es fixa abans de pintar les pantalles
-  setActivePlan(state.customDays, state.customExercises, state.places.find((x) => x.id === state.placeId) ?? null);
+  setActivePlan(state.customDays, state.customExercises, state.places.find((x) => x.id === state.placeId) ?? null, state.workouts);
   const [ready, setReady] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -380,7 +382,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const swaps = { ...p.swaps };
           if (toId && toId !== fromId) swaps[fromId] = toId;
           else delete swaps[fromId];
-          return { ...p, swaps };
+          const alternate = { ...p.alternate };
+          delete alternate[fromId];
+          return { ...p, swaps, alternate };
+        }),
+      })),
+    [],
+  );
+  const setPlaceAlternate = useCallback(
+    (placeId: string, fromId: string, ids: string[] | null) =>
+      setState((s) => ({
+        ...s,
+        places: s.places.map((p) => {
+          if (p.id !== placeId) return p;
+          const alternate = { ...p.alternate };
+          const swaps = { ...p.swaps };
+          if (ids && ids.length >= 2) {
+            alternate[fromId] = ids;
+            delete swaps[fromId];
+          } else delete alternate[fromId];
+          return { ...p, swaps, alternate };
         }),
       })),
     [],
@@ -501,8 +522,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       savePlace,
       deletePlace,
       setPlaceSwap,
+      setPlaceAlternate,
     }),
-    [ready, saveError, loadError, storageProtected, markBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity, saveGoal, deleteGoal, setPlace, savePlace, deletePlace, setPlaceSwap],
+    [ready, saveError, loadError, storageProtected, markBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity, saveGoal, deleteGoal, setPlace, savePlace, deletePlace, setPlaceSwap, setPlaceAlternate],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

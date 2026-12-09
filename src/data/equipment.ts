@@ -62,6 +62,10 @@ export type Place = {
   maxDumbbell: number | null;
   /** Canvis triats per a este lloc: exercici del pla → el que fas ací */
   swaps: Record<string, string>;
+  /** Pes màxim que pots posar a la barra (barra + discos, kg); null = sense límit */
+  maxBarbell?: number | null;
+  /** Exercicis que vols alternar (un cada sessió): exercici del pla → opcions */
+  alternate?: Record<string, string[]>;
 };
 
 export const DEFAULT_PLACES: Place[] = [

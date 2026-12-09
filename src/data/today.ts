@@ -15,6 +15,15 @@ export type TodayItem = {
   dropped?: boolean;
 };
 
+/** Pes màxim que tens en el lloc per a este exercici (manuelles o barra amb discos); null = sense límit */
+export function loadCap(ex: Exercise): number | null {
+  const p = getPlace();
+  if (!p) return null;
+  if (ex.load === 'manuelles') return p.maxDumbbell ?? null;
+  if (ex.load === 'barra') return p.maxBarbell ?? null;
+  return null;
+}
+
 const fmtInput = (n: number) => String(n).replace('.', ',');
 
 export function planToday(exercises: Exercise[], opts: TodayOpts, s: AppState): TodayItem[] {
@@ -35,8 +44,8 @@ export function planTodayInfo(
   const base = exercises.map((ex) => {
     const suggestion = { ...suggestFor(ex, lastLog(s.workouts, ex.id)) };
     // A casa (o on tingues manuelles limitades) el pes proposat no passa del que tens
-    const max = getPlace()?.maxDumbbell;
-    if (max != null && ex.load === 'manuelles' && suggestion.weight != null && suggestion.weight > max) suggestion.weight = max;
+    const max = loadCap(ex);
+    if (max != null && suggestion.weight != null && suggestion.weight > max) suggestion.weight = max;
     let warmups = s.settings.warmupSets && suggestion.weight ? warmupRamp(ex, suggestion.weight, s.settings.plates) : [];
     const muscle = ex.muscle ?? muscleOf(ex.id);
     if (muscle && warmups.length) {

@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09m',
+    date: '9/12/2026',
+    title: 'Material nou i alternar exercicis',
+    items: [
+      'Si compres material (per exemple, barra i discos), marca’l en Ajustos → Llocs d’entrenament: et diu què canvia en el pla i quants exercicis nous pots fer.',
+      'Amb la barra pots posar el pes màxim que tens (barra + discos) i els pesos proposats no en passaran.',
+      'En «El pla a Casa», toca un exercici per a triar com el fas ací o per a 🔁 alternar-ne diversos: cada sessió et posa el que fa més temps que no fas (un dia amb barra i l’altre amb manuelles, per exemple).',
+    ],
+  },
+  {
     id: '2026-12-09l',
     date: '9/12/2026',
     title: 'Casa: només manuelles',

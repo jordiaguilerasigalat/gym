@@ -13,6 +13,7 @@ import { ExercisePicker } from '@/components/exercise-picker';
 import { catalog, getDays, getExercise, getPlace, LOAD_LABEL, muscleOf, type Exercise } from '@/data/plan';
 import { alternativesFor } from '@/data/equipment';
 import { useStore } from '@/data/store';
+import { loadCap } from '@/data/today';
 import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
 import { fmtNum, fmtSeconds, parseNum } from '@/logic/format';
 import { weightStep } from '@/logic/plates';
@@ -46,6 +47,7 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
   const big = state.settings.bigText;
   const draft = active.exercises[exIdx];
   const ex = getExercise(draft.exerciseId)!;
+  const cap = loadCap(ex);
   const set = draft.sets[setIdx];
   const history = lastLogs(state.workouts, ex.id);
   const suggestion = suggestFor(ex, history);
@@ -194,9 +196,9 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
       </Txt>
       {suggestion.pain && <Notice tone="warn">⚠︎ L’últim dia vas marcar molèstia. Comença suau.</Notice>}
       {k === 0 && !isWarm && <Notice tone={suggestion.tone}>{suggestion.text}</Notice>}
-      {!draft.sets.some((st) => st.done && st.kind !== 'warmup') && place?.maxDumbbell != null && ex.load === 'manuelles' && suggestion.weight != null && suggestion.weight >= place.maxDumbbell && (
+      {!draft.sets.some((st) => st.done && st.kind !== 'warmup') && cap != null && suggestion.weight != null && suggestion.weight >= cap && (
         <Notice tone="keep">
-          {`Ja arribes a les manuelles de ${fmtNum(place.maxDumbbell)} kg. En lloc de pujar pes: puja repeticions (fins a ${ex.repMax + 5}), baixa en 3 segons i fes una pausa d’1 s abaix. Quan ho aconseguisques, passa a una variant més difícil amb «⇄ Canviar exercici» (per exemple, a una cama o a un braç).`}
+          {`Ja arribes ${ex.load === 'barra' ? `al màxim de la teua barra (${fmtNum(cap)} kg amb discos)` : `a les manuelles de ${fmtNum(cap)} kg`}. En lloc de pujar pes: puja repeticions (fins a ${ex.repMax + 5}), baixa en 3 segons i fes una pausa d’1 s abaix. Quan ho aconseguisques, passa a una variant més difícil amb «⇄ Canviar exercici» (per exemple, a una cama o a un braç).`}
         </Notice>
       )}
 

@@ -257,7 +257,7 @@ export default function Home() {
                   <Toggle key={pl.id} label={`${pl.emoji} ${pl.name}`} value={state.placeId === pl.id} onChange={() => setPlace(pl.id)} />
                 ))}
               </Row>
-              <Button small variant="ghost" title="Material de cada lloc ›" onPress={() => router.push('/llocs')} />
+              <Button small variant="ghost" title="🧰 Material i exercicis de cada lloc ›" onPress={() => router.push('/llocs')} />
               {listEx.some((e) => e.from) && (
                 <Txt muted style={{ fontSize: 13 }}>
                   {`⇄ Amb el material d’ací, ${listEx.filter((e) => e.from).length === 1 ? 'canvia 1 exercici' : `canvien ${listEx.filter((e) => e.from).length} exercicis`} pels que treballen els mateixos músculs.`}
