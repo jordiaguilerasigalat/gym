@@ -14,7 +14,9 @@ Per a tindre-la com una app: en Android (Chrome) menú ⋮ → *Afegeix a la pan
 - **Registre de l’entrenament**: pes × repeticions per sèrie, amb el que vas fer l’últim dia. En exercicis per temps (planxa) el cronòmetre apunta els segons.
 - **Doble progressió automàtica**: si arribes al sostre del rang en totes les sèries, et proposa pujar pes (+2,5 kg barra/màquina, +1 kg per mà en manuelles) i tornar al mínim de repeticions. Si fas dos dies seguits per davall del mínim, et proposa baixar un 10 %.
 - **Temporitzador de descans** automàtic en marcar cada sèrie: avís 10 s abans i en acabar (so, vibració o notificació, a triar), i compta el temps de més si et passes.
-- **Mode pressa** (retalla 1 sèrie dels exercicis 5 i 6) i **setmana de descàrrega** (2 sèries).
+- **Quant de temps tens?** Tria 30, 45 o 60 min abans de començar: l’app retalla primer sèries dels accessoris, després els accessoris sencers i, si cal, deixa els principals en 2 sèries. Té en compte el teu ritme real de les últimes sessions. Durant l’entrenament diu quant falta i a quina hora acabes.
+- **Setmana de descàrrega** (2 sèries).
+- **Descans intel·ligent**: cada exercici té el seu descans (2–3 min els grans, 60–90 s els aïllats); si una sèrie costa molt (RIR 0–1) se’n sumen 30 s. En Ajustos es poden fer tots més curts o més llargs.
 - **Molèstia**: marca un exercici amb dolor i t’avisarà el pròxim dia.
 - **Historial** de sessions amb volum, 1RM estimat i **rècords nous**.
 - **Cos i hàbits**: pes en dejú amb mitjana de 7 dies i ritme setmanal, cintura (dies 1, 15 i 29), passos i son, revisió automàtica del dia 15 (ajust de calories) i dieta amb macros i menú base.
@@ -38,7 +40,12 @@ Per a tindre-la com una app: en Android (Chrome) menú ⋮ → *Afegeix a la pan
 - **Mesures** de pit, braç, maluc i cuixa, **proteïna** del dia amb objectiu, menús alternatius i **llista de la compra**.
 - **Fotos de progrés** (davant, perfil i esquena) guardades només al mòbil, amb comparació «abans i ara».
 - **Aparença** clara, fosca o com el mòbil, i opció de lletra i botons grans durant l’entrenament.
+- **Repositori d’exercicis**: tots els exercicis amb cercador, filtres per múscul, fitxa amb fotos, com es fa, **mapa del cos** amb els músculs que treballa, botó **Veure vídeo** (cerca de YouTube) i què vas fer l’últim dia. Es poden crear **exercicis propis** amb foto feta amb el mòbil.
+- **Rècords personals** de cada exercici (més pes, 1RM estimat, millor sèrie) i **resum de cada mes** (sessions, kg moguts, rècords, pes, cintura i activitats).
+- **Altres activitats**: córrer, bicicleta, el·líptica, caminar o les que crees tu, amb cronòmetre o a mà, distància, ritme i calories aproximades.
 - **Dreceres**: mantín premuda la icona de l’app (Android) per a començar l’entrenament o apuntar el pes directament.
+- **Botó «‹ Arrere»** en totes les pantalles, encara que s’haja obert l’app directament en una d’elles.
+- **Actualitzacions segures**: la versió nova es baixa sencera abans d’usar-se (s’aplica en obrir l’app o amb el botó «Actualitzar»). Si l’app no arranca en 10 s, apareix «Reparar», que la torna a baixar sense tocar les dades (també en Ajustos).
 - **Protecció de les dades**: l’app demana al navegador que no esborre les dades, avisa si no s’han pogut guardar i recorda fer una còpia cada 2 setmanes (es pot guardar a Drive des del menú de compartir). També es poden copiar els entrenaments per a enganxar-los en Google Sheets.
 
 ## Publicació automàtica
@@ -70,6 +77,9 @@ src/
     progres/            Resum, gràfiques i rècords
     cos.tsx, fotos.tsx  Cos, hàbits, dieta i fotos
     pla.tsx, editar-pla.tsx
+    exercicis/          Repositori d’exercicis, fitxa i exercicis propis
+    records.tsx         Rècords personals
+    activitats.tsx      Córrer, bici, el·líptica i altres
   components/workout/ Targeta «Ara», llista d’exercicis i preguntes de la sessió
   data/
     plan.ts             Exercicis i regles del pla (editable)
@@ -80,6 +90,8 @@ src/
     progression.ts      Doble progressió, 1RM i rècords
     blocks.ts           Blocs (volum / força) i descàrrega
     plates.ts           Discos i escalfament
+    time.ts             Durada estimada, ajust al temps i descansos
+    records.ts          Rècords i resum del mes
 tests/                Proves de la lògica (npm test)
 ```
 

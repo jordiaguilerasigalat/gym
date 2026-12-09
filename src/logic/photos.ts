@@ -67,6 +67,8 @@ export async function addPhoto(file: Blob, pose: Pose, date: string): Promise<vo
 export async function listPhotos(): Promise<(PhotoMeta & { url: string; blob: Blob })[]> {
   const rows = await tx<PhotoRow[]>('readonly', (s) => s.getAll() as IDBRequest<PhotoRow[]>);
   return rows
+    // Les fotos dels exercicis propis van a part
+    .filter((r) => !r.id.startsWith(EX_PREFIX))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
     .map((r) => ({ id: r.id, date: r.date, pose: r.pose, blob: r.blob, url: URL.createObjectURL(r.blob) }));
 }
@@ -96,4 +98,41 @@ export function downloadBlob(blob: Blob, name: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+// ---------- Fotos dels exercicis propis ----------
+
+const EX_PREFIX = 'ex-';
+const listeners = new Set<() => void>();
+const urlCache = new Map<string, string | null>();
+
+/** Avisa quan canvia la foto d'algun exercici (per a refrescar miniatures). */
+export function onExercisePhotoChange(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export async function setExercisePhoto(exerciseId: string, file: Blob): Promise<void> {
+  const blob = await shrink(file);
+  await tx('readwrite', (s) => s.put({ id: EX_PREFIX + exerciseId, date: '', pose: 'front', blob } satisfies PhotoRow));
+  urlCache.delete(exerciseId);
+  listeners.forEach((f) => f());
+}
+
+export async function deleteExercisePhoto(exerciseId: string): Promise<void> {
+  await tx('readwrite', (s) => s.delete(EX_PREFIX + exerciseId));
+  urlCache.delete(exerciseId);
+  listeners.forEach((f) => f());
+}
+
+/** URL de la foto d'un exercici propi (null si no en té). */
+export async function exercisePhotoUrl(exerciseId: string): Promise<string | null> {
+  if (urlCache.has(exerciseId)) return urlCache.get(exerciseId)!;
+  if (!photosSupported()) return null;
+  const row = await tx<PhotoRow | undefined>('readonly', (s) => s.get(EX_PREFIX + exerciseId) as IDBRequest<PhotoRow | undefined>).catch(
+    () => undefined,
+  );
+  const url = row ? URL.createObjectURL(row.blob) : null;
+  urlCache.set(exerciseId, url);
+  return url;
 }

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { ExerciseThumb } from '@/components/exercise-image';
-import { Card, Label, Row, Screen, Toggle, Txt } from '@/components/ui';
+import { Button, Card, Label, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import { catalog, getDays, LOAD_LABEL, MUSCLES, muscleOf, type Muscle } from '@/data/plan';
 
@@ -42,6 +42,7 @@ export default function Exercicis() {
           <Toggle key={m} label={m} value={muscle === m} onChange={(v) => setMuscle(v ? m : null)} />
         ))}
       </Row>
+      <Button variant="secondary" title="+ Crear un exercici propi" onPress={() => router.push('/exercicis/nou')} />
       <Txt muted style={{ fontSize: 13 }}>
         {list.length} exercicis. Toca’n un per a veure com es fa.
       </Txt>
@@ -67,6 +68,7 @@ export default function Exercicis() {
               <View style={{ flex: 1 }}>
                 <Txt numberOfLines={2}>{e.name}</Txt>
                 <Txt muted style={{ fontSize: 12 }}>
+                  {e.id.startsWith('custom-') ? 'propi · ' : ''}
                   {LOAD_LABEL[e.load]}
                   {planDay.has(e.id) ? ` · en el pla: dia ${planDay.get(e.id)!.join(', ')}` : ''}
                 </Txt>

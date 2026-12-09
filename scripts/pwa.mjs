@@ -30,6 +30,7 @@ const manifest = {
   shortcuts: [
     { name: 'Començar l’entrenament', short_name: 'Entrenar', url: `${base}?accio=entrenar`, icons: [{ src: `${base}icon-192.png`, sizes: '192x192' }] },
     { name: 'Apuntar el pes', short_name: 'Pes', url: `${base}cos`, icons: [{ src: `${base}icon-192.png`, sizes: '192x192' }] },
+    { name: 'Altra activitat (córrer, bici…)', short_name: 'Activitat', url: `${base}activitats`, icons: [{ src: `${base}icon-192.png`, sizes: '192x192' }] },
     { name: 'Veure el progrés', short_name: 'Progrés', url: `${base}progres`, icons: [{ src: `${base}icon-192.png`, sizes: '192x192' }] },
   ],
   orientation: 'portrait',
@@ -81,8 +82,14 @@ self.addEventListener('install', (event) => {
         const have = new Set((await c.keys()).map((r) => new URL(r.url).pathname));
         await fill(c, IMMUTABLE.filter((u) => !have.has(u)));
       }),
-    ]).then(() => self.skipWaiting()),
+    ]),
   );
+  // No s'activa sola: la pàgina l'activa en obrir l'app o quan toques «Actualitzar».
+  // Així mai es barregen fitxers de dues versions.
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'activar') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -114,16 +121,13 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
 
-  // Pàgines: primer la xarxa (per a tindre sempre l'última versió), si no hi ha connexió, la còpia
+  // Pàgines: la de la versió instal·lada (coincideix amb el seu codi). Les versions noves arriben
+  // amb un service worker nou, que es descarrega sencer abans d'activar-se.
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          if (res.ok) caches.open(CACHE).then((c) => c.put(BASE, copy));
-          return res;
-        })
-        .catch(() => caches.match(BASE)),
+      caches.open(CACHE)
+        .then((c) => c.match(BASE))
+        .then((hit) => hit || fetch(req)),
     );
     return;
   }
@@ -154,22 +158,82 @@ const head = `
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Gym" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <style>
+      .gym-bar{position:fixed;left:12px;right:12px;z-index:9999;display:flex;gap:10px;align-items:center;
+        font:15px/1.35 system-ui,-apple-system,Roboto,sans-serif;background:#2F5D50;color:#fff;
+        border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+      .gym-bar button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 14px;cursor:pointer}
+      .gym-bar .p{background:#fff;color:#2F5D50}.gym-bar .s{background:transparent;color:#fff;opacity:.85}
+    </style>
     <script>
-      if ('serviceWorker' in navigator) {
-        var hadController = !!navigator.serviceWorker.controller;
-        var reloaded = false;
-        navigator.serviceWorker.addEventListener('controllerchange', function () {
-          // Hi ha una versió nova: es recarrega una vegada (les dades estan guardades)
-          if (hadController && !reloaded) { reloaded = true; location.reload(); }
+      (function () {
+        var sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
+        // Arregla l'app sense tocar les dades: esborra els fitxers guardats i la torna a descarregar
+        window.__gymRepair = function () {
+          var jobs = [];
+          if (sw) jobs.push(sw.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+          if (window.caches) jobs.push(caches.keys().then(function (ks) {
+            return Promise.all(ks.filter(function (k) { return k.indexOf('gym-') === 0; }).map(function (k) { return caches.delete(k); }));
+          }));
+          Promise.all(jobs).catch(function () {}).then(function () { location.replace('${base}'); });
+        };
+        function bar(id, html, pos) {
+          if (document.getElementById(id)) return null;
+          var d = document.createElement('div');
+          d.id = id; d.className = 'gym-bar'; d.setAttribute('role', 'alert');
+          d.style[pos] = 'calc(12px + env(safe-area-inset-' + pos + '))';
+          d.innerHTML = html; document.body.appendChild(d); return d;
+        }
+        // Si l'app no arranca en 10 s, s'ofereix reparar-la
+        setTimeout(function () {
+          if (window.__gymReady) return;
+          var d = bar('gym-repair', '<div style="flex:1">L’app està tardant a carregar.</div>' +
+            '<button class="s">Esperar</button><button class="p">Reparar</button>', 'top');
+          if (!d) return;
+          var bs = d.getElementsByTagName('button');
+          bs[0].onclick = function () { d.remove(); };
+          bs[1].onclick = function () { bs[1].textContent = 'Reparant…'; window.__gymRepair(); };
+          var t = setInterval(function () { if (window.__gymReady) { clearInterval(t); d.remove(); } }, 500);
+        }, 10000);
+        if (!sw) return;
+        var hadController = !!sw.controller, reloading = false;
+        sw.addEventListener('controllerchange', function () {
+          // La primera instal·lació no recarrega; una actualització sí (les dades estan guardades)
+          if (!hadController || reloading) return; reloading = true; location.reload();
         });
-        window.addEventListener('load', function () {
-          navigator.serviceWorker.register('${base}sw.js').then(function (reg) {
-            document.addEventListener('visibilitychange', function () {
-              if (document.visibilityState === 'visible') reg.update();
+        function offer(worker) {
+          var d = bar('gym-update', '<div style="flex:1">Hi ha una versió nova de l’app.</div>' +
+            '<button class="s">Després</button><button class="p">Actualitzar</button>', 'bottom');
+          if (!d) return;
+          var bs = d.getElementsByTagName('button');
+          bs[0].onclick = function () { d.remove(); };
+          bs[1].onclick = function () { bs[1].textContent = 'Actualitzant…'; worker.postMessage('activar'); };
+        }
+        function watch(reg, opening) {
+          // En obrir l'app, si la versió nova ja està baixada, s'activa directament
+          if (reg.waiting && sw.controller) { if (opening) reg.waiting.postMessage('activar'); else offer(reg.waiting); }
+          reg.addEventListener('updatefound', function () {
+            var w = reg.installing; if (!w) return;
+            w.addEventListener('statechange', function () {
+              // Només quan s'ha baixat sencera; si l'app encara no ha arrancat, s'aplica ja
+              if (w.state === 'installed' && sw.controller) {
+                if (!window.__gymReady) w.postMessage('activar'); else offer(w);
+              }
             });
           });
+        }
+        window.addEventListener('load', function () {
+          sw.register('${base}sw.js').then(function (reg) {
+            if (!reg) return;
+            watch(reg, true);
+            document.addEventListener('visibilitychange', function () {
+              if (document.visibilityState !== 'visible') return;
+              reg.update().catch(function () {});
+              if (reg.waiting && sw.controller) offer(reg.waiting);
+            });
+          }).catch(function () {});
         });
-      }
+      })();
     </script>
   </head>`;
 let html = readFileSync(join(DIST, 'index.html'), 'utf8');

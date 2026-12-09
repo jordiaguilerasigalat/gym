@@ -2,7 +2,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { BodyMap } from '@/components/body-map';
 import { DualLineChart } from '@/components/line-chart';
+import { monthSummary, recordEvents } from '@/logic/records';
 import { Button, Card, H2, Label, Row, Screen, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import { getDays, getExercise, type Exercise } from '@/data/plan';
@@ -73,7 +75,11 @@ export default function Progres() {
         {fmtNum(Math.round(totalVolume(workouts)))} kg.
       </Txt>
 
+      <Button variant="secondary" title="🏆 Rècords personals" onPress={() => router.push('/records')} />
+
       <WeekCard />
+
+      <MonthCard />
 
       {dual.filter((p) => p.b != null).length >= 2 && (
         <Card>
@@ -99,6 +105,11 @@ export default function Progres() {
         <Txt muted style={{ fontSize: 13 }}>
           Aquesta setmana (des de dilluns). Objectiu per a créixer: 10–20 sèries de treball per grup a la setmana (la franja verda).
         </Txt>
+        <BodyMap
+          levels={Object.fromEntries(muscles.map((m) => [m.muscle, m.sets / 12]))}
+          height={170}
+          legend="Com més fosc, més sèries aquesta setmana."
+        />
         {muscles.map((m) => (
           <Row key={m.muscle}>
             <Txt style={{ width: 150, fontSize: 14 }} numberOfLines={1}>{m.muscle}</Txt>
@@ -292,6 +303,75 @@ function Mini({ label, value, sub, ok }: { label: string; value: string; sub: st
       <Label>{label}</Label>
       <Text style={{ color: ok == null ? c.text : ok ? c.success : c.warning, fontSize: 20, fontWeight: '800' }}>{value}</Text>
       <Txt muted style={{ fontSize: 12 }}>{sub}</Txt>
+    </View>
+  );
+}
+
+/** Resum d'un mes, amb fletxes per a anar als anteriors. */
+function MonthCard() {
+  const c = useColors();
+  const { state } = useStore();
+  const [offset, setOffset] = useState(0);
+  const [base] = useState(() => new Date());
+  const d = new Date(base.getFullYear(), base.getMonth() + offset, 1);
+  const events = recordEvents(state.workouts, getExercise);
+  const m = monthSummary(state, d.getFullYear(), d.getMonth(), events);
+  const delta = (v: { start: number; end: number } | null, unit: string) => {
+    if (!v) return null;
+    const diff = Math.round((v.end - v.start) * 10) / 10;
+    return `${diff > 0 ? '+' : ''}${String(diff).replace('.', ',')} ${unit} (${String(v.start).replace('.', ',')} → ${String(v.end).replace('.', ',')})`;
+  };
+  const empty = m.sessions === 0 && m.activities.count === 0 && !m.weight && !m.waist;
+  return (
+    <Card>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Button small variant="secondary" title="‹" onPress={() => setOffset((o) => o - 1)} />
+        <H2>
+          Resum de {MONTHS[d.getMonth()].toLowerCase()}
+          {d.getFullYear() !== base.getFullYear() ? ` ${d.getFullYear()}` : ''}
+        </H2>
+        <Button small variant="secondary" title="›" disabled={offset >= 0} onPress={() => setOffset((o) => Math.min(0, o + 1))} />
+      </Row>
+      {empty ? (
+        <Txt muted>No hi ha res apuntat este mes.</Txt>
+      ) : (
+        <>
+          <Row>
+            <MiniStat label="Sessions" value={String(m.sessions)} sub={m.prevSessions ? `${m.prevSessions} el mes anterior` : undefined} />
+            <MiniStat label="Kg moguts" value={fmtNum(m.volumeKg)} sub={`${m.sets} sèries`} />
+            <MiniStat label="Rècords" value={String(m.records.length)} sub={m.activeMinutes ? `${Math.round(m.activeMinutes / 60)} h entrenant` : undefined} />
+          </Row>
+          {m.weight && <Txt style={{ fontSize: 14 }}>⚖️ Pes: {delta(m.weight, 'kg')}</Txt>}
+          {m.waist && <Txt style={{ fontSize: 14 }}>📏 Cintura: {delta(m.waist, 'cm')}</Txt>}
+          {m.activities.count > 0 && (
+            <Txt style={{ fontSize: 14 }}>
+              🏃 Altres activitats: {m.activities.count} · {Math.round(m.activities.minutes)} min
+              {m.activities.km > 0 ? ` · ${String(Math.round(m.activities.km * 10) / 10).replace('.', ',')} km` : ''}
+            </Txt>
+          )}
+          {m.records.slice(-5).map((r, i) => (
+            <Txt key={i} muted style={{ fontSize: 13 }}>
+              🏆 {getExercise(r.exerciseId)?.name ?? r.exerciseId}: {r.text}
+            </Txt>
+          ))}
+          {m.records.length > 5 && (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/records')}>
+              <Txt style={{ color: c.accent, fontSize: 13 }}>i {m.records.length - 5} més ›</Txt>
+            </Pressable>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+function MiniStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  const c = useColors();
+  return (
+    <View style={{ flex: 1, backgroundColor: c.input, borderRadius: 10, padding: 8 }}>
+      <Txt muted style={{ fontSize: 11 }}>{label}</Txt>
+      <Txt style={{ fontSize: 20, fontWeight: '800' }}>{value}</Txt>
+      {sub && <Txt muted style={{ fontSize: 11 }}>{sub}</Txt>}
     </View>
   );
 }

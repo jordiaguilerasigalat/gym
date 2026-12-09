@@ -20,6 +20,12 @@ import { unlockAudio, vibrate } from '@/logic/alerts';
 import { confirm } from '@/logic/confirm';
 import { weightStep } from '@/logic/plates';
 import { lastLogs } from '@/logic/progression';
+import { fmtMinutes, paceFactor, remainingSec, restAdjustForRir, restFor, workoutEstimateSec } from '@/logic/time';
+
+const fmtHour = (t: number) => {
+  const d = new Date(t);
+  return `a les ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
 
 const KEEP_AWAKE_TAG = 'entrenament';
 
@@ -90,6 +96,10 @@ export default function Entrenament() {
   const current = findCurrent(active);
   const paused = !!active.pausedAt;
   const elapsed = activeSeconds(active, now);
+  // Temps que falta, ajustat al teu ritme de les últimes sessions
+  const pace = paceFactor(state.workouts, (w) => workoutEstimateSec(w, getExercise));
+  const restLeft = active.rest ? Math.max(0, (active.rest.endsAt - now) / 1000) : 0;
+  const left = current ? Math.round(remainingSec(active, getExercise, state.settings.restScale) * pace + restLeft) : 0;
 
   const updateExercise = (idx: number, fn: (e: DraftExercise) => DraftExercise, undoable?: boolean) =>
     updateActive((a) => ({ ...a, exercises: a.exercises.map((e, i) => (i === idx ? fn(e) : e)) }), undoable);
@@ -150,7 +160,7 @@ export default function Entrenament() {
       const done = exercises[exIdx].sets[setIdx];
       // Superserie: entre exercicis del mateix grup no hi ha descans (només en acabar la volta)
       const sameRound = next && next.ex > exIdx && exercises[next.ex].group && exercises[next.ex].group === exercises[exIdx].group;
-      const restSec = done.kind === 'warmup' ? Math.min(60, ex.restSec) : ex.restSec;
+      const restSec = restFor(ex, done.kind, settings.restScale);
       const rest = next && !sameRound ? { endsAt: t + restSec * 1000, total: restSec, label: ex.name, next: label(after, next) } : null;
       const askRir = settings.askRir && ex.kind === 'reps' && done.kind !== 'warmup' && done.kind !== 'failure';
       const pr = livePr(after, exIdx, setIdx, state.workouts);
@@ -231,8 +241,16 @@ export default function Entrenament() {
     updateActive((a) => {
       if (!a.rirAsk) return a;
       const { ex, set } = a.rirAsk;
+      // Descans intel·ligent: si ha costat molt, uns segons més; si ha sigut fàcil (accessoris), uns menys
+      const exDef = getExercise(a.exercises[ex].exerciseId);
+      const extra = state.settings.smartRest && exDef && a.rest ? restAdjustForRir(exDef, rir) : 0;
+      const rest =
+        a.rest && extra
+          ? { ...a.rest, endsAt: Math.max(Date.now() + 5000, a.rest.endsAt + extra * 1000), total: Math.max(15, a.rest.total + extra) }
+          : a.rest;
       return {
         ...a,
+        rest,
         rirAsk: null,
         exercises: a.exercises.map((e, i) => (i === ex ? { ...e, sets: e.sets.map((s, j) => (j === set ? { ...s, rir } : s)) } : e)),
       };
@@ -279,12 +297,19 @@ export default function Entrenament() {
           <Txt muted style={{ fontSize: 12 }}>
             {doneSets}/{totalSets} sèries · RIR {info.rir}
           </Txt>
+
           <Row style={{ gap: 6 }}>
             <Button small variant="secondary" title="↶ Desfer" disabled={!canUndo} onPress={undoActive} />
             <Button small variant={paused ? 'primary' : 'secondary'} title={paused ? '▶ Reprendre' : '❚❚ Pausa'} onPress={togglePause} />
           </Row>
         </View>
       </Row>
+      {left > 0 && (
+        <Txt muted style={{ fontSize: 12, marginTop: 2 }} numberOfLines={1}>
+          Queden ~{fmtMinutes(left)} · acabes {fmtHour(now + left * 1000)}
+          {active.minutes ? ` · objectiu ${active.minutes} min` : ''}
+        </Txt>
+      )}
       <View style={{ height: 4, borderRadius: 2, backgroundColor: c.input, marginTop: 6, overflow: 'hidden' }}>
         <View style={{ width: `${totalSets ? (doneSets / totalSets) * 100 : 0}%`, height: '100%', backgroundColor: c.success }} />
       </View>
@@ -345,7 +370,7 @@ export default function Entrenament() {
           </Txt>
           {(active.quick || active.deload) && (
             <Txt muted style={{ fontSize: 13 }}>
-              {[active.quick && 'Mode pressa', active.deload && 'Descàrrega'].filter(Boolean).join(' · ')}
+              {[active.minutes ? `Ajustat a ${active.minutes} min` : active.quick && 'Mode pressa', active.deload && 'Descàrrega'].filter(Boolean).join(' · ')}
             </Txt>
           )}
         </Card>

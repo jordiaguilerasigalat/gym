@@ -5,6 +5,19 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-09d',
+    date: '9/12/2026',
+    title: 'Temps, rècords i activitats',
+    items: [
+      'Altres activitats: córrer, bici, el·líptica, caminar o les que crees tu, amb cronòmetre, distància i calories aproximades.',
+      '«Quant de temps tens?»: tria 30, 45 o 60 min i l’app retalla el final del pla. Mentre entrenes, veus quant et queda i a quina hora acabes.',
+      'Descans intel·ligent: si una sèrie t’ha costat molt, descanses una mica més. En Ajustos tens descansos més curts o més llargs.',
+      'Exercicis propis amb foto, botó «Veure vídeo» i mapa del cos amb els músculs que treballa cada exercici.',
+      'Progrés: rècords personals, resum de cada mes i mapa dels músculs entrenats esta setmana.',
+      'Botó «‹ Arrere» sempre visible. Si l’app no carrega, apareix «Reparar», i les versions noves s’instal·len senceres abans d’usar-se.',
+    ],
+  },
+  {
     id: '2026-12-09c',
     date: '9/12/2026',
     title: 'Exercicis',

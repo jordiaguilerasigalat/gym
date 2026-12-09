@@ -1,10 +1,9 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router, type ErrorBoundaryProps, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { type ErrorBoundaryProps } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { StorageBanner } from '@/components/backup';
@@ -18,6 +17,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 /** Si alguna pantalla falla: missatge, tornar a provar i descarregar les dades tal com estan guardades. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const c = useColors();
+  useEffect(() => {
+    (globalThis as { __gymReady?: boolean }).__gymReady = true;
+  }, []);
   const saveRaw = async () => {
     const raw = await AsyncStorage.getItem('gym/state/v1').catch(() => null);
     if (raw) await saveTextFile(`gym-dades-${new Date().toISOString().slice(0, 10)}.json`, raw, 'application/json');
@@ -35,25 +37,58 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
+/** Pantalla on es torna si no hi ha historial (p. ex. després d'obrir l'app o d'actualitzar-la). */
+const PARENT: Record<string, Href> = {
+  'exercicis/[id]': '/exercicis',
+  'progres/[exerciseId]': '/progres',
+  'historial/[id]': '/historial',
+  'editar-pla': '/pla',
+  fotos: '/cos',
+  records: '/progres',
+};
+
+function BackButton({ route }: { route: string }) {
+  const c = useColors();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace(PARENT[route] ?? '/');
+  };
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Tornar a la pàgina anterior"
+      onPress={goBack}
+      hitSlop={10}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', paddingRight: 12, paddingVertical: 6, opacity: pressed ? 0.5 : 1 })}>
+      <Text style={{ color: c.accent, fontSize: 26, lineHeight: 28, marginTop: -2 }}>‹</Text>
+      <Text style={{ color: c.accent, fontSize: 16, fontWeight: '600', marginLeft: 4 }}>Arrere</Text>
+    </Pressable>
+  );
+}
+
 function Navigator() {
   const c = useColors();
   const { ready } = useStore();
 
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
+    if (!ready) return;
+    SplashScreen.hideAsync().catch(() => {});
+    // Avisa la pàgina que l'app ha arrancat (amaga el botó «Reparar»)
+    (globalThis as { __gymReady?: boolean }).__gymReady = true;
   }, [ready]);
 
   return (
     <View style={{ flex: 1 }}>
     <Stack
-      screenOptions={{
+      screenOptions={({ route }) => ({
+        headerLeft: () => <BackButton route={route.name} />,
         headerStyle: { backgroundColor: c.background },
         headerTintColor: c.text,
         headerShadowVisible: false,
         contentStyle: { backgroundColor: c.background },
         headerBackTitle: 'Arrere',
-      }}>
-      <Stack.Screen name="index" options={{ title: 'Gym' }} />
+      })}>
+      <Stack.Screen name="index" options={{ title: 'Gym', headerLeft: () => null }} />
       <Stack.Screen name="entrenament" options={{ title: 'Entrenament' }} />
       <Stack.Screen name="historial/index" options={{ title: 'Historial' }} />
       <Stack.Screen name="historial/[id]" options={{ title: 'Sessió' }} />
@@ -66,6 +101,9 @@ function Navigator() {
       <Stack.Screen name="fotos" options={{ title: 'Fotos de progrés' }} />
       <Stack.Screen name="exercicis/index" options={{ title: 'Exercicis' }} />
       <Stack.Screen name="exercicis/[id]" options={{ title: 'Exercici' }} />
+      <Stack.Screen name="records" options={{ title: 'Rècords personals' }} />
+      <Stack.Screen name="activitats" options={{ title: 'Altres activitats' }} />
+      <Stack.Screen name="exercicis/nou" options={{ title: 'Exercici propi' }} />
     </Stack>
     <StorageBanner />
     </View>

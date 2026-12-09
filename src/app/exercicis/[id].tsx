@@ -1,5 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Pressable, TextInput, View } from 'react-native';
+import { Linking, Pressable, TextInput, View } from 'react-native';
+
+import { BodyMap } from '@/components/body-map';
 
 import { ExerciseImage, ExerciseThumb } from '@/components/exercise-image';
 import { TechniqueBox } from '@/components/technique';
@@ -10,6 +12,9 @@ import { useDayName, useStore } from '@/data/store';
 import { formatDate } from '@/logic/dates';
 import { fmtSeconds } from '@/logic/format';
 import { formatSets, lastLogs, suggestFor } from '@/logic/progression';
+import { musclesFor } from '@/logic/muscles';
+import { techniqueOf } from '@/data/technique';
+import { videoSearchUrl } from '@/data/videos';
 
 /** Fitxa d'un exercici: com es fa, com el tens en el pla i què vas fer l'últim dia. */
 export default function ExerciciFitxa() {
@@ -34,6 +39,10 @@ export default function ExerciciFitxa() {
   const similar = catalog()
     .filter((e) => e.id !== ex.id && muscle && muscleOf(e.id) === muscle)
     .slice(0, 6);
+  const mm = musclesFor(ex.id);
+  const levels = Object.fromEntries([...mm.secondary.map((m) => [m, 0.4]), ...(mm.primary ? [[mm.primary, 1]] : [])]);
+  const own = ex.id.startsWith('custom-');
+  const hasTechnique = !!techniqueOf(ex.id);
   const unit = planned.kind === 'time' ? 's' : planned.perSide ? 'reps per costat' : 'reps';
 
   return (
@@ -47,9 +56,34 @@ export default function ExerciciFitxa() {
           </Txt>
           <ExerciseImage id={ex.id} height={230} showLabel />
           <TechniqueBox id={ex.id} initiallyOpen />
-          {ex.cue && <Txt style={{ fontSize: 14 }}>💡 {ex.cue}</Txt>}
+          {ex.cue && (
+            <Txt style={{ fontSize: 14 }}>
+              {own && !hasTechnique ? '📝 Com es fa: ' : '💡 '}
+              {ex.cue}
+            </Txt>
+          )}
           {ex.alternative && <Txt muted style={{ fontSize: 13 }}>↔︎ {ex.alternative}</Txt>}
+          <Button
+            small
+            variant="secondary"
+            title="▶ Veure vídeo de com es fa"
+            onPress={() => Linking.openURL(videoSearchUrl(ex.id, ex.name)).catch(() => {})}
+          />
+          {own && (
+            <Button small variant="ghost" title="✎ Editar el meu exercici" onPress={() => router.push({ pathname: '/exercicis/nou', params: { id: ex.id } })} />
+          )}
         </Card>
+
+        {mm.primary && (
+          <Card>
+            <Label>Músculs que treballa</Label>
+            <BodyMap
+              levels={levels}
+              height={180}
+              legend={`Fosc: ${mm.primary.toLowerCase()}${mm.secondary.length ? ` · clar: ${mm.secondary.map((m) => m.toLowerCase()).join(', ')}` : ''}`}
+            />
+          </Card>
+        )}
 
         <Card>
           <Label>{days.length ? `En el teu pla · ${days.map((d) => dayName(d.key)).join(', ')}` : 'No està en el teu pla'}</Label>

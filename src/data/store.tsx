@@ -1,15 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { getDay, getDays, plannedSets, setActivePlan, type DayKey, type Exercise } from './plan';
+import { getDay, getDays, setActivePlan, type DayKey, type Exercise } from './plan';
 import { loadState } from './migrate';
 import { EMPTY_STATE, type ActiveWorkout, type AppState, type BodyEntry, type MeasureEntry, type Settings, type Workout } from './types';
 import { localDateKey, weekOfBlock } from '@/logic/dates';
 import { lastLog, suggestFor } from '@/logic/progression';
 import { nextBlockDays } from '@/logic/blocks';
-import { warmupRamp } from '@/logic/plates';
 import { protectStorage } from '@/logic/storage';
+import type { ActiveActivity, Activity, ActivityType } from './activities';
 import { draftToLog } from './draft';
+import { planToday } from './today';
 
 const fmtInput = (n: number) => String(n).replace('.', ',');
 
@@ -40,7 +41,7 @@ type Store = {
   markBackup: () => void;
   markReleaseSeen: (id: string) => void;
   state: AppState;
-  startWorkout: (dayKey: DayKey, opts: { quick: boolean; deload: boolean }) => void;
+  startWorkout: (dayKey: DayKey, opts: { quick: boolean; deload: boolean; minutes?: number | null }) => void;
   /** `undoable`: es pot desfer amb undoActive (accions, no cada tecla) */
   updateActive: (fn: (a: ActiveWorkout) => ActiveWorkout, undoable?: boolean) => void;
   undoActive: () => void;
@@ -63,6 +64,14 @@ type Store = {
   addExerciseToActive: (ex: Exercise) => void;
   /** Canvia un exercici de la sessió per un altre (només per a hui) */
   swapActiveExercise: (index: number, ex: Exercise) => void;
+  /** Crea o modifica un exercici propi (també on aparega en el pla) */
+  saveCustomExercise: (ex: Exercise) => void;
+  deleteCustomExercise: (id: string) => void;
+  saveActivity: (a: Activity) => void;
+  deleteActivity: (id: string) => void;
+  saveActivityType: (t: ActivityType) => void;
+  deleteActivityType: (id: string) => void;
+  setActiveActivity: (a: ActiveActivity | null) => void;
 };
 
 
@@ -129,24 +138,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         dayKey,
         week: weekOfBlock(startDate, today),
         startedAt: new Date().toISOString(),
-        quick: opts.quick,
+        quick: opts.quick || opts.minutes != null,
         deload: opts.deload,
         notes: '',
-        exercises: day.exercises.map((ex, i) => {
-          const n = plannedSets(ex, opts);
-          const suggestion = suggestFor(ex, lastLog(s.workouts, ex.id));
-          const weight = suggestion.weight != null ? fmtInput(suggestion.weight) : '';
-          const warm = s.settings.warmupSets && suggestion.weight ? warmupRamp(ex, suggestion.weight, s.settings.plates) : [];
-          return {
+        minutes: opts.minutes ?? null,
+        exercises: planToday(day.exercises, opts, s).map(({ ex, sets: n, warmups: warm, weight, dropped }, i) => ({
             exerciseId: ex.id,
             pain: false,
+            // Els exercicis que no caben es deixen saltats, però es poden fer igualment
+            skipped: dropped ? true : undefined,
             group: supersetGroup(day.exercises, i),
             sets: [
               ...warm.map((w) => ({ weight: fmtInput(w.weight), reps: String(w.reps), done: false, kind: 'warmup' as const })),
               ...Array.from({ length: n }, () => ({ weight, reps: '', done: false })),
             ],
-          };
-        }),
+          })),
       };
       return { ...s, startDate, active };
     });
@@ -286,6 +292,47 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const saveCustomExercise = useCallback((ex: Exercise) => {
+    setState((s) => {
+      const exists = s.customExercises.some((c) => c.id === ex.id);
+      const customExercises = exists ? s.customExercises.map((c) => (c.id === ex.id ? ex : c)) : [...s.customExercises, ex];
+      // Si ja està en el pla, s'actualitzen el nom, el múscul, el material i la tècnica (no les sèries)
+      const customDays = s.customDays
+        ? Object.fromEntries(
+            Object.entries(s.customDays).map(([k, list]) => [
+              k,
+              list?.map((e) => (e.id === ex.id ? { ...e, name: ex.name, muscle: ex.muscle, load: ex.load, kind: ex.kind, cue: ex.cue } : e)),
+            ]),
+          )
+        : s.customDays;
+      return { ...s, customExercises, customDays };
+    });
+  }, []);
+
+  const deleteCustomExercise = useCallback((id: string) => {
+    setState((s) => ({ ...s, customExercises: s.customExercises.filter((c) => c.id !== id) }));
+  }, []);
+
+  const saveActivity = useCallback((a: Activity) => {
+    setState((s) => {
+      const exists = s.activities.some((x) => x.id === a.id);
+      const activities = exists ? s.activities.map((x) => (x.id === a.id ? a : x)) : [...s.activities, a];
+      return { ...s, activities: activities.sort((x, y) => x.date.localeCompare(y.date)) };
+    });
+  }, []);
+  const deleteActivity = useCallback((id: string) => setState((s) => ({ ...s, activities: s.activities.filter((x) => x.id !== id) })), []);
+  const saveActivityType = useCallback((t: ActivityType) => {
+    setState((s) => ({
+      ...s,
+      activityTypes: s.activityTypes.some((x) => x.id === t.id) ? s.activityTypes.map((x) => (x.id === t.id ? t : x)) : [...s.activityTypes, t],
+    }));
+  }, []);
+  const deleteActivityType = useCallback(
+    (id: string) => setState((s) => ({ ...s, activityTypes: s.activityTypes.filter((x) => x.id !== id) })),
+    [],
+  );
+  const setActiveActivity = useCallback((a: ActiveActivity | null) => setState((s) => ({ ...s, activeActivity: a })), []);
+
   const resetPlan = useCallback(() => setState((s) => ({ ...s, customDays: null })), []);
 
   const addExerciseToActive = useCallback((ex: Exercise) => {
@@ -364,8 +411,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       resetPlan,
       addExerciseToActive,
       swapActiveExercise,
+      saveCustomExercise,
+      deleteCustomExercise,
+      saveActivity,
+      deleteActivity,
+      saveActivityType,
+      deleteActivityType,
+      setActiveActivity,
     }),
-    [ready, saveError, loadError, storageProtected, markBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, resetPlan, addExerciseToActive, swapActiveExercise],
+    [ready, saveError, loadError, storageProtected, markBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

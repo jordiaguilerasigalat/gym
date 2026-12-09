@@ -174,6 +174,23 @@ export default function Ajustos() {
           L’esforç ajuda a decidir quan pujar pes. Les sèries d’escalfament (50 %, 70 % i 85 % del pes) s’afigen soles als exercicis principals i no
           compten per als rècords.
         </Txt>
+        <Label>Descansos</Label>
+        <Row style={{ flexWrap: 'wrap' }}>
+          {(
+            [
+              ['curt', 'Més curts'],
+              ['normal', 'Els del pla'],
+              ['llarg', 'Més llargs'],
+            ] as const
+          ).map(([v, l]) => (
+            <Toggle key={v} label={l} value={(settings.restScale ?? 'normal') === v} onChange={() => updateSettings({ restScale: v })} />
+          ))}
+        </Row>
+        <Toggle label="Descans intel·ligent" value={settings.smartRest ?? true} onChange={(v) => updateSettings({ smartRest: v })} />
+        <Txt muted style={{ fontSize: 13 }}>
+          Cada exercici té el seu descans: 2–3 min en els grans (esquat, banca, rem…) i 60–90 s en els aïllats. Amb el descans intel·ligent,
+          si una sèrie t’ha costat molt (RIR 0–1) se’n sumen 30 s, i si un accessori t’ha resultat fàcil (RIR 3+) se’n lleven 15.
+        </Txt>
         <Label>Barra i discos del teu gimnàs</Label>
         <Row style={{ flexWrap: 'wrap' }}>
           {[20, 15, 10].map((b) => (
@@ -327,6 +344,23 @@ export default function Ajustos() {
           variant="secondary"
           title="Tornar a la setmana 1 del mateix bloc"
           onPress={() => confirm('Reiniciar setmanes', 'La setmana 1 començarà hui, amb el mateix pla. L’historial es manté.', 'Reiniciar', resetBlock)}
+        />
+      </Card>
+      <Card>
+        <H2>Si l’app va malament</H2>
+        <Txt muted style={{ fontSize: 13 }}>
+          Torna a descarregar l’app des de zero. No esborra res teu: entrenaments, pes, fotos i ajustos es queden com estan.
+        </Txt>
+        <Button
+          variant="secondary"
+          title="Reparar l’app"
+          onPress={() =>
+            confirm('Reparar l’app', 'Es tornarà a descarregar l’app. Les teues dades no es toquen.', 'Reparar', () => {
+              const repair = (globalThis as { __gymRepair?: () => void }).__gymRepair;
+              if (repair) repair();
+              else (globalThis as { location?: { reload: () => void } }).location?.reload();
+            })
+          }
         />
       </Card>
       <View style={{ height: 8 }} />

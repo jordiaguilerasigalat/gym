@@ -12,6 +12,7 @@ import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
 import { fmtSeconds, parseNum } from '@/logic/format';
 import { weightStep } from '@/logic/plates';
 import { lastLogs, suggestFor } from '@/logic/progression';
+import { restFor } from '@/logic/time';
 import { BigInput } from './inputs';
 import { PlateHint } from './plates';
 import { targetReps, workIndex } from './session';
@@ -79,7 +80,7 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
           {manual ? ' · triat per tu' : ''}
           {draft.group ? ` · superserie ${draft.group}` : ''}
         </Label>
-        <Txt muted style={{ fontSize: 13 }}>descans {fmtSeconds(isWarm ? Math.min(60, ex.restSec) : ex.restSec)}</Txt>
+        <Txt muted style={{ fontSize: 13 }}>descans {fmtSeconds(restFor(ex, set.kind, state.settings.restScale))}</Txt>
       </Row>
       <H2 style={{ fontSize: big ? 25 : 21, lineHeight: big ? 31 : 27 }}>{ex.name}</H2>
       {others.length > 0 && (

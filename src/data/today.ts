@@ -1,0 +1,49 @@
+// Què toca fer hui: sèries, escalfament i pes proposat, ajustat als modes i al temps disponible.
+import { getExercise, plannedSets, type Exercise } from './plan';
+import type { AppState } from './types';
+import { warmupRamp } from '@/logic/plates';
+import { lastLog, suggestFor } from '@/logic/progression';
+import { estimateSec, fitToTime, paceFactor, workoutEstimateSec, type PlanItem } from '@/logic/time';
+
+export type TodayOpts = { quick: boolean; deload: boolean; minutes?: number | null };
+export type TodayItem = {
+  ex: Exercise;
+  sets: number;
+  warmups: { weight: number; reps: number }[];
+  weight: string;
+  /** No cap en el temps: es deixa saltat (amb les sèries del pla, per si es vol fer) */
+  dropped?: boolean;
+};
+
+const fmtInput = (n: number) => String(n).replace('.', ',');
+
+export function planToday(exercises: Exercise[], opts: TodayOpts, s: AppState): TodayItem[] {
+  return planTodayInfo(exercises, opts, s).items;
+}
+
+/** Igual que planToday, però amb la durada estimada i què s'ha retallat per falta de temps. */
+export function planTodayInfo(
+  exercises: Exercise[],
+  opts: TodayOpts,
+  s: AppState,
+): { items: TodayItem[]; estimateSec: number; changes: string[]; fits: boolean; pace: number } {
+  // El teu ritme real (últimes sessions): els minuts que tens es corregeixen amb ell
+  const pace = paceFactor(s.workouts, (w) => workoutEstimateSec(w, getExercise));
+  const scale = s.settings.restScale ?? 'normal';
+  const base = exercises.map((ex) => {
+    const suggestion = suggestFor(ex, lastLog(s.workouts, ex.id));
+    const warmups = s.settings.warmupSets && suggestion.weight ? warmupRamp(ex, suggestion.weight, s.settings.plates) : [];
+    // Amb un temps límit no es retalla per «pressa»: ho decideix el càlcul de temps
+    const sets = plannedSets(ex, { quick: opts.minutes != null ? false : opts.quick, deload: opts.deload });
+    return { ex, sets, warmups, weight: suggestion.weight != null ? fmtInput(suggestion.weight) : '' };
+  });
+  const asPlan = (list: typeof base): PlanItem[] => list.map((b) => ({ ex: b.ex, sets: b.sets, warmups: b.warmups.length }));
+  if (opts.minutes == null) {
+    return { items: base, estimateSec: estimateSec(asPlan(base), scale) * pace, changes: [], fits: true, pace };
+  }
+  const fit = fitToTime(asPlan(base), opts.minutes / pace, scale);
+  const items = base.map((b, i) =>
+    fit.items[i].sets === 0 ? { ...b, warmups: [], dropped: true } : { ...b, sets: fit.items[i].sets, warmups: fit.items[i].warmups ? b.warmups : [] },
+  );
+  return { items, estimateSec: estimateSec(fit.items, scale) * pace, changes: fit.changes, fits: fit.fits, pace };
+}

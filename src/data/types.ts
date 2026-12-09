@@ -1,8 +1,12 @@
+import type { ActiveActivity, Activity, ActivityType } from './activities';
 import { CHANGELOG } from './changelog';
 import type { CustomDays, DayKey, Exercise } from './plan';
 
 /** Sèrie guardada. En exercicis per temps, `reps` són segons. */
 export type SetKind = 'warmup' | 'drop' | 'failure';
+
+/** Durada dels descansos respecte a la del pla */
+export type RestScale = 'curt' | 'normal' | 'llarg';
 
 export type SetLog = {
   weight: number;
@@ -87,6 +91,8 @@ export type ActiveWorkout = {
   focus?: number | null;
   /** Rècord batut en la sèrie acabada de fer */
   pr?: { text: string } | null;
+  /** Minuts disponibles triats en començar (mode «tinc poc temps») */
+  minutes?: number | null;
 };
 
 /** Registre diari del cos i hàbits (tot opcional). */
@@ -127,6 +133,12 @@ export type AppState = {
   measures: MeasureEntry[];
   /** Última entrada de novetats que s'ha vist (null = usuari nou) */
   seenRelease?: string | null;
+  /** Altres activitats: córrer, bici, el·líptica... */
+  activities: Activity[];
+  /** Tipus d'activitat creats per l'usuari */
+  activityTypes: ActivityType[];
+  /** Activitat amb el cronòmetre en marxa */
+  activeActivity: ActiveActivity | null;
 };
 
 /** Mesures del cos en cm (opcionals) */
@@ -156,6 +168,10 @@ export type Settings = {
   bigText: boolean;
   /** Objectiu diari de proteïna (g) */
   proteinTarget: number;
+  /** Descansos més curts o més llargs que els del pla */
+  restScale: RestScale;
+  /** Allargar el descans si la sèrie ha costat molt (RIR 0–1) */
+  smartRest: boolean;
 };
 
 export type PlateSettings = {
@@ -201,6 +217,8 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'auto',
   bigText: false,
   proteinTarget: 140,
+  restScale: 'normal',
+  smartRest: true,
 };
 
 export const DEFAULT_KCAL = 2300;
@@ -220,6 +238,9 @@ export const EMPTY_STATE: AppState = {
   lastBackupAt: null,
   block: 1,
   measures: [],
+  activities: [],
+  activityTypes: [],
+  activeActivity: null,
   // Una instal·lació nova no ha de veure novetats antigues
   seenRelease: CHANGELOG[0]?.id ?? null,
 };

@@ -3,6 +3,25 @@ import { Image, Pressable, Text, View, type StyleProp, type ViewStyle } from 're
 
 import { useColors } from '@/constants/theme';
 import { EXERCISE_IMAGES } from '@/data/images';
+import { exercisePhotoUrl, onExercisePhotoChange } from '@/logic/photos';
+
+/** Foto feta per l'usuari per a un exercici propi (només en este mòbil). */
+export function useExercisePhoto(id: string): string | null {
+  const [url, setUrl] = useState<{ id: string; url: string | null } | null>(null);
+  const custom = id.startsWith('custom-');
+  useEffect(() => {
+    if (!custom) return;
+    let alive = true;
+    const load = () => exercisePhotoUrl(id).then((u) => alive && setUrl({ id, url: u }), () => {});
+    load();
+    const off = onExercisePhotoChange(load);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [id, custom]);
+  return url && url.id === id ? url.url : null;
+}
 
 export function hasExerciseImage(id: string) {
   return !!EXERCISE_IMAGES[id];
@@ -27,6 +46,7 @@ export function ExerciseImage({
 }) {
   const c = useColors();
   const frames = EXERCISE_IMAGES[id];
+  const own = useExercisePhoto(id);
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(true);
 
@@ -36,7 +56,14 @@ export function ExerciseImage({
     return () => clearInterval(t);
   }, [frames, playing]);
 
-  if (!frames) return null;
+  if (!frames) {
+    if (!own) return null;
+    return (
+      <View style={[{ height, width: width ?? '100%', borderRadius: 12, overflow: 'hidden', backgroundColor: c.input }, style]}>
+        <Image source={{ uri: own }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+      </View>
+    );
+  }
 
   return (
     <Pressable
@@ -77,7 +104,9 @@ export function ExerciseImage({
 export function ExerciseThumb({ id, size = 52 }: { id: string; size?: number }) {
   const c = useColors();
   const frames = EXERCISE_IMAGES[id];
+  const own = useExercisePhoto(id);
   if (!frames) {
+    if (own) return <Image source={{ uri: own }} resizeMode="cover" style={{ width: size, height: size, borderRadius: 8, backgroundColor: c.input }} />;
     return <View style={{ width: size, height: size, borderRadius: 8, backgroundColor: c.input }} />;
   }
   return <Image source={frames[1]} resizeMode="cover" style={{ width: size, height: size, borderRadius: 8, backgroundColor: c.input }} />;

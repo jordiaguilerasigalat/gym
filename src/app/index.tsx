@@ -8,6 +8,9 @@ import { ExerciseThumb } from '@/components/exercise-image';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
 import { getDays, getDay, type DayKey } from '@/data/plan';
+import { planTodayInfo } from '@/data/today';
+import { activityType } from '@/data/activities';
+import { fmtMinutes } from '@/logic/time';
 import { BLOCK_META, blockFinished, blockKind, deloadAdvice, isDeloadWeek, weekInfo } from '@/logic/blocks';
 import { confirm } from '@/logic/confirm';
 import { useDayName, useStore } from '@/data/store';
@@ -29,7 +32,7 @@ export default function Home() {
   const goal = Math.max(1, state.settings.trainingWeekdays.length);
 
   const [picked, setPicked] = useState<DayKey | null>(null);
-  const [quick, setQuick] = useState(false);
+  const [minutes, setMinutes] = useState<number | null>(null);
   const [deloadChoice, setDeload] = useState<boolean | null>(null);
   const dayKey = picked ?? next;
   const day = getDay(dayKey)!;
@@ -58,8 +61,11 @@ export default function Home() {
   const review = currentReview(state, todayKey);
   const reviewPending = review && !('pending' in review) && !review.done ? review : null;
 
+  const today_ = planTodayInfo(day.exercises, { quick: false, deload, minutes }, state);
+  const plannedOf = new Map(today_.items.map((it) => [it.ex.id, it]));
+
   const start = () => {
-    startWorkout(dayKey, { quick, deload });
+    startWorkout(dayKey, { quick: false, deload, minutes });
     router.push('/entrenament');
   };
 
@@ -73,6 +79,13 @@ export default function Home() {
         )}
       </View>
 
+      {state.activeActivity && (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/activitats')}>
+          <Notice tone="up">
+            {`${activityType(state.activityTypes, state.activeActivity.typeId).emoji} ${activityType(state.activityTypes, state.activeActivity.typeId).name} en marxa · toca per a acabar-la`}
+          </Notice>
+        </Pressable>
+      )}
       <WhatsNew />
       {!state.active && <BackupReminder />}
 
@@ -188,6 +201,9 @@ export default function Home() {
           <View style={{ gap: 6 }}>
             {day.exercises.map((ex, i) => {
               const s = suggestFor(ex, lastLogs(state.workouts, ex.id));
+              const plan = plannedOf.get(ex.id);
+              const out = !!plan?.dropped;
+              const sets = plan && !out ? plan.sets : ex.sets;
               return (
                 <Pressable
                   key={ex.id}
@@ -198,9 +214,10 @@ export default function Home() {
                   <Txt muted style={{ width: 18 }}>{i + 1}.</Txt>
                   <ExerciseThumb id={ex.id} size={40} />
                   <View style={{ flex: 1 }}>
-                    <Txt numberOfLines={1}>{ex.name}</Txt>
+                    <Txt numberOfLines={1} style={out ? { textDecorationLine: 'line-through', opacity: 0.55 } : undefined}>{ex.name}</Txt>
                     <Txt muted style={{ fontSize: 13 }}>
-                      {ex.sets} × {ex.repMin}–{ex.repMax}
+                      {out ? 'no cap en el temps · ' : ''}
+                      {sets} × {ex.repMin}–{ex.repMax}
                       {ex.kind === 'time' ? ' s' : ''}
                       {s.weight != null ? ` · ${String(s.weight).replace('.', ',')} kg` : ''}
                       {s.tone === 'up' ? ' ⬆︎' : ''}
@@ -212,11 +229,27 @@ export default function Home() {
             })}
           </View>
 
+          <Label>Quant de temps tens?</Label>
+          <Row style={{ flexWrap: 'wrap' }}>
+            {([null, 60, 45, 30] as const).map((m) => (
+              <Toggle key={String(m)} label={m == null ? 'Tot el pla' : `${m} min`} value={minutes === m} onChange={() => setMinutes(m)} />
+            ))}
+          </Row>
+          <Txt muted style={{ fontSize: 13 }}>
+            Durada estimada: {fmtMinutes(today_.estimateSec)}
+            {state.workouts.some((w) => w.activeSec) ? ' (al teu ritme)' : ''}.
+            {minutes != null && today_.changes.length === 0 ? ' Hi cap tot el pla.' : ''}
+          </Txt>
+          {minutes != null && today_.changes.length > 0 && (
+            <Notice tone="keep">
+              {`Per a acabar en ${minutes} min es retalla el final i es mantenen els exercicis principals:\n`}
+              {today_.changes.map((ch) => `• ${ch}`).join('\n')}
+              {today_.fits ? '' : '\nTot i així anirà just: descansa el mínim.'}
+            </Notice>
+          )}
           <Row style={{ flexWrap: 'wrap', marginTop: Spacing.xs }}>
-            <Toggle label="Vaig amb pressa" value={quick} onChange={setQuick} />
             <Toggle label="Descàrrega" value={deload} onChange={setDeload} />
           </Row>
-          {quick && <Txt muted style={{ fontSize: 13 }}>Es retalla 1 sèrie dels exercicis 5 i 6.</Txt>}
           <Button title={`Començar: ${dayName(dayKey)}`} onPress={start} />
         </Card>
       )}
@@ -231,6 +264,8 @@ export default function Home() {
         <Button style={{ flex: 1 }} variant="secondary" title="Exercicis" onPress={() => router.push('/exercicis')} />
         <Button style={{ flex: 1 }} variant="secondary" title="Ajustos" onPress={() => router.push('/ajustos')} />
       </Row>
+
+      <Button variant="secondary" title="🏃 Altra activitat: córrer, bici, el·líptica…" onPress={() => router.push('/activitats')} />
 
       {last && (
         <Txt muted style={{ textAlign: 'center', fontSize: 13 }}>
