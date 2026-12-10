@@ -64,6 +64,7 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
   const [editNote, setEditNote] = useState(false);
   const [swapping, setSwapping] = useState<'list' | 'search' | null>(null);
   const [choosing, setChoosing] = useState(false);
+  const [showMore, setShowMore] = useState(false);
   // Canviar també al pla (per a sempre), si al teu gimnàs no es pot fer
   const [forever, setForever] = useState(false);
   const inPlan = getDays().some((d) => d.exercises.some((e) => e.id === ex.id));
@@ -151,42 +152,55 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
           })}
         </View>
       )}
-      {partner.length > 0 && <Txt muted style={{ fontSize: 13 }}>🔗 Alterna amb: {partner.join(', ')} (sense descans entre ells)</Txt>}
-      <ExerciseImage id={ex.id} height={big ? 160 : 190} />
-      {history.length === 0 && !isWarm && (
-        <Notice tone="first">
-          {`🆕 Exercici nou per a tu: mira el vídeo o «Com es fa» abans de la 1a sèrie. La 1a sèrie és per a aprendre el moviment; ${ex.load === 'corporal' ? 'no cal posar pes: només compten les repeticions.' : 'ajusta el pes a partir de la 2a.'}${ex.cue ? `\nClau: ${ex.cue}` : ''}`}
-        </Notice>
+      {swapping === 'list' && (
+        <View style={{ gap: 6, borderTopWidth: 1, borderColor: c.border, paddingTop: 8 }}>
+          <Txt style={{ fontWeight: '700' }}>Canviar per un altre de {muscle?.toLowerCase() ?? 'la mateixa zona'}:</Txt>
+          {inPlan && (
+            <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+              <Toggle label="Només hui" value={!forever} onChange={() => setForever(false)} />
+              <Toggle label={`Sempre${place ? ` a ${place.name}` : ''}`} value={forever} onChange={() => setForever(true)} />
+            </Row>
+          )}
+          <Txt muted style={{ fontSize: 12 }}>
+            {forever
+              ? `Cada vegada que entrenes${place ? ` a ${place.name}` : ''} faràs el nou, amb les mateixes sèries i repeticions. L’historial de l’antic es manté i ho pots desfer en Ajustos → Llocs d’entrenament.`
+              : 'Màquina ocupada? Canvia’l per a esta sessió; la pròxima vegada tornarà a eixir el del pla. Si només vols esperar, usa «Fer-ne un altre ara».'}
+          </Txt>
+          {alternatives.map((alt) => (
+            <Pressable
+              key={alt.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Canviar per ${alt.name}`}
+              onPress={() => swapTo(alt)}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.6 : 1 })}>
+              <ExerciseThumb id={alt.id} size={40} />
+              <View style={{ flex: 1 }}>
+                <Txt>{alt.name}</Txt>
+                <Txt muted style={{ fontSize: 12 }}>{LOAD_LABEL[alt.load]}</Txt>
+              </View>
+              <Txt style={{ color: c.accent }}>⇄</Txt>
+            </Pressable>
+          ))}
+          <Row>
+            <Button small variant="secondary" title="🔍 Buscar un altre" onPress={() => setSwapping('search')} />
+            <Button small variant="ghost" title="Cancel·lar" onPress={() => setSwapping(null)} />
+          </Row>
+        </View>
       )}
-      {history.length === 0 && (
-        <Button
-          small
-          variant="secondary"
-          title="▶ Veure vídeo de com es fa"
-          onPress={() => Linking.openURL(videoSearchUrl(ex.id, ex.name)).catch(() => {})}
+      {swapping === 'search' && (
+        <ExercisePicker
+          title={`Canviar «${ex.name}» per…`}
+          exclude={used}
+          onPick={swapTo}
+          onCancel={() => setSwapping(null)}
         />
       )}
-      <TechniqueBox key={`${ex.id}-${history.length === 0}`} id={ex.id} initiallyOpen={history.length === 0 && k === 0 && !isWarm} />
-
-      {note && !editNote ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Editar la nota de l’exercici" onPress={() => setEditNote(true)}>
-          <Notice tone="first">📝 {note}</Notice>
-        </Pressable>
-      ) : editNote ? (
-        <View style={{ gap: 6 }}>
-          <TextInput
-            autoFocus
-            accessibilityLabel="Nota de l’exercici"
-            value={note}
-            onChangeText={(t) => setExerciseNote(ex.id, t)}
-            placeholder="Seient a l’altura 4, agarre ample…"
-            placeholderTextColor={c.textSecondary}
-            style={{ color: c.text, backgroundColor: c.input, borderRadius: 10, padding: 10, fontSize: 15 }}
-          />
-          <Button small variant="secondary" title="Fet" onPress={() => setEditNote(false)} />
-        </View>
-      ) : null}
-
+      {partner.length > 0 && <Txt muted style={{ fontSize: 13 }}>🔗 Alterna amb: {partner.join(', ')} (sense descans entre ells)</Txt>}
+      {history.length === 0 && !isWarm && k === 0 && (
+        <Notice tone="first">
+          {`🆕 Primera vegada: mira la foto i «Com es fa» (davall). La 1a sèrie és per a aprendre el moviment; ${ex.load === 'corporal' ? 'no cal posar pes: només compten les repeticions.' : `ajusta el pes a partir de la 2a.${/tanteja/i.test(ex.start) ? '' : ` Inici recomanat: ${ex.start}.`}`}`}
+        </Notice>
+      )}
       <Txt style={big ? { fontSize: 18, lineHeight: 24 } : undefined}>
         <Txt style={{ fontWeight: '800', color: isWarm ? c.warning : c.accent, fontSize: big ? 18 : 15 }}>
           {isWarm
@@ -209,7 +223,7 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
           </Text>
         </View>
       )}
-      {k === 0 && !isWarm && !(cap != null && suggestion.weight != null && suggestion.weight > cap) && <Notice tone={suggestion.tone}>{suggestion.text}</Notice>}
+      {k === 0 && !isWarm && history.length > 0 && !(cap != null && suggestion.weight != null && suggestion.weight > cap) && <Notice tone={suggestion.tone}>{suggestion.text}</Notice>}
       {!draft.sets.some((st) => st.done && st.kind !== 'warmup') && cap != null && suggestion.weight != null && suggestion.weight >= cap && (
         <Notice tone="keep">
           {`Ja arribes ${ex.load === 'barra' ? `al màxim de la teua barra (${fmtNum(cap)} kg amb discos)` : `a les manuelles de ${fmtNum(cap)} kg`}. En lloc de pujar pes: puja repeticions (fins a ${ex.repMax + 5}), baixa en 3 segons i fes una pausa d’1 s abaix. Quan ho aconseguisques, passa a una variant més difícil amb «⇄ Canviar exercici»${ex.perSide ? '' : ' (per exemple, a una cama o a un braç)'}.`}
@@ -273,67 +287,75 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
       {set.startedAt ? (
         <Button title="✓ Sèrie feta" onPress={onDone} style={{ minHeight: big ? 72 : 60 }} />
       ) : (
-        <Row>
-          <Button style={{ flex: 1, minHeight: big ? 72 : 60 }} title="▶ Començar sèrie" onPress={onStart} />
-          <Button style={{ flex: 1, minHeight: big ? 72 : 60 }} variant="secondary" title="✓ Ja feta" onPress={onDone} />
-        </Row>
-      )}
-      <Row style={{ flexWrap: 'wrap' }}>
-        <Button small variant="secondary" title="↻ Repetir sèrie" onPress={onRepeat} />
-        {!isWarm && !(ex.load === 'corporal' && !((parseNum(set.weight) ?? 0) > 0)) && <Button small variant="secondary" title="↓ Descendent" onPress={onDrop} />}
-        <Button small variant="secondary" title="⏭ Saltar exercici" onPress={onSkip} />
-      </Row>
-      {swapping === 'list' && (
-        <View style={{ gap: 6, borderTopWidth: 1, borderColor: c.border, paddingTop: 8 }}>
-          <Txt style={{ fontWeight: '700' }}>Canviar per un altre de {muscle?.toLowerCase() ?? 'la mateixa zona'}:</Txt>
-          {inPlan && (
-            <Row style={{ flexWrap: 'wrap', gap: 6 }}>
-              <Toggle label="Només hui" value={!forever} onChange={() => setForever(false)} />
-              <Toggle label={`Sempre${place ? ` a ${place.name}` : ''}`} value={forever} onChange={() => setForever(true)} />
-            </Row>
-          )}
-          <Txt muted style={{ fontSize: 12 }}>
-            {forever
-              ? `Cada vegada que entrenes${place ? ` a ${place.name}` : ''} faràs el nou, amb les mateixes sèries i repeticions. L’historial de l’antic es manté i ho pots desfer en Ajustos → Llocs d’entrenament.`
-              : 'Màquina ocupada? Canvia’l per a esta sessió; la pròxima vegada tornarà a eixir el del pla. Si només vols esperar, usa «Fer-ne un altre ara».'}
-          </Txt>
-          {alternatives.map((alt) => (
-            <Pressable
-              key={alt.id}
-              accessibilityRole="button"
-              accessibilityLabel={`Canviar per ${alt.name}`}
-              onPress={() => swapTo(alt)}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.6 : 1 })}>
-              <ExerciseThumb id={alt.id} size={40} />
-              <View style={{ flex: 1 }}>
-                <Txt>{alt.name}</Txt>
-                <Txt muted style={{ fontSize: 12 }}>{LOAD_LABEL[alt.load]}</Txt>
-              </View>
-              <Txt style={{ color: c.accent }}>⇄</Txt>
-            </Pressable>
-          ))}
+        ex.kind === 'time' ? (
           <Row>
-            <Button small variant="secondary" title="🔍 Buscar un altre" onPress={() => setSwapping('search')} />
-            <Button small variant="ghost" title="Cancel·lar" onPress={() => setSwapping(null)} />
+            <Button style={{ flex: 1, minHeight: big ? 72 : 60 }} title="▶ Començar" onPress={onStart} />
+            <Button style={{ flex: 1, minHeight: big ? 72 : 60 }} variant="secondary" title="✓ Ja feta" onPress={onDone} />
           </Row>
-        </View>
+        ) : (
+          <Row>
+            <Button style={{ flex: 2, minHeight: big ? 72 : 60 }} title="✓ Sèrie feta" onPress={onDone} />
+            <Button style={{ flex: 1, minHeight: big ? 72 : 60 }} variant="secondary" title="⏱ Crono" onPress={onStart} />
+          </Row>
+        )
       )}
-      {swapping === 'search' && (
-        <ExercisePicker
-          title={`Canviar «${ex.name}» per…`}
-          exclude={used}
-          onPick={swapTo}
-          onCancel={() => setSwapping(null)}
+
+      {/* Com es fa: foto, vídeo i tècnica (davall dels botons perquè la sèrie es marque sense moure la pantalla) */}
+      <ExerciseImage id={ex.id} height={big ? 150 : 170} />
+      {history.length === 0 && (
+        <Button
+          small
+          variant="secondary"
+          title="▶ Veure vídeo de com es fa"
+          onPress={() => Linking.openURL(videoSearchUrl(ex.id, ex.name)).catch(() => {})}
         />
       )}
+      <TechniqueBox key={`${ex.id}-${history.length === 0}`} id={ex.id} initiallyOpen={history.length === 0 && k === 0 && !isWarm} />
+
+      {note && !editNote ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Editar la nota de l’exercici" onPress={() => setEditNote(true)}>
+          <Notice tone="first">📝 {note}</Notice>
+        </Pressable>
+      ) : editNote ? (
+        <View style={{ gap: 6 }}>
+          <TextInput
+            autoFocus
+            accessibilityLabel="Nota de l’exercici"
+            value={note}
+            onChangeText={(t) => setExerciseNote(ex.id, t)}
+            placeholder="Seient a l’altura 4, agarre ample…"
+            placeholderTextColor={c.textSecondary}
+            style={{ color: c.text, backgroundColor: c.input, borderRadius: 10, padding: 10, fontSize: 15 }}
+          />
+          <Button small variant="secondary" title="Fet" onPress={() => setEditNote(false)} />
+        </View>
+      ) : null}
+
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showMore }}
+        onPress={() => setShowMore((v) => !v)}
+        style={{ paddingVertical: 4 }}>
+        <Txt style={{ color: c.accent, fontWeight: '600' }}>{showMore ? '▾' : '▸'} Més opcions: repetir, descendent, saltar, al fallo, molèstia, nota</Txt>
+      </Pressable>
+      {showMore && (
+        <View style={{ gap: Spacing.xs }}>
+      <Row style={{ flexWrap: 'wrap' }}>
+          <Button small variant="secondary" title="↻ Repetir sèrie" onPress={onRepeat} />
+          {!isWarm && !(ex.load === 'corporal' && !((parseNum(set.weight) ?? 0) > 0)) && <Button small variant="secondary" title="↓ Descendent" onPress={onDrop} />}
+          <Button small variant="secondary" title="⏭ Saltar exercici" onPress={onSkip} />
+        </Row>
       <Row style={{ flexWrap: 'wrap', gap: Spacing.xs }}>
-        {!isWarm && ex.kind === 'reps' && (
-          <Toggle label="Al fallo" value={set.kind === 'failure'} onChange={(v) => setField({ kind: v ? 'failure' : undefined, rir: v ? 0 : set.rir })} />
-        )}
-        {ex.perSide && <Toggle label="Cada costat a part" value={split} onChange={(v) => onChange((e) => ({ ...e, splitSides: v }))} />}
-        <Toggle label="Molèstia" value={draft.pain} onChange={(v) => onChange((e) => ({ ...e, pain: v }))} />
-        {!note && !editNote && <Toggle label="📝 Nota" value={false} onChange={() => setEditNote(true)} />}
-      </Row>
+          {!isWarm && ex.kind === 'reps' && (
+            <Toggle label="Al fallo" value={set.kind === 'failure'} onChange={(v) => setField({ kind: v ? 'failure' : undefined, rir: v ? 0 : set.rir })} />
+          )}
+          {ex.perSide && <Toggle label="Cada costat a part" value={split} onChange={(v) => onChange((e) => ({ ...e, splitSides: v }))} />}
+          <Toggle label="Molèstia" value={draft.pain} onChange={(v) => onChange((e) => ({ ...e, pain: v }))} />
+          {!note && !editNote && <Toggle label="📝 Nota" value={false} onChange={() => setEditNote(true)} />}
+        </Row>
+        </View>
+      )}
     </Card>
   );
 }

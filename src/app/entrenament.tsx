@@ -331,13 +331,31 @@ export default function Entrenament() {
           {up != null && <Button small variant="secondary" title={`＋ Una més amb ${fmtNum(up)} kg`} onPress={() => oneMore(exDone, fmtNum(up))} />}
         </Row>
         <Button
-          small
-          title={nextName ? `Passar al següent: ${nextName} ›` : 'D’acord ›'}
+          title={nextName ? 'Passar al següent ›' : 'D’acord ›'}
           onPress={() => updateActive((a) => ({ ...a, exDone: null }))}
         />
+        {nextName && <Txt muted style={{ fontSize: 13, textAlign: 'center' }}>{`Següent: ${nextName}`}</Txt>}
       </View>
     );
   })();
+
+  const anyDone = active.exercises.some((e) => e.sets.some((x) => x.done));
+  const warmCard = (
+        <Card>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: showWarmup }} onPress={() => setShowWarmup((v) => !v)}>
+            <Txt style={{ color: c.accent, fontWeight: '600' }}>{showWarmup ? '▾' : '▸'} {anyDone ? 'Escalfament general (5–6 min)' : 'Abans de començar: escalfament general (5–6 min)'}</Txt>
+          </Pressable>
+          {showWarmup && <GuidedRoutine title="Escalfament guiat" steps={WARMUP_STEPS} />}
+          <Txt muted style={{ fontSize: 13 }}>
+            {info.goal}. {info.weight}.
+          </Txt>
+          {(active.quick || active.deload || active.adapted || active.extra) && (
+            <Txt muted style={{ fontSize: 13 }}>
+              {[active.extra, active.adapted, active.minutes ? `Ajustat a ${active.minutes} min` : active.quick && 'Mode pressa', active.deload && 'Descàrrega'].filter(Boolean).join(' · ')}
+            </Txt>
+          )}
+        </Card>
+  );
 
   const finish = () => setAsk('choose');
   const save = () => {
@@ -457,6 +475,7 @@ export default function Entrenament() {
             </Row>
           </Card>
         )}
+        {!anyDone && warmCard}
         {active.pr && <PrBanner text={active.pr.text} onClose={() => updateActive((a) => ({ ...a, pr: null }))} />}
         {rirAsk && rirEx && (
           <RirPrompt
@@ -493,20 +512,7 @@ export default function Entrenament() {
           </Card>
         )}
 
-        <Card>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: showWarmup }} onPress={() => setShowWarmup((v) => !v)}>
-            <Txt style={{ color: c.accent, fontWeight: '600' }}>{showWarmup ? '▾' : '▸'} Escalfament general (5–6 min)</Txt>
-          </Pressable>
-          {showWarmup && <GuidedRoutine title="Escalfament guiat" steps={WARMUP_STEPS} />}
-          <Txt muted style={{ fontSize: 13 }}>
-            {info.goal}. {info.weight}.
-          </Txt>
-          {(active.quick || active.deload || active.adapted || active.extra) && (
-            <Txt muted style={{ fontSize: 13 }}>
-              {[active.extra, active.adapted, active.minutes ? `Ajustat a ${active.minutes} min` : active.quick && 'Mode pressa', active.deload && 'Descàrrega'].filter(Boolean).join(' · ')}
-            </Txt>
-          )}
-        </Card>
+        {anyDone && warmCard}
 
         <Label>Tots els exercicis</Label>
         {active.exercises.map((draft, idx) => {

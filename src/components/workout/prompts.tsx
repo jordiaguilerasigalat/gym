@@ -1,4 +1,6 @@
-import { Card, Label, Row, Txt, Button } from '@/components/ui';
+import { View } from 'react-native';
+
+import { Card, Row, Txt, Button } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import { Chips } from './inputs';
 
@@ -14,16 +16,17 @@ const RIR_OPTIONS = [
 export function RirPrompt({ title, target, accessory, onAnswer, onDismiss }: { title: string; target: string; accessory?: boolean; onAnswer: (rir: number) => void; onDismiss: () => void }) {
   const c = useColors();
   return (
-    <Card style={{ borderColor: c.accent, borderWidth: 1 }}>
-      <Label>Esforç de la sèrie</Label>
-      <Txt style={{ fontWeight: '700' }}>{title}: quantes repeticions més podies fer amb bona tècnica?</Txt>
-      <Txt muted style={{ fontSize: 13 }}>
-        Objectiu {accessory ? 'en este accessori' : 'en este exercici'}: deixar-ne {target} en recambra (RIR {target}).
-      </Txt>
-      <Chips label="Repeticions en recambra" options={RIR_OPTIONS} value={null} onChange={onAnswer} />
-      <Row>
+    <Card style={{ borderColor: c.accent, borderWidth: 1, gap: 6 }}>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <View style={{ flex: 1 }}>
+          <Txt style={{ fontWeight: '700' }}>Quantes més en podies fer?</Txt>
+          <Txt muted style={{ fontSize: 12 }}>
+            {title} · objectiu: {target} en recambra{accessory ? ' (accessori)' : ''}
+          </Txt>
+        </View>
         <Button small variant="ghost" title="Ara no" onPress={onDismiss} />
       </Row>
+      <Chips label="Repeticions en recambra" options={RIR_OPTIONS} value={null} onChange={onAnswer} />
     </Card>
   );
 }

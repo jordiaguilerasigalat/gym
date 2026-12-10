@@ -5,6 +5,19 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-10d',
+    date: '2026-12-10',
+    title: 'Entrenar és més àgil',
+    items: [
+      'Durant l’entrenament, el pes, les repeticions i el botó «✓ Sèrie feta» estan dalt de tot: ja no cal moure la pantalla entre sèrie i sèrie.',
+      'La foto, el vídeo i «Com es fa» passen davall dels botons. Les opcions que s’usen poc (repetir, descendent, saltar, al fallo, molèstia, nota) estan en «Més opcions».',
+      '«Sèrie feta» és ara el botó principal; el cronòmetre de la sèrie, al costat.',
+      'La pregunta d’esforç després de cada sèrie ocupa la meitat.',
+      'L’escalfament general ix al principi, abans de la primera sèrie.',
+      'A l’inici, el botó «Començar» està dalt de tot, amb els exercicis, la durada i el lloc.',
+    ],
+  },
+  {
     id: '2026-12-10c',
     date: '2026-12-10',
     title: 'Revisió a fons',

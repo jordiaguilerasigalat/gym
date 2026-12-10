@@ -140,6 +140,16 @@ export default function Home() {
         )}
       </View>
 
+      {/* Dia d'entrenament: el botó principal, dalt de tot (el detall i les opcions, més avall) */}
+      {!state.active && trainingToday && !trainedToday && (
+        <Card style={{ borderColor: c.accent, borderWidth: 1.5 }}>
+          <Button title={adapted ? '▶ Començar la sessió d’hui' : `▶ Començar: ${dayName(dayKey)}`} onPress={start} style={{ minHeight: 60 }} />
+          <Txt muted style={{ fontSize: 13, textAlign: 'center' }}>
+            {`${today_.items.filter((it) => !('dropped' in it && it.dropped)).length} exercicis · uns ${fmtMinutes(today_.estimateSec)}${curPlace ? ` · ${curPlace.emoji} ${curPlace.name}` : ''}. Lloc, temps i exercicis, més avall.`}
+          </Txt>
+        </Card>
+      )}
+
       {!state.active && !trainingToday && !trainedToday && (
         <Card>
           <Label>T’apetix moure’t hui?</Label>
