@@ -5,6 +5,17 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-10e',
+    date: '2026-12-10',
+    title: 'Inici simplificat (de prova)',
+    items: [
+      'Els dies d’entrenament, dalt de tot: Gimnàs o Casa, el botó de començar, els exercicis d’hui i com vas de setmana.',
+      'Els detalls (canviar de dia, temps disponible, descàrrega, llista d’exercicis) estan plegats en «Veure i ajustar».',
+      'Els dies de descans, el pròxim entrenament també està plegat. Per a una sessió extra, tria el lloc dins de «🏋️ Gimnàs».',
+      'Si no t’agrada, desactiva «Inici simplificat» en Ajustos i torna l’inici d’abans.',
+    ],
+  },
+  {
     id: '2026-12-10d',
     date: '2026-12-10',
     title: 'Entrenar és més àgil',

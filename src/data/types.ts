@@ -191,6 +191,8 @@ export type Settings = {
   theme: 'auto' | 'light' | 'dark';
   /** Lletra més gran en l'entrenament */
   bigText: boolean;
+  /** Inici simplificat: només el que toca hui; la resta, plegada (per defecte, sí) */
+  simpleHome?: boolean;
   /** Objectiu diari de proteïna (g) */
   proteinTarget: number;
   /** Descansos més curts o més llargs que els del pla */

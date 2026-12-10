@@ -46,6 +46,7 @@ export default function Home() {
   const [minutes, setMinutes] = useState<number | null>(null);
   const [deloadChoice, setDeload] = useState<boolean | null>(null);
   const [extraOpen, setExtraOpen] = useState(false);
+  const [showSession, setShowSession] = useState(false);
   const dayKey = picked ?? next;
   const day = getDay(dayKey)!;
   const deload = deloadChoice ?? isDeloadWeek(week, state.block);
@@ -104,6 +105,12 @@ export default function Home() {
     router.push('/entrenament');
   };
 
+  // Inici simplificat: un dia d'entrenament, dalt el botó amb el lloc i la setmana; el detall de la sessió, plegat
+  const simple = state.settings.simpleHome !== false;
+  const simpleToday = simple && !state.active && trainingToday && !trainedToday;
+  // Dia de descans o ja entrenat: el pròxim entrenament, plegat
+  const simpleRest = simple && !state.active && (!trainingToday || !!trainedToday);
+
   // Canvis «només hui» que ja has repetit: es proposa fer-los sempre en este lloc
   const curPlace = state.places.find((x) => x.id === state.placeId);
   const baseIds = new Set(getBaseDays().flatMap((d) => d.exercises.map((e) => e.id)));
@@ -143,10 +150,54 @@ export default function Home() {
       {/* Dia d'entrenament: el botó principal, dalt de tot (el detall i les opcions, més avall) */}
       {!state.active && trainingToday && !trainedToday && (
         <Card style={{ borderColor: c.accent, borderWidth: 1.5 }}>
+          {simple && state.places.length > 1 && (
+            <Row style={{ flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
+              {state.places.map((pl) => (
+                <Toggle key={pl.id} label={`${pl.emoji} ${pl.name}`} value={state.placeId === pl.id} onChange={() => setPlace(pl.id)} />
+              ))}
+            </Row>
+          )}
           <Button title={adapted ? '▶ Començar la sessió d’hui' : `▶ Començar: ${dayName(dayKey)}`} onPress={start} style={{ minHeight: 60 }} />
           <Txt muted style={{ fontSize: 13, textAlign: 'center' }}>
-            {`${today_.items.filter((it) => !('dropped' in it && it.dropped)).length} exercicis · uns ${fmtMinutes(today_.estimateSec)}${curPlace ? ` · ${curPlace.emoji} ${curPlace.name}` : ''}. Lloc, temps i exercicis, més avall.`}
+            {`${today_.items.filter((it) => !('dropped' in it && it.dropped)).length} exercicis · uns ${fmtMinutes(today_.estimateSec)}${curPlace && !simple ? ` · ${curPlace.emoji} ${curPlace.name}` : ''}${simple ? ` · ${info.goal.toLowerCase()} (RIR ${info.rir})` : '. Lloc, temps i exercicis, més avall.'}`}
           </Txt>
+          {simple && (
+            <Txt muted style={{ fontSize: 13 }} numberOfLines={3}>
+              {today_.items.filter((it) => !('dropped' in it && it.dropped)).map((it) => `${it.ex.from ? '⇄ ' : ''}${it.ex.name}`).join(' · ')}
+            </Txt>
+          )}
+          {simple && listEx.some((e) => e.from) && (
+            <Txt muted style={{ fontSize: 12 }}>
+              {`⇄ Amb el material d’ací, ${listEx.filter((e) => e.from).length === 1 ? 'canvia 1 exercici' : `canvien ${listEx.filter((e) => e.from).length} exercicis`} pels que treballen els mateixos músculs.`}
+            </Txt>
+          )}
+          {simple && repeatSwap && (
+            <>
+              <Notice tone="keep">
+                {`🔁 Ja has canviat «${getExercise(repeatSwap.from)?.name ?? repeatSwap.from}» per «${getExercise(repeatSwap.to)?.name ?? repeatSwap.to}» ${repeatSwap.n} vegades${state.places.length > 1 ? ` a ${repeatSwap.place}` : ''}. Vols fer-ho sempre?`}
+              </Notice>
+              <Row>
+                <Button small title="Sí, sempre" onPress={() => setPlaceSwap(state.placeId, repeatSwap.from, repeatSwap.to)} />
+                <Button small variant="ghost" title="No, només quan jo vulga" onPress={() => noteSwap(state.placeId, repeatSwap.from, repeatSwap.to, true)} />
+              </Row>
+            </>
+          )}
+          {simple && (
+            <Row style={{ flexWrap: 'wrap' }}>
+              <Txt muted>Aquesta setmana:</Txt>
+              {Array.from({ length: weekGoal }, (_, i) => (
+                <View key={i} style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: i < done ? c.success : c.input }} />
+              ))}
+              <Txt muted>{`${done}/${weekGoal}`}</Txt>
+            </Row>
+          )}
+          {simple && (
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: showSession }} onPress={() => setShowSession((v) => !v)} style={{ paddingVertical: 4 }}>
+              <Txt style={{ color: c.accent, fontWeight: '600', textAlign: 'center' }}>
+                {showSession ? '▾ Amagar els detalls' : '▸ Veure i ajustar: exercicis, dia, temps, descàrrega'}
+              </Txt>
+            </Pressable>
+          )}
         </Card>
       )}
 
@@ -159,6 +210,14 @@ export default function Home() {
           </Row>
           {extraOpen && (
             <View style={{ gap: Spacing.sm }}>
+              {simple && state.places.length > 1 && (
+                <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+                  <Txt muted>On?</Txt>
+                  {state.places.map((pl) => (
+                    <Toggle key={pl.id} label={`${pl.emoji} ${pl.name}`} value={state.placeId === pl.id} onChange={() => setPlace(pl.id)} />
+                  ))}
+                </Row>
+              )}
               <View style={{ gap: 4, padding: Spacing.sm, borderRadius: 12, backgroundColor: c.input }}>
                 <Txt style={{ fontWeight: '700' }}>⏩ Avançar la sessió que toca</Txt>
                 <Txt muted style={{ fontSize: 13 }}>
@@ -212,6 +271,12 @@ export default function Home() {
         </Pressable>
       )}
 
+      {(!simpleToday ||
+        (state.block === 1 && week > 4 && week < 7) ||
+        info.deload ||
+        gapDays >= 8 ||
+        (!info.deload && advice.suggest && !finished && week >= 3) ||
+        finished) && (
       <Card>
         <Label>
           {state.startDate ? `Bloc ${state.block} · setmana ${week}` : BLOCK_META[blockKind(state.block)].title}
@@ -276,10 +341,14 @@ export default function Home() {
           </Txt>
         </Row>
       </Card>
+      )}
 
-      {!state.active && (
+      {simpleRest && (
+        <Button small variant="ghost" title={showSession ? '▾ Amagar el pròxim entrenament' : `▸ Veure el pròxim entrenament (${dayName(next)})`} onPress={() => setShowSession((v) => !v)} />
+      )}
+      {!state.active && (!(simpleToday || simpleRest) || showSession) && (
         <Card>
-          {state.places.length > 1 && (
+          {state.places.length > 1 && !simpleToday && (
             <>
               <Label>On entrenes hui?</Label>
               <Row style={{ flexWrap: 'wrap', gap: 6 }}>
@@ -295,12 +364,12 @@ export default function Home() {
               )}
             </>
           )}
-          {repeatSwap && (
+          {repeatSwap && !simpleToday && (
             <Notice tone="keep">
               {`🔁 Ja has canviat «${getExercise(repeatSwap.from)?.name ?? repeatSwap.from}» per «${getExercise(repeatSwap.to)?.name ?? repeatSwap.to}» ${repeatSwap.n} vegades${state.places.length > 1 ? ` a ${repeatSwap.place}` : ''}. Vols fer-ho sempre?`}
             </Notice>
           )}
-          {repeatSwap && (
+          {repeatSwap && !simpleToday && (
             <Row>
               <Button small title="Sí, sempre" onPress={() => setPlaceSwap(state.placeId, repeatSwap.from, repeatSwap.to)} />
               <Button small variant="ghost" title="No, només quan jo vulga" onPress={() => noteSwap(state.placeId, repeatSwap.from, repeatSwap.to, true)} />

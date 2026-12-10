@@ -207,6 +207,7 @@ export default function Ajustos() {
           ))}
         </Row>
         <Toggle label="Lletra i botons grans en l’entrenament" value={settings.bigText} onChange={(v) => updateSettings({ bigText: v })} />
+        <Toggle label="Inici simplificat (només el que toca hui)" value={settings.simpleHome !== false} onChange={(v) => updateSettings({ simpleHome: v })} />
       </Card>
 
       <Card>
