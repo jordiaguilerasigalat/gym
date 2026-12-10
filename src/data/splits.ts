@@ -11,7 +11,7 @@ type DayTpl = { key: DayKey; name: string; focus: string; items: Item[] };
 export type SplitId = 3 | 4 | 5;
 
 const TORS_FORCA: Item[] = [
-  ['press-banca', 3, 6, 8, 150],
+  ['press-banca', 4, 6, 8, 150],
   ['rem-maquina', 3, 6, 8, 120],
   ['press-militar', 3, 8, 10, 120],
   ['jalo-pit', 3, 8, 10, 90],
@@ -31,7 +31,7 @@ const TORS_VOLUM: Item[] = [
   ['press-inclinat', 3, 8, 10, 120],
   ['rem-politja', 3, 10, 12, 90],
   ['lib-jalo-estret', 3, 10, 12, 90],
-  ['lib-creuats-politja', 2, 12, 15, 60, true],
+  ['lib-creuats-politja', 3, 12, 15, 60, true],
   ['lib-laterals-politja', 3, 12, 15, 60, true],
   ['lib-curl-martell', 2, 10, 12, 60, true],
   ['lib-triceps-corda', 2, 12, 15, 60, true],
@@ -79,7 +79,7 @@ export const SPLITS: Record<SplitId, { title: string; why: string; weekdays: str
           ['lib-press-pit-maquina', 3, 10, 12, 90],
           ['lib-press-espatles-maquina', 2, 10, 12, 90],
           ['lib-laterals-politja', 3, 12, 15, 60, true],
-          ['lib-creuats-politja', 2, 12, 15, 60, true],
+          ['lib-creuats-politja', 3, 12, 15, 60, true],
           ['lib-triceps-corda', 3, 12, 15, 60, true],
         ],
       },

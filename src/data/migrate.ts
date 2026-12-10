@@ -40,6 +40,17 @@ const MIGRATIONS: Record<number, (s: Raw) => Raw> = {
     if (split !== 3 || !custom || !Array.isArray(a) || a.some((e) => arms(e.id))) return { ...s, version: 5 };
     return { ...s, version: 5, customDays: { ...custom, A: [...a, ...ARMS_A] } };
   },
+  // v6: més pit (8 → 10 sèries setmanals): press de banca 3 → 4 sèries el dia A i creuats 2 → 3 el
+  // dia C, si encara tenen les sèries de fàbrica.
+  5: (s) => {
+    const custom = s.customDays as Record<string, { id: string; sets: number }[] | undefined> | null | undefined;
+    if (!custom) return { ...s, version: 6 };
+    const bump = (day: string, id: string, from: number) =>
+      custom[day]?.map((e) => (e.id === id && e.sets === from ? { ...e, sets: from + 1 } : e));
+    const A = bump('A', 'press-banca', 3);
+    const C = bump('C', 'lib-creuats-politja', 2);
+    return { ...s, version: 6, customDays: { ...custom, ...(A && { A }), ...(C && { C }) } };
+  },
 };
 
 export type LoadResult = { state: AppState } | { error: 'invalid' | 'newer' };

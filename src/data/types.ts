@@ -116,7 +116,7 @@ export type BodyEntry = {
   protein?: number; // g
 };
 
-export const STATE_VERSION = 5;
+export const STATE_VERSION = 6;
 
 export type AppState = {
   version: number;

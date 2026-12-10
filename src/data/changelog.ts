@@ -5,6 +5,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-10g',
+    date: '2026-12-10',
+    title: 'Més pit',
+    items: [
+      'El pit passa de 8 a 10 sèries per setmana: press de banca a 4 sèries el dia A i creuats (o obertures a casa) a 3 sèries el dia C.',
+    ],
+  },
+  {
     id: '2026-12-10f',
     date: '2026-12-10',
     title: 'Pla per a quedar definit amb el teu pes',

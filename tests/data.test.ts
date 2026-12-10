@@ -66,4 +66,17 @@ describe('recomposició amb manuelles lleugeres a casa', () => {
     if (!('state' in again)) throw new Error('migració');
     expect(again.state.customDays!.A!.length).toBe(ids.length);
   });
+
+  it('més pit: 10 sèries setmanals en el pla de 3 dies i la migració puja les sèries de fàbrica', async () => {
+    const { loadState } = await import('@/data/migrate');
+    const { weeklySets } = await import('@/data/splits');
+    setActivePlan(null, [], null, []);
+    expect(weeklySets(getDays()).find((x) => x.muscle === 'Pit')!.sets).toBe(10);
+    const A = [{ ...getDays()[0].exercises.find((e) => e.id === 'press-banca')!, sets: 3 }];
+    const C = [{ ...getDays()[2].exercises.find((e) => e.id === 'lib-creuats-politja')!, sets: 2 }];
+    const res = loadState({ version: 5, startDate: null, workouts: [], body: [], settings: {}, customDays: { A, C } });
+    if (!('state' in res)) throw new Error('migració');
+    expect(res.state.customDays!.A![0].sets).toBe(4);
+    expect(res.state.customDays!.C![0].sets).toBe(3);
+  });
 });
