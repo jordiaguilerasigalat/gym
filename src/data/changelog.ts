@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-10b',
+    date: '2026-12-10',
+    title: 'Fotos amb manuelles',
+    items: [
+      'L’esquat búlgar ara es mostra amb manuelles (abans eixia una barra).',
+      'Fotos noves per al press Arnold, el pullover amb manuella, el pes mort a una cama i els bessons amb manuella.',
+    ],
+  },
+  {
     id: '2026-12-10a',
     date: '2026-12-10',
     title: 'Exercicis de pes corporal',
