@@ -1,4 +1,5 @@
 import { DEFAULT_PLACES } from './equipment';
+import { ARMS_A } from './plan';
 import { DEFAULT_SETTINGS, EMPTY_STATE, STATE_VERSION, type AppState } from './types';
 
 type Raw = Record<string, unknown> & { version?: unknown };
@@ -28,6 +29,16 @@ const MIGRATIONS: Record<number, (s: Raw) => Raw> = {
         )
       : s.places;
     return { ...s, version: 4, places };
+  },
+  // v5: en el pla de 3 dies, els braços només tenien 2 sèries setmanals: s'afig curl martell i
+  // extensió de tríceps al dia A si el tens personalitzat i encara no hi treballes braços.
+  4: (s) => {
+    const custom = s.customDays as Record<string, { id: string }[] | undefined> | null | undefined;
+    const a = custom?.A;
+    const split = (s.split as number | undefined) ?? 3;
+    const arms = (id: string) => /triceps|frances|fons|^lib-curl|^curl-biceps/.test(id);
+    if (split !== 3 || !custom || !Array.isArray(a) || a.some((e) => arms(e.id))) return { ...s, version: 5 };
+    return { ...s, version: 5, customDays: { ...custom, A: [...a, ...ARMS_A] } };
   },
 };
 

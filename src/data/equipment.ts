@@ -147,7 +147,7 @@ const REQ: Record<string, EquipId[][]> = {
 
 /** Millors alternatives per a cada exercici, en ordre de preferència (com ho triaria un entrenador). */
 const PREFER: Record<string, string[]> = {
-  esquat: ['lib-hack', 'premsa', 'lib-bulgar', 'lib-esquat-goblet'],
+  esquat: ['lib-hack', 'premsa', 'lib-esquat-goblet', 'lib-bulgar'],
   'press-banca': ['lib-press-banca-manuelles', 'lib-press-pit-maquina', 'lib-flexions'],
   'rem-maquina': ['rem-politja', 'lib-rem-pit-recolzat', 'lib-rem-barra', 'lib-rem-manuelles', 'lib-rem-manuella'],
   'rem-politja': ['rem-maquina', 'lib-rem-manuelles', 'lib-rem-pit-recolzat', 'lib-rem-manuella', 'lib-rem-barra'],

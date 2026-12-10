@@ -66,6 +66,33 @@ export const WEEKS = [
 
 
 /** Pla original. El pla actiu (amb els canvis de l'editor) s'obté amb getDays(). */
+/** Braços el dia A (pla de 3 dies): amb només el dia B es quedaven en 2 sèries setmanals. */
+export const ARMS_A: Exercise[] = [
+  {
+    id: 'lib-curl-martell',
+    name: 'Curl martell',
+    kind: 'reps',
+    load: 'manuelles',
+    muscle: 'Bíceps',
+    sets: 2, repMin: 10, repMax: 15, restSec: 60, increment: 1,
+    start: '8–10 kg per mà',
+    warmup: [],
+    accessory: true,
+    superset: true,
+  },
+  {
+    id: 'lib-triceps-cap',
+    name: 'Extensió de tríceps sobre el cap',
+    kind: 'reps',
+    load: 'manuelles',
+    muscle: 'Tríceps',
+    sets: 2, repMin: 10, repMax: 15, restSec: 60, increment: 1,
+    start: 'Una manuella de 8–12 kg amb les dues mans',
+    warmup: [],
+    accessory: true,
+  },
+];
+
 export const DEFAULT_DAYS: TrainingDay[] = [
   {
     key: 'A',
@@ -134,6 +161,7 @@ export const DEFAULT_DAYS: TrainingDay[] = [
         warmup: [],
         accessory: true,
       },
+      ...ARMS_A,
     ],
   },
   {
@@ -371,7 +399,23 @@ export function adaptToPlace(list: Exercise[], place: Place): Exercise[] {
     if (!alt || alt.id === ex.id) return ex;
     used.add(alt.id);
     return { ...replaceKeeping(ex, alt), from: ex.id };
-  });
+  }).map((ex) => withCapRange(ex, place));
+}
+
+/** Grups on el límit de manuelles es queda curt prompte: més repeticions per a fer-les servir. */
+const CAP_RANGE_MUSCLES: Muscle[] = ['Quàdriceps', 'Isquiotibials i glutis', 'Esquena', 'Pit'];
+
+/**
+ * En un lloc amb manuelles lleugeres (fins a 20 kg), els exercicis principals amb manuelles de cames,
+ * esquena i pit van a 10–15 repeticions: amb poc pes, el múscul creix igual si t'acostes a la fallada.
+ */
+export function withCapRange(ex: Exercise, place: Place): Exercise {
+  if (place.maxDumbbell == null || place.maxDumbbell > 20) return ex;
+  if (ex.kind !== 'reps' || ex.accessory || ex.load !== 'manuelles') return ex;
+  const m = ex.muscle ?? muscleOf(ex.id);
+  if (!m || !CAP_RANGE_MUSCLES.includes(m)) return ex;
+  if (ex.repMin >= 10 && ex.repMax >= 15) return ex;
+  return { ...ex, repMin: Math.max(10, ex.repMin), repMax: Math.max(15, ex.repMax) };
 }
 
 /** Si alternes variants d'un exercici en este lloc: la que fa més temps que no fas (la primera mai feta). */

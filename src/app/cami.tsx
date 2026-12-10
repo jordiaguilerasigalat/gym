@@ -155,7 +155,7 @@ export default function Cami() {
           {adherence >= 0.85
             ? 'Previsió prudent si fas les sessions del pla, amb la proteïna i les calories recomanades.'
             : `Previsió prudent al ritme actual (${Math.round(adherence * 100)} % de les sessions). Si les fas totes, arribaràs abans.`}{' '}
-          En recomposició el pes baixa poc a poc perquè guanyes múscul mentre perds greix: la cintura és el millor indicador.
+          L’objectiu és quedar definit amb un pes semblant (recomposició): perds greix i guanyes múscul, així que el pes canvia poc. Si la cintura baixa i la força puja, vas bé encara que la bàscula no es moga.
         </Txt>
         {ms.map((m) => (
           <View key={m.months} style={{ borderTopWidth: 1, borderColor: c.border, paddingTop: 6, gap: 2 }}>

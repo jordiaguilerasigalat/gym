@@ -61,7 +61,9 @@ export function milestones(weightKg: number | null, heightCm: number | null, adh
   const a = Math.max(0.3, Math.min(1, adherence / 0.85));
   const bmi = weightKg && heightCm ? weightKg / (heightCm / 100) ** 2 : null;
   // Quant de greix té sentit perdre segons l'IMC (en recomposició no es busca baixar molt de pes)
-  const lossPerWeek = bmi == null ? 0.3 : bmi >= 27 ? 0.45 : bmi >= 25 ? 0.35 : bmi >= 23 ? 0.15 : 0;
+  // Objectiu: quedar definit amb un pes semblant. El greix que perds el compensa en part el múscul
+  // que guanyes, així que la bàscula baixa poc (sobretot si tornes a entrenar després d'un temps).
+  const lossPerWeek = bmi == null ? 0.15 : bmi >= 28 ? 0.35 : bmi >= 26 ? 0.15 : bmi >= 24 ? 0.08 : 0;
   const plan = [
     { months: 3, weeks: 13, gain: 0.25, lossFactor: 1, waist: [3, 5] },
     { months: 6, weeks: 26, gain: 0.4, lossFactor: 0.65, waist: [5, 8] },

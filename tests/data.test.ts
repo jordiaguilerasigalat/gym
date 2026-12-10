@@ -37,3 +37,33 @@ describe('dades dels exercicis', () => {
     setActivePlan(null);
   });
 });
+
+describe('recomposició amb manuelles lleugeres a casa', () => {
+  it('pla de 3 dies a Casa: esquat goblet el dia A, 10–15 reps als principals de manuelles i braços el dia A', () => {
+    const casa = DEFAULT_PLACES.find((p) => p.id === 'casa')!;
+    setActivePlan(null, [], casa, []);
+    const [a, b] = getDays();
+    expect(a.exercises[0].id).toBe('lib-esquat-goblet');
+    expect(b.exercises.some((e) => e.id === 'lib-bulgar')).toBe(true);
+    for (const e of getDays().flatMap((d) => d.exercises))
+      if (!e.accessory && e.load === 'manuelles' && !['Espatles'].includes(e.muscle ?? (e.id === 'press-militar' ? 'Espatles' : '')))
+        expect([e.repMin, e.repMax], e.id).toEqual([Math.max(10, e.repMin), Math.max(15, e.repMax)]);
+    expect(a.exercises.map((e) => e.id)).toEqual(expect.arrayContaining(['lib-curl-martell', 'lib-triceps-cap']));
+    // Al gimnàs no es toca
+    setActivePlan(null, [], DEFAULT_PLACES.find((p) => p.id === 'gym')!, []);
+    expect(getDays()[0].exercises[0]).toMatchObject({ id: 'esquat', repMin: 6, repMax: 8 });
+  });
+
+  it('la migració afig braços al dia A personalitzat del pla de 3 dies, una sola vegada', async () => {
+    const { loadState } = await import('@/data/migrate');
+    const { DEFAULT_DAYS } = await import('@/data/plan');
+    const A = DEFAULT_DAYS[0].exercises.filter((e) => !e.id.startsWith('lib-curl') && !e.id.startsWith('lib-triceps'));
+    const res = loadState({ version: 4, startDate: null, workouts: [], body: [], settings: {}, customDays: { A } });
+    if (!('state' in res)) throw new Error('migració');
+    const ids = res.state.customDays!.A!.map((e) => e.id);
+    expect(ids.slice(-2)).toEqual(['lib-curl-martell', 'lib-triceps-cap']);
+    const again = loadState({ ...res.state, version: 4 });
+    if (!('state' in again)) throw new Error('migració');
+    expect(again.state.customDays!.A!.length).toBe(ids.length);
+  });
+});

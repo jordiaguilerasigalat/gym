@@ -139,6 +139,7 @@ export const TECHNIQUE: Record<string, Technique> = {
       'Baixa recte, com en un ascensor, fins que el genoll de darrere quasi toque el terra.',
       'El genoll de davant segueix la punta del peu.',
       'Puja empenyent amb el peu de davant. Fes totes les reps d’una cama i després l’altra.',
+      'Genoll delicat (menisc): baixa només fins on no notes molèstia dins del genoll; amb el temps guanyaràs recorregut.',
     ],
     ['Passa massa curta (el genoll s’avança molt i molesta).', 'Inclinar el tronc molt cap avant.', 'Genoll de davant cap a dins.'],
   ),
@@ -228,10 +229,10 @@ export const TECHNIQUE: Record<string, Technique> = {
   'lib-laterals-politja': t('Espatla lateral', ['Politja baixa al costat contrari.', 'Puja el braç cap al costat fins a l’altura del muscle.', 'Baixa lentament.'], ['Inclinar el tronc per a ajudar-se.', 'Encongir el muscle.']),
 
   // ---------- Biblioteca: cames i glutis ----------
-  'lib-esquat-goblet': t('Quàdriceps i glutis', ['Manuella davant del pit, colzes avall.', 'Baixa entre les cames amb el pit alt.', 'Puja empenyent amb tot el peu.'], ['Alçar els talons.', 'Genolls cap a dins.']),
+  'lib-esquat-goblet': t('Quàdriceps i glutis', ['Manuella davant del pit, colzes avall.', 'Baixa entre les cames amb el pit alt.', 'Puja empenyent amb tot el peu.', 'Genoll delicat (menisc): baixa només fins on no notes molèstia dins del genoll; amb el temps guanyaràs recorregut.'], ['Alçar els talons.', 'Genolls cap a dins.']),
   'lib-hack': t('Quàdriceps i glutis', ['Esquena recolzada, peus a l’amplada del maluc.', 'Baixa fins on mantens el maluc enganxat.', 'Empeny sense bloquejar.'], ['Peus massa avall (molesta el genoll).', 'Rebotar a baix.']),
   'lib-extensio-quadriceps': t('Quàdriceps', ['Eix de la màquina a l’altura del genoll.', 'Estira la cama i aguanta 1 segon.', 'Baixa lentament.'], ['Fer-ho a colps.', 'Alçar el cul del seient.']),
-  'lib-bulgar': t('Quàdriceps i glutis', ['Peu de darrere sobre un banc.', 'Baixa recte fins que el genoll de darrere quasi toque.', 'Empeny amb el peu de davant.'], ['Peu de davant massa a prop.', 'Perdre l’equilibri per anar ràpid.']),
+  'lib-bulgar': t('Quàdriceps i glutis', ['Peu de darrere sobre un banc.', 'Baixa recte fins que el genoll de darrere quasi toque.', 'Empeny amb el peu de davant.', 'Genoll delicat (menisc): baixa només fins on no notes molèstia dins del genoll; amb el temps guanyaràs recorregut.'], ['Peu de davant massa a prop.', 'Perdre l’equilibri per anar ràpid.']),
   'lib-pujades-calaix': t('Quàdriceps i glutis', ['Peu sencer sobre el calaix.', 'Puja empenyent amb la cama de dalt, sense impuls de la de baix.', 'Baixa controlat.'], ['Saltar amb la cama de baix.', 'Calaix massa alt.']),
   'lib-hip-thrust': t('Glutis', ['Part alta de l’esquena en el banc, barra al maluc (amb coixí).', 'Puja el maluc fins a quedar recte de genolls a muscles.', 'Apreta glutis 1 segon a dalt.'], ['Arquejar les lumbars a dalt.', 'Peus massa lluny o massa a prop.']),
   'lib-pont-glutis': t('Glutis', ['Gitat, genolls flexionats i peus a terra.', 'Puja el maluc apretant glutis.', 'Baixa sense descansar a terra.'], ['Empènyer amb les lumbars.', 'Fer-ho ràpid.']),

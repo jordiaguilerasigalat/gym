@@ -5,6 +5,18 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-10f',
+    date: '2026-12-10',
+    title: 'Pla per a quedar definit amb el teu pes',
+    items: [
+      'Objectiu: recomposició (perdre greix i guanyar múscul amb un pes semblant). «El teu camí» ja no preveu baixar molt de pes: mira la cintura i la força.',
+      'Més braços: curl martell i extensió de tríceps sobre el cap al dia A (abans només hi havia 2 sèries setmanals de cada).',
+      'A Casa, els exercicis principals amb manuelles de cames, esquena i pit van a 10–15 repeticions: amb 14 kg és la manera de seguir progressant.',
+      'A Casa, el dia A fa esquat goblet (amb les dues cames) i el búlgar queda per al dia B: menys treball a una sola cama.',
+      'Notes de tècnica per al genoll operat en l’esquat goblet, el búlgar i les gambades.',
+    ],
+  },
+  {
     id: '2026-12-10e',
     date: '2026-12-10',
     title: 'Inici simplificat (de prova)',
