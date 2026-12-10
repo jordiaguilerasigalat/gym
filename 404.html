@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Gym</title>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  <meta name="theme-color" content="#2F5D50">
+<link rel="icon" href="/gym/favicon.ico"/>    <link rel="preload" as="script" href="/gym/_expo/static/js/web/_layout-4b0ead6f12dae9c6e95aad2c06211e5f.js" />
+    <link rel="preload" as="script" href="/gym/_expo/static/js/web/index-8a8e4e4687e8a735c57c8e7417b26abf.js" />
+
+    <link rel="manifest" href="/gym/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/gym/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Gym" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <style>
+      .gym-bar{position:fixed;left:12px;right:12px;z-index:9999;display:flex;gap:10px;align-items:center;
+        font:15px/1.35 system-ui,-apple-system,Roboto,sans-serif;background:#2F5D50;color:#fff;
+        border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+      .gym-bar button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 14px;cursor:pointer}
+      .gym-bar .p{background:#fff;color:#2F5D50}.gym-bar .s{background:transparent;color:#fff;opacity:.85}
+    </style>
+    <script>
+      window.__gymBuilt = 1796925693634;
+      window.__gymVersion = "8c347d2-mxhv5uwq";
+      (function () {
+        var sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
+        // Arregla l'app sense tocar les dades: esborra els fitxers guardats i la torna a descarregar
+        window.__gymRepair = function () {
+          var jobs = [];
+          if (sw) jobs.push(sw.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+          if (window.caches) jobs.push(caches.keys().then(function (ks) {
+            return Promise.all(ks.filter(function (k) { return k.indexOf('gym-') === 0; }).map(function (k) { return caches.delete(k); }));
+          }));
+          Promise.all(jobs).catch(function () {}).then(function () { location.replace('/gym/?r=' + Date.now()); });
+        };
+        function bar(id, html, pos) {
+          if (document.getElementById(id)) return null;
+          var d = document.createElement('div');
+          d.id = id; d.className = 'gym-bar'; d.setAttribute('role', 'alert');
+          d.style[pos] = 'calc(12px + env(safe-area-inset-' + pos + '))';
+          d.innerHTML = html; document.body.appendChild(d); return d;
+        }
+        // Si l'app no arranca en 10 s, s'ofereix reparar-la
+        setTimeout(function () {
+          if (window.__gymReady) return;
+          var d = bar('gym-repair', '<div style="flex:1">L’app està tardant a carregar.</div>' +
+            '<button class="s">Esperar</button><button class="p">Reparar</button>', 'top');
+          if (!d) return;
+          var bs = d.getElementsByTagName('button');
+          bs[0].onclick = function () { d.remove(); };
+          bs[1].onclick = function () { bs[1].textContent = 'Reparant…'; window.__gymRepair(); };
+          var t = setInterval(function () { if (window.__gymReady) { clearInterval(t); d.remove(); } }, 500);
+        }, 10000);
+        if (!sw) return;
+        var hadController = !!sw.controller, reloading = false;
+        sw.addEventListener('controllerchange', function () {
+          // La primera instal·lació no recarrega; una actualització sí (les dades estan guardades)
+          if (!hadController || reloading) return; reloading = true; location.reload();
+        });
+        function offer(worker) {
+          var d = bar('gym-update', '<div style="flex:1">Hi ha una versió nova de l’app.</div>' +
+            '<button class="s">Després</button><button class="p">Actualitzar</button>', 'bottom');
+          if (!d) return;
+          var bs = d.getElementsByTagName('button');
+          bs[0].onclick = function () { d.remove(); };
+          bs[1].onclick = function () { bs[1].textContent = 'Actualitzant…'; worker.postMessage('activar'); };
+        }
+        function watch(reg, opening) {
+          // En obrir l'app, si la versió nova ja està baixada, s'activa directament
+          if (reg.waiting && sw.controller) { if (opening) reg.waiting.postMessage('activar'); else offer(reg.waiting); }
+          reg.addEventListener('updatefound', function () {
+            var w = reg.installing; if (!w) return;
+            w.addEventListener('statechange', function () {
+              // Només quan s'ha baixat sencera; si l'app encara no ha arrancat, s'aplica ja
+              if (w.state === 'installed' && sw.controller) {
+                if (!window.__gymReady) w.postMessage('activar'); else offer(w);
+              }
+            });
+          });
+        }
+        window.addEventListener('load', function () {
+          sw.register('/gym/sw.js', { updateViaCache: 'none' }).then(function (reg) {
+            if (!reg) return;
+            watch(reg, true);
+            document.addEventListener('visibilitychange', function () {
+              if (document.visibilityState !== 'visible') return;
+              reg.update().catch(function () {});
+              if (reg.waiting && sw.controller) offer(reg.waiting);
+            });
+          }).catch(function () {});
+        });
+      })();
+    </script>
+  </head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="gym-splash" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font:600 17px system-ui,-apple-system,Roboto,sans-serif;background:#F4F5F7;color:#2F5D50;z-index:1">
+      <div style="font-size:44px">🏋️</div><div>Gym</div><div style="font-weight:400;font-size:14px;opacity:.7">Carregant…</div>
+    </div>
+    <style>@media (prefers-color-scheme: dark){#gym-splash{background:#111418!important;color:#9fd3c0!important}}</style>
+    <div id="root"></div>
+  <script src="/gym/_expo/static/js/web/__expo-metro-runtime-a9fced2b09d3b31167a810c1daf30bc7.js" defer></script><script src="/gym/_expo/static/js/web/__common-20f04a9e1f08a00ec442a0edf3af3478.js" defer></script><script src="/gym/_expo/static/js/web/entry-a3a833d89e93953ddab0b09379e1ce50.js" defer></script>
+</body>
+</html>
