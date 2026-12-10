@@ -1,6 +1,7 @@
 import { getExercise, type Exercise } from '@/data/plan';
 import type { ActiveWorkout, DraftExercise, DraftSet, PlateSettings, Workout } from '@/data/types';
 import { draftToLog } from '@/data/draft';
+import { loadCap } from '@/data/today';
 import { fmtKg, fmtNum } from '@/logic/format';
 import { bestEverE1rm, e1rm, suggestFor, type LastEntry, workSets } from '@/logic/progression';
 
@@ -43,7 +44,9 @@ export function targetReps(ex: Exercise, history: LastEntry[], sets: DraftSet[],
   const set = sets[setIdx];
   if (set?.kind === 'warmup') return set.reps || '8';
   const s = suggestFor(ex, history);
-  if (s.tone === 'up' && s.weight != null) return String(ex.repMin);
+  // Puja de pes → torna al mínim de repeticions. Si ja estàs al màxim de pes que tens (p. ex. manuelles de 14 kg), es progressa en repeticions
+  const cap = loadCap(ex);
+  if (s.tone === 'up' && s.weight != null && (cap == null || s.weight <= cap)) return String(ex.repMin);
   const last = history[0] ? workSets(history[0].log.sets) : [];
   const k = workIndex(sets, setIdx);
   const prev = last[k]?.reps ?? last.at(-1)?.reps;

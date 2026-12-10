@@ -198,7 +198,7 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
         {isWarm ? ' · suau, sense cansar-te' : ` · objectiu ${ex.repMin}–${ex.repMax} ${unit}`}
       </Txt>
       {suggestion.pain && <Notice tone="warn">⚠︎ L’últim dia vas marcar molèstia. Comença suau.</Notice>}
-      {suggestion.tone === 'up' && suggestion.weight != null && !draft.sets.some((st) => st.done && st.kind !== 'warmup') && (
+      {suggestion.tone === 'up' && suggestion.weight != null && Math.min(suggestion.weight, cap ?? Infinity) > (lastWork ?? 0) && !draft.sets.some((st) => st.done && st.kind !== 'warmup') && (
         <View style={{ padding: Spacing.sm, borderRadius: 12, backgroundColor: c.success, gap: 2 }}>
           <Text style={{ color: '#fff', fontWeight: '800', fontSize: big ? 22 : 19 }}>
             {`⬆︎ Hui puges a ${fmtNum(Math.min(suggestion.weight, cap ?? Infinity))} kg${ex.load === 'manuelles' ? ' per mà' : ''}`}
@@ -209,10 +209,10 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
           </Text>
         </View>
       )}
-      {k === 0 && !isWarm && <Notice tone={suggestion.tone}>{suggestion.text}</Notice>}
+      {k === 0 && !isWarm && !(cap != null && suggestion.weight != null && suggestion.weight > cap) && <Notice tone={suggestion.tone}>{suggestion.text}</Notice>}
       {!draft.sets.some((st) => st.done && st.kind !== 'warmup') && cap != null && suggestion.weight != null && suggestion.weight >= cap && (
         <Notice tone="keep">
-          {`Ja arribes ${ex.load === 'barra' ? `al màxim de la teua barra (${fmtNum(cap)} kg amb discos)` : `a les manuelles de ${fmtNum(cap)} kg`}. En lloc de pujar pes: puja repeticions (fins a ${ex.repMax + 5}), baixa en 3 segons i fes una pausa d’1 s abaix. Quan ho aconseguisques, passa a una variant més difícil amb «⇄ Canviar exercici» (per exemple, a una cama o a un braç).`}
+          {`Ja arribes ${ex.load === 'barra' ? `al màxim de la teua barra (${fmtNum(cap)} kg amb discos)` : `a les manuelles de ${fmtNum(cap)} kg`}. En lloc de pujar pes: puja repeticions (fins a ${ex.repMax + 5}), baixa en 3 segons i fes una pausa d’1 s abaix. Quan ho aconseguisques, passa a una variant més difícil amb «⇄ Canviar exercici»${ex.perSide ? '' : ' (per exemple, a una cama o a un braç)'}.`}
         </Notice>
       )}
 

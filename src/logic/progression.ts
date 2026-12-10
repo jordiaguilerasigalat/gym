@@ -204,7 +204,7 @@ function suggestBase(ex: Exercise, history: LastEntry[]): Suggestion {
   return {
     weight: w || null,
     tone: 'keep',
-    text: `Mantín ${w > 0 ? fmtKg(w) + unit(ex) : 'la càrrega'} i suma 1 rep on pugues. Objectiu: ${target}.`,
+    text: noLoad(ex, w) ? `Suma 1 rep on pugues. Objectiu: ${target}.` : `Mantín ${w > 0 ? fmtKg(w) + unit(ex) : 'la càrrega'} i suma 1 rep on pugues. Objectiu: ${target}.`,
     pain,
   };
 }

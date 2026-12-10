@@ -43,6 +43,8 @@ describe('doble progressió', () => {
     expect(top.text).not.toContain('afig pes');
     const low = suggestFor(push, [entry([{ weight: 0, reps: 5 }, { weight: 0, reps: 9 }])]);
     expect(low.text).not.toContain('càrrega');
+    const mid = suggestFor(push, [entry([{ weight: 0, reps: 10 }, { weight: 0, reps: 11 }])]);
+    expect(mid.text).not.toMatch(/càrrega|kg/);
   });
   it('proposa pujar quan totes les sèries arriben al sostre', () => {
     const s = suggestFor(squat, [entry([{ weight: 40, reps: squat.repMax }, { weight: 40, reps: squat.repMax }])]);

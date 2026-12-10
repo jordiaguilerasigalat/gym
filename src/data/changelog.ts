@@ -5,6 +5,19 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-10c',
+    date: '2026-12-10',
+    title: 'Revisió a fons',
+    items: [
+      'Pla de 5 dies a Casa: el dia D proposava rem en politja (que no tens). Ara és «Rem inclinat amb dues manuelles».',
+      'Exercicis nous per a casa: rem amb el pit recolzat al banc, rem inclinat amb dues manuelles i pont de glutis a una cama (substitueix el hip thrust, més exigent que el pont normal).',
+      'Exercicis sense pes (flexions, abdominals, pont de glutis…): ja no diuen «tanteja amb un pes» ni «mantín la càrrega».',
+      'Quan arribes a les manuelles de 14 kg: ja no et diu alhora «puja a 15 kg» i «ja arribes al màxim», i et proposa pujar repeticions en lloc de tornar al mínim.',
+      'Instruccions de «Com es fa» per a 8 exercicis que no en tenien, i foto correcta del rem en màquina.',
+      'A Casa, la regla de «quant pujar» ja no parla de barra ni màquines.',
+    ],
+  },
+  {
     id: '2026-12-10b',
     date: '2026-12-10',
     title: 'Fotos amb manuelles',

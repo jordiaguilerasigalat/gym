@@ -57,9 +57,15 @@ export default function Pla() {
 
       <Card>
         <H2>Regles</H2>
-        {RULES.map((r) => (
-          <Txt key={r} style={{ fontSize: 14 }}>• {r}</Txt>
-        ))}
+        {RULES.map((r) => {
+          // A un lloc sense barra ni màquines (p. ex. casa), la regla de quant pujar només parla de manuelles i pes corporal
+          const place = getPlace();
+          const onlyDumbbells = place && !place.equipment.some((e) => e === 'barra' || e.startsWith('maq-') || e === 'politja' || e === 'premsa');
+          const text = onlyDumbbells && r.startsWith('Quant pujar')
+            ? 'Quant pujar: manuelles +1–2 kg per mà. Quan arribes a les manuelles més pesades que tens, puja repeticions, baixa més lent o passa a una variant més difícil. En els exercicis sense pes, puja repeticions o passa a una variant més difícil.'
+            : r;
+          return <Txt key={r} style={{ fontSize: 14 }}>• {text}</Txt>;
+        })}
       </Card>
 
       <Card>

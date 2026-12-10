@@ -18,7 +18,12 @@ function ex(id: string, name: string, muscle: Muscle, load: LoadType, o: Opts = 
     repMax: o.repMax ?? (big ? 8 : 12),
     restSec: o.restSec ?? (big ? 120 : 90),
     increment: o.increment ?? (load === 'manuelles' ? 1 : load === 'corporal' ? 0 : 2.5),
-    start: 'Tanteja amb un pes còmode',
+    start:
+      load !== 'corporal'
+        ? 'Tanteja amb un pes còmode'
+        : o.kind === 'time'
+          ? 'Sense pes: aguanta el temps que pugues amb bona postura'
+          : 'Sense pes: les repeticions que et isquen amb bona tècnica',
     warmup: [],
     cue: o.cue,
     accessory: o.accessory,
@@ -45,6 +50,8 @@ export const LIBRARY: Exercise[] = [
   ex('lib-dominades-assistides', 'Dominades assistides en màquina', 'Esquena', 'maquina'),
   ex('lib-rem-barra', 'Rem amb barra', 'Esquena', 'barra'),
   ex('lib-rem-manuella', 'Rem amb manuella a una mà', 'Esquena', 'manuelles', { perSide: true }),
+  ex('lib-rem-manuelles', 'Rem inclinat amb dues manuelles', 'Esquena', 'manuelles'),
+  ex('lib-rem-pit-recolzat', 'Rem amb manuelles i el pit recolzat al banc inclinat', 'Esquena', 'manuelles'),
   ex('lib-jalo-estret', 'Jaló amb agarre estret', 'Esquena', 'maquina'),
   ex('lib-pullover-politja', 'Pullover en politja', 'Esquena', 'maquina', acc),
   ex('lib-pullover-manuella', 'Pullover amb manuella al banc', 'Esquena', 'manuelles', { repMin: 10, repMax: 15, restSec: 60 }),
@@ -67,6 +74,7 @@ export const LIBRARY: Exercise[] = [
   ex('lib-romanes-una-cama', 'Pes mort romanés a una cama amb manuella', 'Isquiotibials i glutis', 'manuelles', { perSide: true, repMin: 8, repMax: 12 }),
   ex('lib-hip-thrust', 'Hip thrust', 'Isquiotibials i glutis', 'barra', { repMin: 8, repMax: 10, increment: 5 }),
   ex('lib-pont-glutis', 'Pont de glutis', 'Isquiotibials i glutis', 'corporal', { repMin: 12, repMax: 15, restSec: 60 }),
+  ex('lib-pont-una-cama', 'Pont de glutis a una cama', 'Isquiotibials i glutis', 'corporal', { perSide: true, repMin: 8, repMax: 15, restSec: 60 }),
   ex('lib-hiperextensions', 'Hiperextensions', 'Isquiotibials i glutis', 'corporal', acc),
   ex('lib-abductors', 'Abductors en màquina', 'Isquiotibials i glutis', 'maquina', { ...acc, repMin: 12, repMax: 15 }),
   ex('lib-adductors', 'Adductors en màquina', 'Quàdriceps', 'maquina', { ...acc, repMin: 12, repMax: 15 }),
