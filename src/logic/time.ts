@@ -2,7 +2,14 @@
 import type { Exercise } from '@/data/plan';
 import type { ActiveWorkout, RestScale, SetKind, Workout } from '@/data/types';
 
-const SCALE: Record<RestScale, number> = { curt: 0.75, normal: 1, llarg: 1.25 };
+const SCALE: Record<RestScale, number> = { curt: 0.75, normal: 1, llarg: 1.25, propi: 1 };
+
+/** Descans triat en Ajustos («A la meua manera»), en segons. */
+export const DEFAULT_CUSTOM_REST = { main: 120, acc: 60 };
+let custom = DEFAULT_CUSTOM_REST;
+export function setCustomRest(main: number | undefined, acc: number | undefined) {
+  custom = { main: main ?? DEFAULT_CUSTOM_REST.main, acc: acc ?? DEFAULT_CUSTOM_REST.acc };
+}
 /** Canvi d'exercici: preparar la màquina, els discos... */
 const CHANGE_SEC = 60;
 
@@ -11,7 +18,7 @@ const round15 = (s: number) => Math.max(30, Math.round(s / 15) * 15);
 /** Descans després d'una sèrie, segons l'exercici, el tipus de sèrie i l'ajust de l'usuari. */
 export function restFor(ex: Exercise, kind: SetKind | undefined, scale: RestScale = 'normal'): number {
   if (kind === 'warmup') return Math.min(60, ex.restSec);
-  const base = ex.restSec * SCALE[scale];
+  const base = scale === 'propi' ? (ex.accessory ? custom.acc : custom.main) : ex.restSec * SCALE[scale];
   return round15(kind === 'failure' ? base + 30 : base);
 }
 

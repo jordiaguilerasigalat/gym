@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { getBaseDays, getDay, setActivePlan, type DayKey, type Exercise } from './plan';
+import { setCustomRest } from '@/logic/time';
 import { splitCustomDays, splitDays, type SplitId } from './splits';
 import { loadState } from './migrate';
 import type { Place } from './equipment';
@@ -110,6 +111,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(EMPTY_STATE);
   // El pla actiu (amb els canvis de l'editor) es fixa abans de pintar les pantalles
   setActivePlan(state.customDays, state.customExercises, state.places.find((x) => x.id === state.placeId) ?? null, state.workouts);
+  setCustomRest(state.settings.restMain, state.settings.restAcc);
   const [ready, setReady] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [loadError, setLoadError] = useState(false);

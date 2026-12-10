@@ -7,7 +7,7 @@ import type { CustomDays, DayKey, Exercise } from './plan';
 export type SetKind = 'warmup' | 'drop' | 'failure';
 
 /** Durada dels descansos respecte a la del pla */
-export type RestScale = 'curt' | 'normal' | 'llarg';
+export type RestScale = 'curt' | 'normal' | 'llarg' | 'propi';
 
 export type SetLog = {
   weight: number;
@@ -197,6 +197,9 @@ export type Settings = {
   proteinTarget: number;
   /** Descansos més curts o més llargs que els del pla */
   restScale: RestScale;
+  /** Descans triat per tu (amb restScale 'propi'), en segons: exercicis principals i accessoris */
+  restMain?: number;
+  restAcc?: number;
   /** Allargar el descans si la sèrie ha costat molt (RIR 0–1) */
   smartRest: boolean;
   /** Altura (cm), per a les previsions del camí */

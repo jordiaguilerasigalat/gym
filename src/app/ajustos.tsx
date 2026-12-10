@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
-import { Button, Card, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
+import { Button, Card, H2, Label, Notice, Row, Screen, Stepper, Toggle, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import { getDays } from '@/data/plan';
 import { useBackup } from '@/components/backup';
@@ -20,6 +20,8 @@ import { localDateKey } from '@/logic/dates';
 import { bodyCsv, copyText, pickTextFileWeb, saveTextFile, splitBackup, workoutsCsv, workoutsTsv } from '@/logic/export';
 import { importPhotos, type PhotoBackup } from '@/logic/photos';
 import { daysSinceBackup, isInstalled } from '@/logic/storage';
+import { fmtSeconds } from '@/logic/format';
+import { DEFAULT_CUSTOM_REST } from '@/logic/time';
 
 const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5];
 
@@ -227,14 +229,41 @@ export default function Ajustos() {
               ['curt', 'Més curts'],
               ['normal', 'Els del pla'],
               ['llarg', 'Més llargs'],
+              ['propi', 'A la meua manera'],
             ] as const
           ).map(([v, l]) => (
             <Toggle key={v} label={l} value={(settings.restScale ?? 'normal') === v} onChange={() => updateSettings({ restScale: v })} />
           ))}
         </Row>
+        {settings.restScale === 'propi' && (
+          <View style={{ gap: 6 }}>
+            <Stepper
+              label="Exercicis principals"
+              value={settings.restMain ?? DEFAULT_CUSTOM_REST.main}
+              min={30}
+              max={300}
+              step={15}
+              format={fmtSeconds}
+              onChange={(v) => updateSettings({ restMain: v })}
+            />
+            <Stepper
+              label="Accessoris (braços, abdomen...)"
+              value={settings.restAcc ?? DEFAULT_CUSTOM_REST.acc}
+              min={30}
+              max={300}
+              step={15}
+              format={fmtSeconds}
+              onChange={(v) => updateSettings({ restAcc: v })}
+            />
+            <Txt muted style={{ fontSize: 13 }}>
+              Aquests temps valen per a tots els exercicis. Si prefereixes que cada exercici tinga el seu (es canvia en «Editar el pla»), tria «Els del pla».
+            </Txt>
+          </View>
+        )}
         <Toggle label="Descans intel·ligent" value={settings.smartRest ?? true} onChange={(v) => updateSettings({ smartRest: v })} />
         <Txt muted style={{ fontSize: 13 }}>
-          Cada exercici té el seu descans: 2–3 min en els grans (esquat, banca, rem…) i 60–90 s en els aïllats. Amb el descans intel·ligent,
+          Amb «Els del pla», cada exercici té el seu descans: 2–3 min en els grans (esquat, banca, rem…) i 60–90 s en els aïllats.
+          Durant el descans també pots sumar o llevar 15 s amb els botons del cronòmetre. Amb el descans intel·ligent,
           si una sèrie t’ha costat molt (RIR 0–1) se’n sumen 30 s, i si un accessori t’ha resultat fàcil (RIR 3+) se’n lleven 15.
         </Txt>
         <Label>Barra i discos del teu gimnàs</Label>

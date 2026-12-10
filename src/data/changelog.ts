@@ -5,6 +5,14 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-10i',
+    date: '2026-12-10',
+    title: 'Descans a la teua manera',
+    items: [
+      'En Ajustos → Descansos, l’opció nova «A la meua manera» et deixa triar els segons exactes del descans: uns per als exercicis principals i uns altres per als accessoris.',
+    ],
+  },
+  {
     id: '2026-12-10h',
     date: '2026-12-10',
     title: 'Botó «Arrere» flotant',

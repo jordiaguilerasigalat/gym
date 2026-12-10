@@ -7,7 +7,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { ExerciseThumb } from '@/components/exercise-image';
 import { ExercisePicker } from '@/components/exercise-picker';
-import { Button, Card, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
+import { Button, Card, H2, Label, Notice, Row, Screen, Stepper, Toggle, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import { getBaseDays, getDays, getExercise, getPlace, LOAD_LABEL, replaceKeeping, type DayKey, type Exercise, type LoadType } from '@/data/plan';
 import { useDayName, useStore } from '@/data/store';
@@ -211,33 +211,3 @@ function ExerciseEditor({ ex, onChange }: { ex: Exercise; onChange: (patch: Part
   );
 }
 
-function Stepper({
-  label,
-  value,
-  min,
-  max,
-  step,
-  format = (v) => fmtNum(v),
-  onChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  format?: (v: number) => string;
-  onChange: (v: number) => void;
-}) {
-  const c = useColors();
-  const set = (v: number) => onChange(Math.min(max, Math.max(min, Math.round(v * 100) / 100)));
-  return (
-    <Row>
-      <Txt style={{ flex: 1 }}>{label}</Txt>
-      <Button small variant="secondary" title="−" disabled={value <= min} onPress={() => set(value - step)} />
-      <Text style={{ color: c.text, fontSize: 18, fontWeight: '800', minWidth: 70, textAlign: 'center', fontVariant: ['tabular-nums'] }}>
-        {format(value)}
-      </Text>
-      <Button small variant="secondary" title="+" disabled={value >= max} onPress={() => set(value + step)} />
-    </Row>
-  );
-}

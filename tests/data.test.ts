@@ -80,3 +80,19 @@ describe('recomposició amb manuelles lleugeres a casa', () => {
     expect(res.state.customDays!.C![0].sets).toBe(3);
   });
 });
+
+describe('descans a la meua manera', () => {
+  it('fa servir els segons triats per a principals i accessoris', async () => {
+    const { restFor, setCustomRest } = await import('@/logic/time');
+    setActivePlan(null, [], null, []);
+    const all = getDays().flatMap((d) => d.exercises);
+    const main = all.find((e) => !e.accessory)!;
+    const acc = all.find((e) => e.accessory)!;
+    setCustomRest(150, 45);
+    expect(restFor(main, undefined, 'propi')).toBe(150);
+    expect(restFor(acc, undefined, 'propi')).toBe(45);
+    expect(restFor(main, undefined, 'normal')).toBe(main.restSec);
+    setCustomRest(undefined, undefined);
+    expect(restFor(main, undefined, 'propi')).toBe(120);
+  });
+});

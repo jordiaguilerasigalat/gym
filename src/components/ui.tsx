@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BACK_FAB_SPACE, BackFab } from '@/components/back-fab';
 import { MaxContentWidth, Spacing, useColors } from '@/constants/theme';
+import { fmtNum } from '@/logic/format';
 
 export function Screen({ children, footer, header, scrollRef }: { children: ReactNode; footer?: ReactNode; header?: ReactNode; scrollRef?: Ref<ComponentRef<typeof ScrollView>> }) {
   const c = useColors();
@@ -149,3 +150,35 @@ const styles = StyleSheet.create({
   buttonSmall: { minHeight: 36, paddingHorizontal: Spacing.md, borderRadius: 10 },
   toggle: { borderWidth: 1.5, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 },
 });
+
+/** Valor numèric amb botons − i + (sèries, repeticions, segons...). */
+export function Stepper({
+  label,
+  value,
+  min,
+  max,
+  step,
+  format = (v) => fmtNum(v),
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  format?: (v: number) => string;
+  onChange: (v: number) => void;
+}) {
+  const c = useColors();
+  const set = (v: number) => onChange(Math.min(max, Math.max(min, Math.round(v * 100) / 100)));
+  return (
+    <Row>
+      <Txt style={{ flex: 1 }}>{label}</Txt>
+      <Button small variant="secondary" title="−" disabled={value <= min} onPress={() => set(value - step)} />
+      <Text style={{ color: c.text, fontSize: 18, fontWeight: '800', minWidth: 70, textAlign: 'center', fontVariant: ['tabular-nums'] }}>
+        {format(value)}
+      </Text>
+      <Button small variant="secondary" title="+" disabled={value >= max} onPress={() => set(value + step)} />
+    </Row>
+  );
+}
