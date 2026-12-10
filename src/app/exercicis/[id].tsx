@@ -78,7 +78,7 @@ export default function ExerciciFitxa() {
           )}
         </Card>
 
-        {isPushup(ex.from ?? ex.id) && <PushupGuide current={ex.id} />}
+        {isPushup(ex.id) && <PushupGuide current={ex.id} />}
 
         {mm.primary && (
           <Card>

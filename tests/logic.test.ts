@@ -34,6 +34,16 @@ function entry(sets: SetLog[], id = 'w1', date = '2026-12-01'): LastEntry {
 }
 
 describe('doble progressió', () => {
+  it('en pes corporal no proposa pujar kg sinó una variant més difícil', async () => {
+    const { LIBRARY } = await import('@/data/library');
+    const push = LIBRARY.find((e) => e.id === 'lib-flexions')!;
+    const top = suggestFor(push, [entry([{ weight: 0, reps: 15 }, { weight: 0, reps: 15 }])]);
+    expect(top.weight).toBeNull();
+    expect(top.text).toContain('declinades');
+    expect(top.text).not.toContain('afig pes');
+    const low = suggestFor(push, [entry([{ weight: 0, reps: 5 }, { weight: 0, reps: 9 }])]);
+    expect(low.text).not.toContain('càrrega');
+  });
   it('proposa pujar quan totes les sèries arriben al sostre', () => {
     const s = suggestFor(squat, [entry([{ weight: 40, reps: squat.repMax }, { weight: 40, reps: squat.repMax }])]);
     expect(s.tone).toBe('up');

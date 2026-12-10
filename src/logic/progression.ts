@@ -78,6 +78,27 @@ export type Suggestion = {
 
 const unit = (ex: Exercise) => (ex.load === 'manuelles' ? ' per mà' : '');
 
+/** Variant següent, més difícil, per als exercicis de pes corporal (no s'hi pot afegir pes fàcilment). */
+const HARDER: { [id: string]: string } = {
+  'lib-flexions-inclinades': 'flexions normals',
+  'lib-flexions': 'flexions declinades (peus en un banc)',
+  'lib-flexions-diamant': 'flexions declinades (peus en un banc)',
+  'lib-fons-banc': 'fons en paral·leles',
+  'lib-pont-glutis': 'pont de glutis a una cama',
+  'lib-crunch': 'roda abdominal',
+};
+
+/** Consell per a progressar quan no es puja pes: més repeticions, més lent o una variant més difícil. */
+export function bodyweightTip(ex: Exercise): string {
+  const next = HARDER[ex.id];
+  return next
+    ? `passa a ${next} amb «⇄ Canviar exercici», o fes-les més lentes (baixa en 3 s)`
+    : 'baixa més lent (3 s) i fes una pausa d’1 s abaix, o tria una variant més difícil amb «⇄ Canviar exercici»';
+}
+
+/** Pes corporal sense llast: no hi ha kg que pujar. */
+const noLoad = (ex: Exercise, w: number) => ex.load === 'corporal' && w <= 0;
+
 /** Doble progressió aplicada exercici a exercici. */
 /**
  * Pes per a hui. Si fa temps que no fas l'exercici, es baixa per a tornar sense risc:
@@ -137,7 +158,9 @@ function suggestBase(ex: Exercise, history: LastEntry[]): Suggestion {
       return {
         weight: null,
         tone: 'up',
-        text: `Has arribat a ${ex.repMax} reps en totes les sèries: afig pes o fes una variant més difícil.`,
+        text: noLoad(ex, w)
+          ? `Has arribat a ${ex.repMax} reps en totes les sèries! Per a seguir progressant: ${bodyweightTip(ex)}.`
+          : `Has arribat a ${ex.repMax} reps en totes les sèries: afig pes o fes una variant més difícil.`,
         pain,
       };
     }
@@ -170,7 +193,9 @@ function suggestBase(ex: Exercise, history: LastEntry[]): Suggestion {
     return {
       weight: w || null,
       tone: 'keep',
-      text: `Mantín ${w > 0 ? fmtKg(w) + unit(ex) : 'la càrrega'} i intenta arribar a ${ex.repMin} reps en totes les sèries.`,
+      text: noLoad(ex, w)
+        ? `Intenta arribar a ${ex.repMin} reps en totes les sèries. Si et costa molt, fes-ne una variant més fàcil (per exemple, amb les mans més altes).`
+        : `Mantín ${w > 0 ? fmtKg(w) + unit(ex) : 'la càrrega'} i intenta arribar a ${ex.repMin} reps en totes les sèries.`,
       pain,
     };
   }

@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-10a',
+    date: '2026-12-10',
+    title: 'Exercicis de pes corporal',
+    items: [
+      'En flexions i altres exercicis sense pes ja no et diu que puges el pes: et proposa més repeticions, baixar més lent o passar a una variant més difícil (per exemple, de flexions normals a declinades).',
+      'La casella de pes es diu «Pes extra (kg)» i la pots deixar a 0.',
+      'Sense pes extra, no hi ha botó de sèrie descendent.',
+    ],
+  },
+  {
     id: '2026-12-09u',
     date: '2026-12-09',
     title: 'Variants de flexions',

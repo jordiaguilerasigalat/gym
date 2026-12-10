@@ -155,7 +155,7 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
       <ExerciseImage id={ex.id} height={big ? 160 : 190} />
       {history.length === 0 && !isWarm && (
         <Notice tone="first">
-          {`🆕 Exercici nou per a tu: mira el vídeo o «Com es fa» abans de la 1a sèrie. La 1a sèrie és per a aprendre el moviment; ajusta el pes a partir de la 2a.${ex.cue ? `\nClau: ${ex.cue}` : ''}`}
+          {`🆕 Exercici nou per a tu: mira el vídeo o «Com es fa» abans de la 1a sèrie. La 1a sèrie és per a aprendre el moviment; ${ex.load === 'corporal' ? 'no cal posar pes: només compten les repeticions.' : 'ajusta el pes a partir de la 2a.'}${ex.cue ? `\nClau: ${ex.cue}` : ''}`}
         </Notice>
       )}
       {history.length === 0 && (
@@ -224,7 +224,7 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
       <Row>
         <BigInput
           big={big}
-          label="Pes (kg)"
+          label={ex.load === 'corporal' ? 'Pes extra (kg)' : 'Pes (kg)'}
           value={set.weight}
           placeholder={ex.load === 'corporal' ? '0' : '—'}
           step={weightStep(ex)}
@@ -280,7 +280,7 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
       )}
       <Row style={{ flexWrap: 'wrap' }}>
         <Button small variant="secondary" title="↻ Repetir sèrie" onPress={onRepeat} />
-        {!isWarm && <Button small variant="secondary" title="↓ Descendent" onPress={onDrop} />}
+        {!isWarm && !(ex.load === 'corporal' && !((parseNum(set.weight) ?? 0) > 0)) && <Button small variant="secondary" title="↓ Descendent" onPress={onDrop} />}
         <Button small variant="secondary" title="⏭ Saltar exercici" onPress={onSkip} />
       </Row>
       {swapping === 'list' && (

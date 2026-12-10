@@ -24,7 +24,7 @@ import { confirm } from '@/logic/confirm';
 import { weightStep } from '@/logic/plates';
 import { fmtNum, parseNum } from '@/logic/format';
 import { loadCap } from '@/data/today';
-import { lastLogs } from '@/logic/progression';
+import { bodyweightTip, lastLogs } from '@/logic/progression';
 import { fmtMinutes, paceFactor, remainingSec, restAdjustForRir, restFor, workoutEstimateSec } from '@/logic/time';
 
 const fmtHour = (t: number) => {
@@ -324,7 +324,7 @@ export default function Entrenament() {
         <Txt style={{ fontWeight: '800', fontSize: 16 }}>{`✅ Acabat: ${def.name}`}</Txt>
         <Txt muted style={{ fontSize: 13 }}>
           {`${work.length} ${work.length === 1 ? 'sèrie' : 'sèries'}${lastSet ? ` · l’última: ${w != null && w > 0 ? `${fmtNum(w)} kg × ` : ''}${lastSet.reps} ${unit}` : ''}.`}
-          {reps >= def.repMax && def.kind === 'reps' ? ' Has arribat al màxim de repeticions: si et veus fort, prova una sèrie amb més pes.' : ' Abans de canviar, vols fer-ne una més?'}
+          {reps >= def.repMax && def.kind === 'reps' ? def.load === 'corporal' && !(w != null && w > 0) ? ` Has arribat al màxim de repeticions: la pròxima vegada, ${bodyweightTip(def)}.` : ' Has arribat al màxim de repeticions: si et veus fort, prova una sèrie amb més pes.' : ' Abans de canviar, vols fer-ne una més?'}
         </Txt>
         <Row style={{ flexWrap: 'wrap' }}>
           <Button small variant="secondary" title="＋ Una sèrie més" onPress={() => oneMore(exDone, lastSet?.weight ?? '')} />
