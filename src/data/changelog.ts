@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-10h',
+    date: '2026-12-10',
+    title: 'Botó «Arrere» flotant',
+    items: [
+      'El botó per a tornar ara flota a baix a l’esquerra, on arriba el polze. S’amaga quan baixes la pàgina i torna quan puges o arribes al final.',
+      'Durant l’entrenament continua dalt, perquè no tape «Sèrie feta».',
+      'En «El meu pla», l’objectiu ja diu «quedar definit amb un pes semblant».',
+    ],
+  },
+  {
     id: '2026-12-10g',
     date: '2026-12-10',
     title: 'Més pit',

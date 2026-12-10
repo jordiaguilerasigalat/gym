@@ -1,11 +1,12 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router, type ErrorBoundaryProps, type Href } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { HeaderBack } from '@/components/back-fab';
 import { StorageBanner } from '@/components/backup';
 import { Button } from '@/components/ui';
 import { saveTextFile } from '@/logic/export';
@@ -39,37 +40,6 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
-/** Pantalla on es torna si no hi ha historial (p. ex. després d'obrir l'app o d'actualitzar-la). */
-const PARENT: Record<string, Href> = {
-  'exercicis/[id]': '/exercicis',
-  'progres/[exerciseId]': '/progres',
-  'historial/[id]': '/historial',
-  'editar-pla': '/pla',
-  fotos: '/cos',
-  records: '/progres',
-  objectius: '/progres',
-  llocs: '/ajustos',
-};
-
-function BackButton({ route }: { route: string }) {
-  const c = useColors();
-  const goBack = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace(PARENT[route] ?? '/');
-  };
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Tornar a la pàgina anterior"
-      onPress={goBack}
-      hitSlop={10}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', paddingRight: 12, paddingVertical: 6, opacity: pressed ? 0.5 : 1 })}>
-      <Text style={{ color: c.accent, fontSize: 26, lineHeight: 28, marginTop: -2 }}>‹</Text>
-      <Text style={{ color: c.accent, fontSize: 16, fontWeight: '600', marginLeft: 4 }}>Arrere</Text>
-    </Pressable>
-  );
-}
-
 function Navigator() {
   const c = useColors();
   const { ready } = useStore();
@@ -85,8 +55,10 @@ function Navigator() {
   return (
     <View style={{ flex: 1 }}>
     <Stack
-      screenOptions={({ route }) => ({
-        headerLeft: () => <BackButton route={route.name} />,
+      screenOptions={() => ({
+        // El botó per a tornar és flotant (components/back-fab)
+        headerLeft: () => null,
+        headerBackVisible: false,
         headerStyle: { backgroundColor: c.background },
         headerTintColor: c.text,
         headerShadowVisible: false,
@@ -94,7 +66,7 @@ function Navigator() {
         headerBackTitle: 'Arrere',
       })}>
       <Stack.Screen name="index" options={{ title: 'Gym', headerLeft: () => null }} />
-      <Stack.Screen name="entrenament" options={{ title: 'Entrenament' }} />
+      <Stack.Screen name="entrenament" options={{ title: 'Entrenament', headerLeft: () => <HeaderBack route="entrenament" /> }} />
       <Stack.Screen name="historial/index" options={{ title: 'Historial' }} />
       <Stack.Screen name="historial/[id]" options={{ title: 'Sessió' }} />
       <Stack.Screen name="pla" options={{ title: 'El meu pla' }} />
