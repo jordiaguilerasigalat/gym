@@ -1,6 +1,5 @@
 import { router, usePathname, useSegments, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Animated, Platform, Pressable, Text } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '@/constants/theme';
@@ -44,34 +43,16 @@ export function HeaderBack({ route }: { route: string }) {
 /** Espai que deixa el botó flotant al final de cada pantalla, perquè no tape res. */
 export const BACK_FAB_SPACE = 72;
 
-/**
- * Botó «Arrere» flotant, a baix a l'esquerra (on arriba el polze). S'amaga mentre baixes la
- * pàgina i torna en pujar o en arribar al final. Si hi ha el cronòmetre de descans, va damunt.
- */
-export function BackFab({ hidden, raised }: { hidden: boolean; raised: boolean }) {
+/** Botó «Arrere» flotant i sempre visible, a baix a l'esquerra (on arriba el polze). Si hi ha el cronòmetre de descans, va damunt. */
+export function BackFab({ raised }: { raised: boolean }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const route = useSegments().join('/');
-  const [anim] = useState(() => new Animated.Value(1));
-  const show = !hidden;
-
-  useEffect(() => {
-    Animated.timing(anim, { toValue: show ? 1 : 0, duration: 180, useNativeDriver: Platform.OS !== 'web' }).start();
-  }, [show, anim]);
-
   if (pathname === '/' || NO_FAB.includes(route)) return null;
 
   return (
-    <Animated.View
-      pointerEvents={show ? 'box-none' : 'none'}
-      style={{
-        position: 'absolute',
-        left: 16,
-        bottom: insets.bottom + (raised ? 132 : 18),
-        opacity: anim,
-        transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }],
-      }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, bottom: insets.bottom + (raised ? 132 : 18) }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Tornar a la pàgina anterior"
@@ -95,6 +76,6 @@ export function BackFab({ hidden, raised }: { hidden: boolean; raised: boolean }
         <Text style={{ color: c.accentText, fontSize: 26, lineHeight: 28, marginTop: -3, fontWeight: '600' }}>‹</Text>
         <Text style={{ color: c.accentText, fontSize: 16, fontWeight: '700' }}>Arrere</Text>
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }

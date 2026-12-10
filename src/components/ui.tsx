@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -17,25 +17,12 @@ import { MaxContentWidth, Spacing, useColors } from '@/constants/theme';
 export function Screen({ children, footer, header, scrollRef }: { children: ReactNode; footer?: ReactNode; header?: ReactNode; scrollRef?: Ref<ComponentRef<typeof ScrollView>> }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  // El botó «Arrere» flotant s'amaga en baixar i torna en pujar o al final de la pàgina
-  const [fabHidden, setFabHidden] = useState(false);
-  const lastY = useRef(0);
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
       {header}
       <ScrollView
         ref={scrollRef}
         keyboardShouldPersistTaps="handled"
-        scrollEventThrottle={50}
-        onScroll={(e) => {
-          const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
-          const y = contentOffset.y;
-          const atEnd = y + layoutMeasurement.height >= contentSize.height - 24;
-          const dy = y - lastY.current;
-          if (y < 40 || atEnd || dy < -6) setFabHidden(false);
-          else if (dy > 6) setFabHidden(true);
-          lastY.current = y;
-        }}
         contentContainerStyle={{
           padding: Spacing.lg,
           paddingBottom: Spacing.xl + insets.bottom + (footer ? 120 : 0) + BACK_FAB_SPACE,
@@ -47,7 +34,7 @@ export function Screen({ children, footer, header, scrollRef }: { children: Reac
         {children}
       </ScrollView>
       {footer}
-      <BackFab hidden={fabHidden} raised={!!footer} />
+      <BackFab raised={!!footer} />
     </View>
   );
 }

@@ -9,7 +9,7 @@ export const CHANGELOG: Release[] = [
     date: '2026-12-10',
     title: 'Botó «Arrere» flotant',
     items: [
-      'El botó per a tornar ara flota a baix a l’esquerra, on arriba el polze. S’amaga quan baixes la pàgina i torna quan puges o arribes al final.',
+      'El botó per a tornar ara flota a baix a l’esquerra, on arriba el polze, i sempre està a la vista.',
       'Durant l’entrenament continua dalt, perquè no tape «Sèrie feta».',
       'En «El meu pla», l’objectiu ja diu «quedar definit amb un pes semblant».',
     ],
