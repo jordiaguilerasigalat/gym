@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-13b',
+    date: '2026-12-13',
+    title: 'Escala per a seguir progressant amb 14 kg',
+    items: [
+      'Quan ja treballes amb el pes màxim que tens a casa, l’app et proposa un pas cada vegada: 1) arribar al sostre de repeticions, 2) baixar en 3 s, 3) afegir 1 s de pausa a baix, 4) una sèrie més.',
+      'Cada vegada que arribes al sostre en totes les sèries, passes al pas següent. Durant les sèries tens un recordatori curt (p. ex. «⏬ Baixa en 3 s»).',
+      'Quan completes l’escala, et diu quina variant més difícil fer (p. ex. de l’esquat goblet a l’esquat búlgar).',
+    ],
+  },
+  {
     id: '2026-12-13a',
     date: '2026-12-13',
     title: 'Còpia automàtica a Google Drive',

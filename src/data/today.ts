@@ -2,7 +2,7 @@
 import { getExercise, getPlace, muscleOf, plannedSets, type Exercise } from './plan';
 import type { AppState } from './types';
 import { warmupRamp } from '@/logic/plates';
-import { lastLog, suggestFor } from '@/logic/progression';
+import { capStep, lastLog, suggestFor } from '@/logic/progression';
 import { estimateSec, fitToTime, paceFactor, workoutEstimateSec, type PlanItem } from '@/logic/time';
 
 export type TodayOpts = { quick: boolean; deload: boolean; minutes?: number | null };
@@ -53,7 +53,9 @@ export function planTodayInfo(
       warmed.add(muscle);
     }
     // Amb un temps límit no es retalla per «pressa»: ho decideix el càlcul de temps
-    const sets = plannedSets(ex, { quick: opts.minutes != null ? false : opts.quick, deload: opts.deload });
+    let sets = plannedSets(ex, { quick: opts.minutes != null ? false : opts.quick, deload: opts.deload });
+    // Al màxim de pes que tens, un dels passos per a seguir progressant és fer una sèrie més
+    if (!opts.deload && !opts.quick && capStep(ex, s.workouts, max)?.extraSet) sets += 1;
     return { ex, sets, warmups, weight: suggestion.weight != null ? fmtInput(suggestion.weight) : '' };
   });
   const asPlan = (list: typeof base): PlanItem[] => list.map((b) => ({ ex: b.ex, sets: b.sets, warmups: b.warmups.length }));

@@ -237,3 +237,74 @@ export function bestEverE1rm(workouts: Workout[], exerciseId: string): number {
   }
   return best;
 }
+
+/** Variant més exigent quan ja no es pot pujar pes (manuelles o barra al màxim). */
+const HARDER_LOADED: { [id: string]: string } = {
+  'lib-esquat-goblet': 'l’esquat búlgar',
+  gambades: 'l’esquat búlgar (peu de darrere al banc)',
+  'lib-bulgar': 'l’esquat búlgar amb el peu de davant elevat (més recorregut)',
+  'romanes-manuelles': 'el pes mort romanés a una cama',
+  'lib-romanes-una-cama': 'el pes mort romanés a una cama amb pausa de 2 s a baix',
+  'lib-hip-thrust': 'el pont de glutis a una cama',
+  'lib-pont-glutis': 'el pont de glutis a una cama',
+  'lib-press-banca-manuelles': 'les flexions declinades (peus al banc), o el press amb una manuella i després l’altra',
+  'lib-rem-manuelles': 'el rem amb el pit recolzat al banc inclinat (sense poder fer trampa)',
+  'lib-rem-manuella': 'el rem amb el pit recolzat al banc inclinat',
+  'press-militar': 'el press Arnold o les flexions en pica',
+  'lib-arnold': 'les flexions en pica',
+};
+
+export type CapStep = {
+  /** 1–4: el pas de l'escala; 5: escala acabada */
+  step: 1 | 2 | 3 | 4 | 5;
+  title: string;
+  text: string;
+  /** Recordatori curt per a cada sèrie (null si no cal) */
+  cue: string | null;
+  /** Este pas afig una sèrie */
+  extraSet: boolean;
+};
+
+/**
+ * Escala per a seguir progressant quan el pes ja és el màxim que tens (p. ex. manuelles de 14 kg).
+ * Cada sessió al màxim en què arribes al sostre de repeticions en totes les sèries puja un pas:
+ * 1) arribar al sostre, 2) baixar en 3 s, 3) 3 s + pausa d'1 s, 4) una sèrie més, 5) variant més difícil.
+ */
+export function capStep(ex: Exercise, workouts: Workout[], cap: number | null): CapStep | null {
+  if (cap == null || ex.kind !== 'reps') return null;
+  const logs = lastLogs(workouts, ex.id, 20);
+  let atCap = 0;
+  let tops = 0;
+  for (const { log } of logs) {
+    const ws = workSets(log.sets);
+    if (maxWeight(ws) < cap) break;
+    atCap++;
+    if (ws.length >= Math.min(ex.sets, 3) && ws.every((s) => s.reps >= ex.repMax)) tops++;
+  }
+  if (atCap === 0) return null;
+  const kg = `${fmtNum(cap)} kg`;
+  const top = `${ex.repMax} reps en totes les sèries`;
+  const extra = ex.sets < 4;
+  switch (Math.min(tops, 4)) {
+    case 0:
+      return { step: 1, title: 'Pas 1 de 4 · Repeticions', text: `Ja treballes amb el màxim (${kg}). Primer objectiu: ${top}.`, cue: null, extraSet: false };
+    case 1:
+      return { step: 2, title: 'Pas 2 de 4 · Baixar lent', text: `Ja fas ${top} amb ${kg}. Ara baixa en 3 segons cada repetició (puja normal). Quan tornes a arribar a ${top}, passaràs al pas següent.`, cue: '⏬ Baixa en 3 s', extraSet: false };
+    case 2:
+      return { step: 3, title: 'Pas 3 de 4 · Pausa', text: `Ara: baixa en 3 segons i aguanta 1 segon a baix, sense rebotar. Objectiu: ${top}.`, cue: '⏬ 3 s baixant + 1 s de pausa', extraSet: false };
+    case 3:
+      return extra
+        ? { step: 4, title: 'Pas 4 de 4 · Una sèrie més', text: `Hui fas ${ex.sets + 1} sèries (una més), amb 3 s baixant i pausa. Objectiu: ${ex.repMax} reps en totes.`, cue: '⏬ 3 s baixant + 1 s de pausa', extraSet: true }
+        : { step: 4, title: 'Pas 4 de 4 · Pausa més llarga', text: `Baixa en 4 segons i aguanta 2 segons a baix. Objectiu: ${top}.`, cue: '⏬ 4 s baixant + 2 s de pausa', extraSet: false };
+    default: {
+      const next = HARDER_LOADED[ex.id];
+      return {
+        step: 5,
+        title: 'Escala completada 💪',
+        text: `${next ? `Passa a ${next} amb «⇄ Canviar».` : 'Passa a una variant més difícil amb «⇄ Canviar».'} O, si ja tens manuelles més pesades, posa-ho en Ajustos → Llocs d’entrenament i tornaràs a pujar pes.`,
+        cue: '⏬ 3 s baixant + 1 s de pausa',
+        extraSet: extra,
+      };
+    }
+  }
+}

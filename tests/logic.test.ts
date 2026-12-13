@@ -5,7 +5,7 @@ import { loadState } from '@/data/migrate';
 import { DEFAULT_DAYS, type Exercise } from '@/data/plan';
 import { DEFAULT_PLATES, EMPTY_STATE, STATE_VERSION, type ActiveWorkout, type SetLog, type Workout } from '@/data/types';
 import { platesFor, warmupRamp } from '@/logic/plates';
-import { avgRir, findRecords, suggestFor, workSets, type LastEntry } from '@/logic/progression';
+import { avgRir, capStep, findRecords, suggestFor, workSets, type LastEntry } from '@/logic/progression';
 import { findCurrent } from '@/components/workout/session';
 import { strengthVsWeight, weekSummary } from '@/logic/summary';
 
@@ -248,5 +248,28 @@ describe('novetats', () => {
     const res = loadState({ version: 1, workouts: [], body: [] });
     expect('state' in res && res.state.seenRelease).toBeNull();
     expect(EMPTY_STATE.seenRelease).toBeTruthy();
+  });
+});
+
+describe('escala al pes màxim (manuelles de casa)', () => {
+  const ex = { id: 'lib-esquat-goblet', name: 'Esquat goblet', kind: 'reps', load: 'manuelles', sets: 3, repMin: 10, repMax: 15, restSec: 90, increment: 2, start: '', warmup: [] } as unknown as Exercise;
+  const w = (i: number, weight: number, reps: number, n = 3): Workout =>
+    ({ id: `w${i}`, dayKey: 'A', startedAt: `2026-11-${10 + i}T10:00:00Z`, finishedAt: `2026-11-${10 + i}T11:00:00Z`, exercises: [{ exerciseId: ex.id, sets: Array.from({ length: n }, () => ({ weight, reps })) }] }) as unknown as Workout;
+
+  it('puja un pas cada vegada que arriba al sostre amb el pes màxim', () => {
+    expect(capStep(ex, [w(1, 12, 15)], 14)).toBeNull();
+    expect(capStep(ex, [w(1, 12, 15), w(2, 14, 12)], 14)!.step).toBe(1);
+    expect(capStep(ex, [w(2, 14, 12), w(3, 14, 15)], 14)!.step).toBe(2);
+    expect(capStep(ex, [w(3, 14, 15), w(4, 14, 13), w(5, 14, 15)], 14)!.step).toBe(3);
+    const s4 = capStep(ex, [w(3, 14, 15), w(5, 14, 15), w(6, 14, 15)], 14)!;
+    expect(s4).toMatchObject({ step: 4, extraSet: true });
+    const s5 = capStep(ex, [w(3, 14, 15), w(5, 14, 15), w(6, 14, 15), w(7, 14, 15, 4)], 14)!;
+    expect(s5.step).toBe(5);
+    expect(s5.text).toContain('esquat búlgar');
+  });
+
+  it('si baixa del màxim, torna a començar', () => {
+    expect(capStep(ex, [w(3, 14, 15), w(4, 14, 15), w(5, 12, 15)], 14)).toBeNull();
+    expect(capStep(ex, [w(3, 14, 15), w(4, 12, 15), w(5, 14, 15)], 14)!.step).toBe(2);
   });
 });

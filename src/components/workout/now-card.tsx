@@ -17,7 +17,7 @@ import { loadCap } from '@/data/today';
 import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
 import { fmtNum, fmtSeconds, parseNum } from '@/logic/format';
 import { weightStep } from '@/logic/plates';
-import { lastLogs, suggestFor } from '@/logic/progression';
+import { capStep, lastLogs, suggestFor } from '@/logic/progression';
 import { restFor } from '@/logic/time';
 import { BigInput } from './inputs';
 import { PlateHint } from './plates';
@@ -51,6 +51,8 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
   const set = draft.sets[setIdx];
   const history = lastLogs(state.workouts, ex.id);
   const suggestion = suggestFor(ex, history);
+  // Al màxim de pes que tens: escala de passos (més lent, pausa, una sèrie més, variant)
+  const ladder = capStep(ex, state.workouts, cap);
   const lastWork = history[0] ? Math.max(0, ...history[0].log.sets.filter((st) => st.kind !== 'warmup').map((st) => st.weight ?? 0)) || null : null;
   const running = !!set.startedAt && !paused;
   const setElapsed = set.startedAt ? Math.max(0, Math.floor((now - set.startedAt) / 1000)) : 0;
@@ -223,12 +225,14 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
           </Text>
         </View>
       )}
-      {k === 0 && !isWarm && history.length > 0 && !(cap != null && suggestion.weight != null && suggestion.weight > cap) && <Notice tone={suggestion.tone}>{suggestion.text}</Notice>}
-      {!draft.sets.some((st) => st.done && st.kind !== 'warmup') && cap != null && suggestion.weight != null && suggestion.weight >= cap && (
-        <Notice tone="keep">
-          {`Ja arribes ${ex.load === 'barra' ? `al màxim de la teua barra (${fmtNum(cap)} kg amb discos)` : `a les manuelles de ${fmtNum(cap)} kg`}. En lloc de pujar pes: puja repeticions (fins a ${ex.repMax + 5}), baixa en 3 segons i fes una pausa d’1 s abaix. Quan ho aconseguisques, passa a una variant més difícil amb «⇄ Canviar exercici»${ex.perSide ? '' : ' (per exemple, a una cama o a un braç)'}.`}
+      {k === 0 && !isWarm && !ladder && history.length > 0 && !(cap != null && suggestion.weight != null && suggestion.weight > cap) && <Notice tone={suggestion.tone}>{suggestion.text}</Notice>}
+      {ladder && !isWarm && (!draft.sets.some((st) => st.done && st.kind !== 'warmup') ? (
+        <Notice tone={ladder.step === 5 ? 'up' : 'keep'}>
+          {`🪜 ${ladder.title}\n${ladder.text}`}
         </Notice>
-      )}
+      ) : (
+        ladder.cue && <Txt style={{ fontSize: big ? 17 : 15, fontWeight: '700', color: c.accent }}>{ladder.cue}</Txt>
+      ))}
 
       {cap != null && (parseNum(set.weight) ?? 0) > cap && (
         <Notice tone="warn">
