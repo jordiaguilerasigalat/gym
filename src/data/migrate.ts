@@ -1,5 +1,5 @@
 import { DEFAULT_PLACES } from './equipment';
-import { ARMS_A } from './plan';
+import { ARMS_A, CHEST_B } from './plan';
 import { DEFAULT_SETTINGS, EMPTY_STATE, STATE_VERSION, type AppState } from './types';
 
 type Raw = Record<string, unknown> & { version?: unknown };
@@ -50,6 +50,17 @@ const MIGRATIONS: Record<number, (s: Raw) => Raw> = {
     const A = bump('A', 'press-banca', 3);
     const C = bump('C', 'lib-creuats-politja', 2);
     return { ...s, version: 6, customDays: { ...custom, ...(A && { A }), ...(C && { C }) } };
+  },
+  // v7: prioritat al pit (10 → 13 sèries setmanals): press inclinat 3 → 4 sèries el dia B i
+  // obertures (2 sèries) al final del dia B, si el tens personalitzat i encara no les fas.
+  6: (s) => {
+    const custom = s.customDays as Record<string, { id: string; sets: number }[] | undefined> | null | undefined;
+    const b = custom?.B;
+    const split = (s.split as number | undefined) ?? 3;
+    if (split !== 3 || !custom || !Array.isArray(b)) return { ...s, version: 7 };
+    const B = b.map((e) => (e.id === 'press-inclinat' && e.sets === 3 ? { ...e, sets: 4 } : e));
+    if (!B.some((e) => /obertures|creuats/.test(e.id))) B.push(CHEST_B);
+    return { ...s, version: 7, customDays: { ...custom, B } };
   },
 };
 

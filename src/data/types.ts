@@ -118,7 +118,7 @@ export type BodyEntry = {
   protein?: number; // g
 };
 
-export const STATE_VERSION = 6;
+export const STATE_VERSION = 7;
 
 export type AppState = {
   version: number;
@@ -212,6 +212,8 @@ export type Settings = {
   heightCm: number | null;
   /** Genoll delicat (p. ex. operat de menisc): exercicis més amables i seguiment després dels dies de cames */
   kneeCare?: boolean;
+  /** Proposar cardio suau opcional (escalfament, després dels dies de tors i dies de descans). */
+  cardio?: boolean;
   /** Dia de les mesures setmanals (pes, cintura i foto). 0 = diumenge (per defecte); null = cap. */
   measureDay?: number | null;
   /** Còpia automàtica a Google Drive: adreça del script i el seu codi secret */

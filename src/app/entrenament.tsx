@@ -1,6 +1,7 @@
 // El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
 'use no memo';
 
+import { CARDIO_WARMUP } from '@/logic/cardio';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, Stack } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
@@ -169,6 +170,7 @@ export default function Entrenament() {
             <Txt style={{ color: c.accent, fontWeight: '600' }}>{showWarmup ? '▾' : '▸'} {anyDone ? 'Escalfament general (5–6 min)' : 'Abans de començar: escalfament general (5–6 min)'}</Txt>
           </Pressable>
           {showWarmup && <GuidedRoutine title="Escalfament guiat" steps={WARMUP_STEPS} />}
+          {state.settings.cardio && !anyDone && <Txt style={{ fontSize: 13 }}>{CARDIO_WARMUP}</Txt>}
           <Txt muted style={{ fontSize: 13 }}>
             {info.goal}. {info.weight}.
           </Txt>

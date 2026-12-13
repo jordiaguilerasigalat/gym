@@ -227,6 +227,11 @@ export default function Ajustos() {
           L’esforç ajuda a decidir quan pujar pes: es pregunta a l’última sèrie de cada exercici, i si no arribes al mínim de reps s’apunta sol. Les sèries d’escalfament (50 %, 70 % i 85 % del pes) s’afigen soles als exercicis principals i no
           compten per als rècords.
         </Txt>
+        <Toggle label="🚴 Cardio opcional (el·líptica o bici)" value={!!settings.cardio} onChange={(v) => updateSettings({ cardio: v })} />
+        <Txt muted style={{ fontSize: 13 }}>
+          Et proposa 5 min suaus abans d’escalfar, 10–15 min després dels dies sense cames i 20–30 min els dies de descans. Sempre opcional, i
+          mai molt abans de les peses perquè no et lleve força.
+        </Txt>
         <Toggle label="🦵 Genoll delicat (menisc)" value={!!settings.kneeCare} onChange={(v) => updateSettings({ kneeCare: v })} />
         <Txt muted style={{ fontSize: 13 }}>
           Canvia les gambades per pujades al banc, et recorda el recorregut als exercicis de quàdriceps i, després dels dies de cames, et pregunta com

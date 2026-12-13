@@ -67,6 +67,20 @@ export const WEEKS = [
 
 /** Pla original. El pla actiu (amb els canvis de l'editor) s'obté amb getDays(). */
 /** Braços el dia A (pla de 3 dies): amb només el dia B es quedaven en 2 sèries setmanals. */
+/** Obertures al dia B: més pit (la prioritat per a quedar definit amb panxa). */
+export const CHEST_B: Exercise = {
+  id: 'lib-obertures',
+  name: 'Obertures amb manuelles',
+  kind: 'reps',
+  load: 'manuelles',
+  muscle: 'Pit',
+  sets: 2, repMin: 12, repMax: 15, restSec: 60, increment: 1,
+  start: '4–6 kg per mà',
+  warmup: [],
+  cue: 'Banc pla o poc inclinat, colzes una mica doblegats i fixos: obri fins a notar l’estirament al pit, sense baixar més avall de l’espatla.',
+  accessory: true,
+};
+
 export const ARMS_A: Exercise[] = [
   {
     id: 'lib-curl-martell',
@@ -168,6 +182,16 @@ export const DEFAULT_DAYS: TrainingDay[] = [
     key: 'B',
     name: 'Dia B',
     exercises: [
+      // Pit primer: és la prioritat (amb panxa, el pit ha de créixer prou perquè es note)
+      {
+        id: 'press-inclinat',
+        name: 'Press inclinat amb manuelles',
+        kind: 'reps',
+        load: 'manuelles',
+        sets: 4, repMin: 8, repMax: 10, restSec: 120, increment: 1,
+        start: '8–10 kg per mà',
+        warmup: ['8 reps amb 4–6 kg', '5 reps amb 6–8 kg · descansa 1 min'],
+      },
       {
         id: 'romanes-barra',
         name: 'Pes mort romanés amb barra o manuelles',
@@ -177,15 +201,6 @@ export const DEFAULT_DAYS: TrainingDay[] = [
         start: '20–30 kg total (o 10–12 kg per mà)',
         warmup: ['8 reps sense pes (maluc arrere)', '6 reps amb 15 kg o manuelles de 6 kg · descansa 1 min'],
         cue: 'Genolls quasi rectes, maluc arrere fregant les cuixes i esquena neutra.',
-      },
-      {
-        id: 'press-inclinat',
-        name: 'Press inclinat amb manuelles',
-        kind: 'reps',
-        load: 'manuelles',
-        sets: 3, repMin: 8, repMax: 10, restSec: 120, increment: 1,
-        start: '8–10 kg per mà',
-        warmup: ['8 reps amb 4–6 kg', '5 reps amb 6–8 kg · descansa 1 min'],
       },
       {
         id: 'jalo-pit',
@@ -239,6 +254,7 @@ export const DEFAULT_DAYS: TrainingDay[] = [
         cue: 'Corda a l’altura dels ulls: estira cap a la cara obrint els colzes i acaba amb les mans al costat de les orelles.',
         accessory: true,
       },
+      CHEST_B,
     ],
   },
   {

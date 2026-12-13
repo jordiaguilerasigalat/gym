@@ -67,17 +67,37 @@ describe('recomposició amb manuelles lleugeres a casa', () => {
     expect(again.state.customDays!.A!.length).toBe(ids.length);
   });
 
-  it('més pit: 10 sèries setmanals en el pla de 3 dies i la migració puja les sèries de fàbrica', async () => {
+  it('més pit: 13 sèries setmanals en el pla de 3 dies i la migració puja les sèries de fàbrica', async () => {
     const { loadState } = await import('@/data/migrate');
     const { weeklySets } = await import('@/data/splits');
     setActivePlan(null, [], null, []);
-    expect(weeklySets(getDays()).find((x) => x.muscle === 'Pit')!.sets).toBe(10);
+    expect(weeklySets(getDays()).find((x) => x.muscle === 'Pit')!.sets).toBe(13);
+    // El pit va primer el dia B
+    expect(getDays()[1].exercises[0].id).toBe('press-inclinat');
     const A = [{ ...getDays()[0].exercises.find((e) => e.id === 'press-banca')!, sets: 3 }];
     const C = [{ ...getDays()[2].exercises.find((e) => e.id === 'lib-creuats-politja')!, sets: 2 }];
     const res = loadState({ version: 5, startDate: null, workouts: [], body: [], settings: {}, customDays: { A, C } });
     if (!('state' in res)) throw new Error('migració');
     expect(res.state.customDays!.A![0].sets).toBe(4);
     expect(res.state.customDays!.C![0].sets).toBe(3);
+    // v7: press inclinat 3 → 4 i obertures al dia B personalitzat
+    const B = [{ ...getDays()[1].exercises.find((e) => e.id === 'press-inclinat')!, sets: 3 }];
+    const r7 = loadState({ version: 6, startDate: null, workouts: [], body: [], settings: {}, customDays: { B } });
+    if (!('state' in r7)) throw new Error('migració');
+    expect(r7.state.customDays!.B!.map((e) => `${e.id}:${e.sets}`)).toEqual(['press-inclinat:4', 'lib-obertures:2']);
+  });
+
+  it('dies amb pit i el temps de cada sessió continua cabent en 70 min', async () => {
+    const { planTodayInfo } = await import('@/data/today');
+    const { EMPTY_STATE } = await import('@/data/types');
+    for (const place of [null, DEFAULT_PLACES.find((p) => p.id === 'casa')!]) {
+      setActivePlan(null, [], place, []);
+      for (const d of getDays()) {
+        const sec = planTodayInfo(d.exercises, { quick: false, deload: false, minutes: null }, EMPTY_STATE).estimateSec;
+        expect(sec / 60, `${place?.id ?? 'gym'} ${d.key}`).toBeLessThanOrEqual(70);
+      }
+    }
+    setActivePlan(null);
   });
 });
 

@@ -1,6 +1,7 @@
 // El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
 'use no memo';
 
+import { CARDIO_REST } from '@/logic/cardio';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -392,6 +393,12 @@ export default function Home() {
       {!state.active && <WalkCard />}
       {!state.active && !trainingToday && !trainedToday && (
         <Button variant="secondary" title="🧘 Dia de descans: mobilitat de 10 min" onPress={() => router.push('/mobilitat')} />
+      )}
+      {!state.active && !trainingToday && !trainedToday && state.settings.cardio && (
+        <Card>
+          <Txt>{CARDIO_REST}</Txt>
+          <Button small variant="secondary" title="Apuntar l’el·líptica o la bici ›" onPress={() => router.push({ pathname: '/activitats', params: { tipus: 'eliptica' } })} />
+        </Card>
       )}
 
       <HomeLinks />

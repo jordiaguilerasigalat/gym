@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14a',
+    date: '2026-12-14',
+    title: 'Prioritat al pit i cardio opcional',
+    items: [
+      'Més pit: de 10 a 13 sèries a la setmana. El dia B comença pel press inclinat (4 sèries, amb les forces fresques) i acaba amb obertures amb manuelles.',
+      'A Ajustos pots activar «🚴 Cardio opcional»: 5 min suaus abans d’escalfar, 10–15 min després dels dies sense cames i 20–30 min els dies de descans. Mai molt abans de les peses, perquè no et lleve força.',
+    ],
+  },
+  {
     id: '2026-12-13h',
     date: '2026-12-13',
     title: 'Més proves i un dibuix nou',

@@ -1,6 +1,7 @@
 // El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
 'use no memo';
 
+import { CARDIO_AFTER, isLegDay } from '@/logic/cardio';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
@@ -178,6 +179,12 @@ export default function Sessio() {
               ))}
             </Row>
             {w.knee === 2 && <Txt muted style={{ fontSize: 13 }}>Entesos: la pròxima vegada baixarem un 10 % el pes dels exercicis de quàdriceps.</Txt>}
+          </Card>
+        )}
+        {nou && state.settings.cardio && !w.extra && !isLegDay(w.exercises.filter((l) => l.sets.length > 0).map((l) => l.exerciseId), muscleOf) && (
+          <Card>
+            <Txt>{CARDIO_AFTER}</Txt>
+            <Button small variant="secondary" title="Apuntar-lo quan acabes ›" onPress={() => router.push({ pathname: '/activitats', params: { tipus: 'eliptica' } })} />
           </Card>
         )}
         {nou && <BackupAfterWorkout />}
