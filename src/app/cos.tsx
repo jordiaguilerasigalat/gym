@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { measureDayOf } from '@/logic/checkin';
 import { useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 
@@ -64,7 +65,7 @@ export default function Cos() {
 
   const ws = weightStats(state.body, todayKey);
   const rolling = rollingWeight(state.body).slice(-60);
-  const waistDueDay = waistDue(state, todayKey);
+  const waistDueDay = measureDayOf(state.settings) == null ? waistDue(state, todayKey) : null;
   const waists = state.body.filter((b) => b.waist != null);
   const steps7 = avgBetween(state.body, 'steps', addDays(todayKey, -6), todayKey);
   const sleep7 = avgBetween(state.body, 'sleep', addDays(todayKey, -6), todayKey);

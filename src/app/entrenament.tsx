@@ -24,7 +24,7 @@ import { confirm } from '@/logic/confirm';
 import { weightStep } from '@/logic/plates';
 import { fmtNum, parseNum } from '@/logic/format';
 import { loadCap } from '@/data/today';
-import { bodyweightTip, lastLogs } from '@/logic/progression';
+import { belowMin, bodyweightTip, lastLogs } from '@/logic/progression';
 import { fmtMinutes, paceFactor, remainingSec, restAdjustForRir, restFor, workoutEstimateSec } from '@/logic/time';
 
 const fmtHour = (t: number) => {
@@ -167,7 +167,9 @@ export default function Entrenament() {
             if (!reps && ex.kind === 'time' && s.startedAt) reps = String(Math.round((t - s.startedAt) / 1000));
             if (!reps) reps = targetReps(ex, history, e.sets, j);
             const right = e.splitSides ? s.right?.trim() || reps : s.right;
-            return { ...s, reps, right, done: true, doneAt: t };
+            // Si no arribes al mínim del rang, és que has anat al límit: l'esforç s'apunta sol (0 en recambra)
+            const rir = s.rir == null && belowMin(ex, s.kind, reps) ? 0 : s.rir;
+            return { ...s, reps, right, rir, done: true, doneAt: t };
           }
           // Copia el pes a les sèries de treball següents que encara estan buides
           if (j > setIdx && !s.done && s.weight.trim() === '' && src.kind !== 'warmup') return { ...s, weight: src.weight };
@@ -186,11 +188,18 @@ export default function Entrenament() {
       // La sèrie descendent es fa seguida, sense descans (només el temps de baixar el pes)
       const toDrop = !!next && next.ex === exIdx && exercises[exIdx].sets[next.set]?.kind === 'drop';
       const rest = next && !sameRound && !toDrop ? { endsAt: t + restSec * 1000, total: restSec, label: ex.name, next: label(after, next) } : null;
-      const askRir = settings.askRir && ex.kind === 'reps' && done.kind !== 'warmup' && done.kind !== 'failure';
       const pr = livePr(after, exIdx, setIdx, state.workouts);
       prFound = !!pr;
       // Acaba d'acabar totes les sèries d'este exercici: avís abans de passar al següent
       const finished = exercises[exIdx].sets.every((s) => s.done);
+      // L'esforç es pregunta (per defecte) només a l'última sèrie de l'exercici: és la que més diu i estalvia tocs
+      const askRir =
+        settings.askRir &&
+        ex.kind === 'reps' &&
+        done.kind !== 'warmup' &&
+        done.kind !== 'failure' &&
+        done.rir == null &&
+        (settings.rirLast === false || finished);
       return { ...after, rest, rirAsk: askRir ? { ex: exIdx, set: setIdx } : null, pr: pr ? { text: pr } : null, exDone: finished ? { ex: exIdx } : null };
     }, true);
     if (prFound && alerts.vibrate) vibrate([80, 60, 80, 60, 200]);

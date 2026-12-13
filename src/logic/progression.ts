@@ -1,5 +1,5 @@
 import type { Exercise } from '@/data/plan';
-import type { ExerciseLog, SetLog, Workout } from '@/data/types';
+import type { ExerciseLog, SetKind, SetLog, Workout } from '@/data/types';
 import { fmtKg, fmtNum } from './format';
 
 export type LastEntry = { log: ExerciseLog; workout: Workout };
@@ -374,4 +374,11 @@ export function stallAdvice(ex: Exercise, workouts: Workout[], opts: { cap?: num
   return opts.variant
     ? { sessions, kind: 'variant', text: `${head} Prova ${opts.variant} durant 4–6 setmanes amb «⇄ Canviar».`, extraSet: false }
     : null;
+}
+
+/** La sèrie (de treball, per repeticions) s'ha quedat per davall del mínim del rang? */
+export function belowMin(ex: Exercise, kind: SetKind | undefined, reps: string): boolean {
+  if (ex.kind !== 'reps' || kind === 'warmup' || kind === 'drop') return false;
+  const n = Number(reps.trim().replace(',', '.'));
+  return Number.isFinite(n) && n > 0 && n < ex.repMin;
 }

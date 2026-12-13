@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+
+import { EMPTY_STATE, type AppState, type BodyEntry } from '@/data/types';
+import { checkinText, weeklyCheckin } from '@/logic/checkin';
+import { remindersIcs } from '@/logic/reminders';
+
+// 2026-12-13 és diumenge
+const st = (body: BodyEntry[], measureDay?: number | null): AppState => ({
+  ...EMPTY_STATE,
+  startDate: '2026-12-01',
+  body,
+  settings: { ...EMPTY_STATE.settings, ...(measureDay !== undefined ? { measureDay } : {}) },
+});
+
+describe('mesures de la setmana', () => {
+  it('el diumenge demana pes, cintura i foto', () => {
+    expect(weeklyCheckin(st([]), '2026-12-13', null)).toEqual({ weight: true, waist: true, photo: true });
+    expect(weeklyCheckin(st([]), '2026-12-13', '2026-12-06')?.photo).toBe(true);
+    expect(checkinText({ weight: true, waist: true, photo: true })).toContain('pes, cintura i foto');
+  });
+
+  it('compta el que has apuntat des de dissabte, i no molesta si ja està tot', () => {
+    const body = [{ date: '2026-12-12', weight: 86 }, { date: '2026-12-13', waist: 92 }];
+    expect(weeklyCheckin(st(body), '2026-12-13', '2026-12-12')).toBeNull();
+    expect(weeklyCheckin(st(body), '2026-12-13', undefined)).toBeNull();
+  });
+
+  it('l’endemà ho torna a dir; la resta de dies, no', () => {
+    expect(weeklyCheckin(st([]), '2026-12-14', null)).not.toBeNull();
+    expect(weeklyCheckin(st([]), '2026-12-15', null)).toBeNull();
+    expect(weeklyCheckin(st([], 3), '2026-12-16', null)).not.toBeNull();
+    expect(weeklyCheckin(st([], null), '2026-12-13', null)).toBeNull();
+    expect(weeklyCheckin({ ...st([]), startDate: null }, '2026-12-13', null)).toBeNull();
+  });
+
+  it('el calendari porta un avís setmanal de mesures', () => {
+    const s = st([]);
+    s.settings = { ...s.settings, reminders: { ...s.settings.reminders, waist: true } };
+    const ics = remindersIcs(s, 'A, B, C');
+    expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=SU');
+    expect(ics).not.toContain('dia 15');
+  });
+});

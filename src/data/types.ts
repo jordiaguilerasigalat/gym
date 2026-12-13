@@ -189,6 +189,8 @@ export type Settings = {
   plates: PlateSettings;
   /** Preguntar l'esforç (RIR) en cada sèrie */
   askRir: boolean;
+  /** Preguntar l'esforç només a l'última sèrie de cada exercici (per defecte, sí). */
+  rirLast?: boolean;
   /** Sèries d'escalfament calculades als exercicis bàsics */
   warmupSets: boolean;
   /** Aparença: automàtica, clara o fosca */
@@ -210,6 +212,8 @@ export type Settings = {
   heightCm: number | null;
   /** Genoll delicat (p. ex. operat de menisc): exercicis més amables i seguiment després dels dies de cames */
   kneeCare?: boolean;
+  /** Dia de les mesures setmanals (pes, cintura i foto). 0 = diumenge (per defecte); null = cap. */
+  measureDay?: number | null;
   /** Còpia automàtica a Google Drive: adreça del script i el seu codi secret */
   driveBackup?: { url: string; secret: string } | null;
   /** Ja s'ha preguntat si vol l'avís del descans amb el mòbil bloquejat */

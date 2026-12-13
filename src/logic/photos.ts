@@ -73,6 +73,12 @@ export async function listPhotos(): Promise<(PhotoMeta & { url: string; blob: Bl
     .map((r) => ({ id: r.id, date: r.date, pose: r.pose, blob: r.blob, url: URL.createObjectURL(r.blob) }));
 }
 
+/** Data de l'última foto de progrés (null si no n'hi ha cap). */
+export async function lastPhotoDate(): Promise<string | null> {
+  const rows = await tx<PhotoRow[]>('readonly', (s) => s.getAll() as IDBRequest<PhotoRow[]>);
+  return rows.filter((r) => !r.id.startsWith(EX_PREFIX)).reduce<string | null>((m, r) => (m == null || r.date > m ? r.date : m), null);
+}
+
 export async function deletePhoto(id: string): Promise<void> {
   await tx('readwrite', (s) => s.delete(id));
 }

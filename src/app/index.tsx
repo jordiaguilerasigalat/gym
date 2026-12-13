@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { BackupReminder } from '@/components/backup';
+import { CheckinCard } from '@/components/checkin-card';
 import { WhatsNew } from '@/components/whats-new';
 import { WalkCard } from '@/components/walk-card';
 import { ExerciseThumb } from '@/components/exercise-image';
@@ -24,6 +25,7 @@ import { useDayName, useStore } from '@/data/store';
 import { currentReview, waistDue } from '@/logic/body';
 import { effectiveBlockWeek, formatDate, localDateKey, weekdayName } from '@/logic/dates';
 import { monthlyDue } from '@/logic/monthly';
+import { measureDayOf } from '@/logic/checkin';
 import { lastLogs, suggestFor } from '@/logic/progression';
 import { dayAfter, isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/schedule';
 
@@ -74,7 +76,8 @@ export default function Home() {
   const lastPlan = [...state.workouts].filter((w) => !w.extra).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))[0];
   const trainedToday = last && localDateKey(new Date(last.finishedAt)) === todayKey;
   const weighedToday = state.body.some((b) => b.date === todayKey && b.weight != null);
-  const waist = waistDue(state, todayKey);
+  // Amb mesures setmanals, la cintura ja es demana cada setmana (CheckinCard)
+  const waist = measureDayOf(state.settings) == null ? waistDue(state, todayKey) : null;
   const review = currentReview(state, todayKey);
   const reviewPending = review && !('pending' in review) && !review.done ? review : null;
 
@@ -265,6 +268,8 @@ export default function Home() {
           <Button title="Continuar entrenament" onPress={() => router.push('/entrenament')} />
         </Card>
       )}
+
+      <CheckinCard today={todayKey} />
 
       {(!weighedToday || waist != null || reviewPending) && (
         <Pressable accessibilityRole="button" onPress={() => router.push('/cos')}>

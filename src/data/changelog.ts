@@ -5,6 +5,26 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-13g',
+    date: '2026-12-13',
+    title: 'Menys tocs en cada sèrie',
+    items: [
+      'L’esforç («quantes més en podies fer?») ara es pregunta només a l’última sèrie de cada exercici. És la que més diu i t’estalvia 2–3 tocs per exercici.',
+      'Si no arribes al mínim de repeticions, s’apunta sol que has anat al límit, sense preguntar.',
+      'Si vols que es pregunte a cada sèrie com abans, ho tens a Ajustos → Durant l’entrenament.',
+    ],
+  },
+  {
+    id: '2026-12-13f',
+    date: '2026-12-13',
+    title: 'Mesures de la setmana',
+    items: [
+      'Cada diumenge, l’inici et recorda pesar-te, mesurar la cintura i fer-te la foto (davant i perfil). Si se t’oblida, t’ho torna a dir el dilluns.',
+      'Amb el mateix pes, la cintura i les fotos són les que diuen si perds greix i guanyes múscul.',
+      'Pots canviar el dia (o llevar-ho) a Ajustos → Recordatoris. L’avís del calendari també passa a ser setmanal.',
+    ],
+  },
+  {
     id: '2026-12-13e',
     date: '2026-12-13',
     title: 'Mode genoll delicat',

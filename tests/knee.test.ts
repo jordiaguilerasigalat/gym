@@ -4,6 +4,7 @@ import { DEFAULT_PLACES } from '@/data/equipment';
 import { getDays, muscleOf, setActivePlan, setKneeCare } from '@/data/plan';
 import type { Workout } from '@/data/types';
 import { kneeEase, lastKnee, loadsKnee } from '@/logic/knee';
+import { belowMin } from '@/logic/progression';
 
 const w = (id: string, finishedAt: string, knee?: 0 | 1 | 2) =>
   ({ id, dayKey: 'A', week: 1, startedAt: finishedAt, finishedAt, quick: false, deload: false, exercises: [], knee }) as Workout;
@@ -39,5 +40,16 @@ describe('mode genoll delicat', () => {
     const all = getDays().flatMap((d) => d.exercises);
     expect(loadsKnee(all.find((e) => e.id === 'gambades'), muscleOf)).toBe(true);
     expect(loadsKnee(all.find((e) => e.id === 'press-banca'), muscleOf)).toBe(false);
+  });
+});
+
+describe('entrenament més ràpid', () => {
+  it('per davall del mínim del rang compta com a esforç màxim', () => {
+    setActivePlan(null);
+    const press = getDays().flatMap((d) => d.exercises).find((e) => e.id === 'press-banca')!;
+    expect(belowMin(press, undefined, String(press.repMin - 1))).toBe(true);
+    expect(belowMin(press, undefined, String(press.repMin))).toBe(false);
+    expect(belowMin(press, 'warmup', '3')).toBe(false);
+    expect(belowMin(press, undefined, '')).toBe(false);
   });
 });

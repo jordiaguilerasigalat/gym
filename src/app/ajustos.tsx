@@ -1,6 +1,7 @@
 // El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
 'use no memo';
 
+import { measureDayOf } from '@/logic/checkin';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
@@ -217,10 +218,13 @@ export default function Ajustos() {
         <H2>Durant l’entrenament</H2>
         <Row style={{ flexWrap: 'wrap' }}>
           <Toggle label="Preguntar l’esforç (RIR)" value={settings.askRir} onChange={(v) => updateSettings({ askRir: v })} />
+          {settings.askRir && (
+            <Toggle label="Només a l’última sèrie" value={settings.rirLast !== false} onChange={(v) => updateSettings({ rirLast: v })} />
+          )}
           <Toggle label="Sèries d’escalfament calculades" value={settings.warmupSets} onChange={(v) => updateSettings({ warmupSets: v })} />
         </Row>
         <Txt muted style={{ fontSize: 13 }}>
-          L’esforç ajuda a decidir quan pujar pes. Les sèries d’escalfament (50 %, 70 % i 85 % del pes) s’afigen soles als exercicis principals i no
+          L’esforç ajuda a decidir quan pujar pes: es pregunta a l’última sèrie de cada exercici, i si no arribes al mínim de reps s’apunta sol. Les sèries d’escalfament (50 %, 70 % i 85 % del pes) s’afigen soles als exercicis principals i no
           compten per als rècords.
         </Txt>
         <Toggle label="🦵 Genoll delicat (menisc)" value={!!settings.kneeCare} onChange={(v) => updateSettings({ kneeCare: v })} />
@@ -338,7 +342,21 @@ export default function Ajustos() {
           </View>
         )}
 
-        <Toggle label="Recordatori de la cintura (dies 1, 15 i 29)" value={r.waist} onChange={(v) => setRem({ waist: v })} />
+        <Label>Dia de les mesures (pes, cintura i foto)</Label>
+        <Row style={{ flexWrap: 'wrap' }}>
+          {WEEKDAYS.map((w) => (
+            <Toggle key={w.d} label={w.label} value={measureDayOf(settings) === w.d} onChange={() => updateSettings({ measureDay: w.d })} />
+          ))}
+          <Toggle label="Cap" value={measureDayOf(settings) == null} onChange={() => updateSettings({ measureDay: null })} />
+        </Row>
+        <Txt muted style={{ fontSize: 13 }}>
+          Eixe dia, l’inici et recorda pesar-te, mesurar la cintura i fer-te la foto. Si se t’oblida, t’ho torna a dir l’endemà.
+        </Txt>
+        <Toggle
+          label={measureDayOf(settings) == null ? 'Recordatori de la cintura (dies 1, 15 i 29)' : 'Recordatori de les mesures en el calendari'}
+          value={r.waist}
+          onChange={(v) => setRem({ waist: v })}
+        />
 
         <Button title="Afegir al calendari (iPhone i altres)" onPress={() => saveTextFile('gym-recordatoris.ics', remindersIcs(state, namesText), 'text/calendar')} />
         <Label>O bé, en Google Calendar (Android)</Label>

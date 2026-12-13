@@ -2,6 +2,7 @@
 // encara que l'app estiga tancada (una web no pot programar avisos per si sola).
 import type { AppState, Reminders } from '@/data/types';
 import { addDays } from './body';
+import { measureDayOf } from './checkin';
 import { localDateKey } from './dates';
 
 const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
@@ -68,7 +69,19 @@ function buildEvents(state: AppState, r: Reminders, dayNamesText: string): Ev[] 
       alarmBefore: 0,
     });
   }
-  if (r.waist) {
+  const mDay = measureDayOf(state.settings);
+  if (r.waist && mDay != null) {
+    evs.push({
+      uid: 'gym-mesures',
+      date: firstMatching([mDay]),
+      time: r.weighTime,
+      minutes: 5,
+      title: '📸 Mesures: pes, cintura i foto',
+      description: 'Pesa’t en dejú, mesura la cintura a l’altura del melic i fes-te la foto (davant i perfil). Apunta-ho en l’app Gym.',
+      byday: [mDay],
+      alarmBefore: 0,
+    });
+  } else if (r.waist) {
     const start = state.startDate ?? localDateKey(new Date());
     const today = localDateKey(new Date());
     [1, 15, 29].forEach((d) => {
