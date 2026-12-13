@@ -1,7 +1,7 @@
 'use no memo';
 // Dalt a la dreta de l'inici: com vas esta setmana (anell) i accés directe a Ajustos.
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { useColors } from '@/constants/theme';
@@ -53,6 +53,17 @@ export function HomeHeaderRight() {
       <Pressable accessibilityRole="button" accessibilityLabel="Ajustos" onPress={() => router.push('/ajustos')} hitSlop={8}>
         <Text style={{ fontSize: 24 }}>⚙️</Text>
       </Pressable>
+    </View>
+  );
+}
+
+/** Títol de l'inici: la icona de l'app (la manuella) al costat de «Gym». */
+export function HomeHeaderTitle() {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityRole="header">
+      <Image source={require('../../../assets/images/logo.png')} style={{ width: 32, height: 32, borderRadius: 9 }} accessibilityIgnoresInvertColors />
+      <Text style={{ color: c.text, fontSize: 20, fontWeight: '800', letterSpacing: 0.3 }}>Gym</Text>
     </View>
   );
 }

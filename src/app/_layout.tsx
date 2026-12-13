@@ -1,5 +1,5 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router, type ErrorBoundaryProps } from 'expo-router';
-import { HomeHeaderRight } from '@/components/home/header-right';
+import { HomeHeaderRight, HomeHeaderTitle } from '@/components/home/header-right';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
@@ -66,7 +66,7 @@ function Navigator() {
         contentStyle: { backgroundColor: c.background },
         headerBackTitle: 'Arrere',
       })}>
-      <Stack.Screen name="index" options={{ title: 'Gym', headerLeft: () => null, headerRight: () => <HomeHeaderRight /> }} />
+      <Stack.Screen name="index" options={{ title: 'Gym', headerLeft: () => null, headerTitle: () => <HomeHeaderTitle />, headerRight: () => <HomeHeaderRight /> }} />
       <Stack.Screen name="entrenament" options={{ title: 'Entrenament', headerLeft: () => <HeaderBack route="entrenament" /> }} />
       <Stack.Screen name="historial/index" options={{ title: 'Historial' }} />
       <Stack.Screen name="historial/[id]" options={{ title: 'Sessió' }} />
