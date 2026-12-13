@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+
+import { DEFAULT_PLACES } from '@/data/equipment';
+import { getDays, muscleOf, setActivePlan, setKneeCare } from '@/data/plan';
+import type { Workout } from '@/data/types';
+import { kneeEase, lastKnee, loadsKnee } from '@/logic/knee';
+
+const w = (id: string, finishedAt: string, knee?: 0 | 1 | 2) =>
+  ({ id, dayKey: 'A', week: 1, startedAt: finishedAt, finishedAt, quick: false, deload: false, exercises: [], knee }) as Workout;
+
+describe('mode genoll delicat', () => {
+  it('canvia les gambades per pujades al banc, sense repetir exercicis', () => {
+    for (const place of [DEFAULT_PLACES.find((p) => p.id === 'casa')!, DEFAULT_PLACES.find((p) => p.id === 'gym')!, null]) {
+      setKneeCare(true);
+      setActivePlan(null, [], place, []);
+      for (const d of getDays()) {
+        const ids = d.exercises.map((e) => e.id);
+        expect(ids).not.toContain('gambades');
+        expect(new Set(ids).size).toBe(ids.length);
+      }
+      expect(getDays().flatMap((d) => d.exercises).some((e) => e.id === 'lib-pujades-calaix')).toBe(true);
+      setKneeCare(false);
+      setActivePlan(null, [], place, []);
+    }
+    expect(getDays().flatMap((d) => d.exercises).some((e) => e.id === 'gambades')).toBe(true);
+    setActivePlan(null);
+  });
+
+  it('recorda l’última valoració i baixa un 10 %', () => {
+    expect(lastKnee([w('a', '2026-12-01')])).toBeNull();
+    expect(lastKnee([w('a', '2026-12-01', 2), w('b', '2026-12-05', 0), w('c', '2026-12-07')])).toEqual({ v: 0, date: '2026-12-05' });
+    expect(kneeEase(14, 2)).toBe(12);
+    expect(kneeEase(40, 2.5)).toBe(35);
+    expect(kneeEase(60, 2.5)).toBe(52.5);
+  });
+
+  it('només els exercicis de quàdriceps compten com a càrrega de genoll', () => {
+    setActivePlan(null);
+    const all = getDays().flatMap((d) => d.exercises);
+    expect(loadsKnee(all.find((e) => e.id === 'gambades'), muscleOf)).toBe(true);
+    expect(loadsKnee(all.find((e) => e.id === 'press-banca'), muscleOf)).toBe(false);
+  });
+});

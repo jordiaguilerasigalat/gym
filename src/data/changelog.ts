@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-13e',
+    date: '2026-12-13',
+    title: 'Mode genoll delicat',
+    items: [
+      'A Ajustos pots activar «🦵 Genoll delicat (menisc)».',
+      'Les gambades es canvien per pujades al banc, i als exercicis de quàdriceps apareix un recordatori: baixar només fins on no molesta.',
+      'Després d’un dia de cames, l’app et pregunta com ha anat el genoll. Si ha molestat, la pròxima vegada et proposa un 10 % menys de pes en aquests exercicis.',
+    ],
+  },
+  {
     id: '2026-12-13d',
     date: '2026-12-13',
     title: 'Revisió del mes',

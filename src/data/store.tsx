@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { getBaseDays, getDay, setActivePlan, type DayKey, type Exercise } from './plan';
+import { getBaseDays, getDay, setActivePlan, setKneeCare, type DayKey, type Exercise } from './plan';
 import { setCustomRest } from '@/logic/time';
 import { splitCustomDays, splitDays, type SplitId } from './splits';
 import { loadState } from './migrate';
@@ -46,6 +46,7 @@ type Store = {
   startTrial: () => void;
   endTrial: () => void;
   markBackup: () => void;
+  rateKnee: (workoutId: string, v: 0 | 1 | 2) => void;
   markAutoBackup: (ok: boolean, workouts: number, error?: string) => void;
   markReleaseSeen: (id: string) => void;
   state: AppState;
@@ -111,6 +112,7 @@ function newId() {
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(EMPTY_STATE);
   // El pla actiu (amb els canvis de l'editor) es fixa abans de pintar les pantalles
+  setKneeCare(state.settings.kneeCare);
   setActivePlan(state.customDays, state.customExercises, state.places.find((x) => x.id === state.placeId) ?? null, state.workouts);
   setCustomRest(state.settings.restMain, state.settings.restAcc);
   const [ready, setReady] = useState(false);
@@ -282,6 +284,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const discardActive = useCallback(() => setState((s) => ({ ...s, active: null })), []);
+
+  const rateKnee = useCallback((workoutId: string, v: 0 | 1 | 2) => {
+    setState((s) => ({ ...s, workouts: s.workouts.map((w) => (w.id === workoutId ? { ...w, knee: v } : w)) }));
+  }, []);
 
   const deleteWorkout = useCallback((id: string) => {
     setState((s) => ({ ...s, workouts: s.workouts.filter((w) => w.id !== id) }));
@@ -537,6 +543,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       loadError,
       storageProtected,
       markBackup,
+      rateKnee,
       markAutoBackup,
       markReleaseSeen,
       undoActive,
@@ -581,7 +588,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       startTrial,
       endTrial,
     }),
-    [ready, saveError, loadError, storageProtected, markBackup, markAutoBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity, saveGoal, deleteGoal, setPlace, savePlace, deletePlace, setPlaceSwap, setPlaceAlternate, noteSwap, trial, startTrial, endTrial],
+    [ready, saveError, loadError, storageProtected, markBackup, rateKnee, markAutoBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity, saveGoal, deleteGoal, setPlace, savePlace, deletePlace, setPlaceSwap, setPlaceAlternate, noteSwap, trial, startTrial, endTrial],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

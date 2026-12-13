@@ -7,7 +7,8 @@ import { useState } from 'react';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { compareTargets } from '@/logic/compare';
 import { BackupAfterWorkout } from '@/components/backup';
-import { getExercise } from '@/data/plan';
+import { getExercise, muscleOf } from '@/data/plan';
+import { KNEE_OPTIONS, loadsKnee } from '@/logic/knee';
 import { useDayName, useStore } from '@/data/store';
 import { formatDate, workoutDuration } from '@/logic/dates';
 import { confirm } from '@/logic/confirm';
@@ -17,7 +18,7 @@ import { loadCap } from '@/data/today';
 
 export default function Sessio() {
   const { id, nou } = useLocalSearchParams<{ id: string; nou?: string }>();
-  const { state, deleteWorkout } = useStore();
+  const { state, deleteWorkout, rateKnee } = useStore();
   const dayName = useDayName();
   const w = state.workouts.find((x) => x.id === id);
   const [cmpPick, setCmpPick] = useState<'prev' | 'month' | null>(null);
@@ -165,6 +166,20 @@ export default function Sessio() {
           </Card>
         )}
 
+        {nou && state.settings.kneeCare && w.exercises.some((l) => {
+          const ex = getExercise(l.exerciseId);
+          return !!ex && l.sets.length > 0 && loadsKnee(ex, muscleOf);
+        }) && (
+          <Card>
+            <H2>🦵 Com ha anat el genoll?</H2>
+            <Row style={{ flexWrap: 'wrap' }}>
+              {KNEE_OPTIONS.map((o) => (
+                <Toggle key={o.v} label={o.label} value={w.knee === o.v} onChange={() => rateKnee(w.id, o.v)} />
+              ))}
+            </Row>
+            {w.knee === 2 && <Txt muted style={{ fontSize: 13 }}>Entesos: la pròxima vegada baixarem un 10 % el pes dels exercicis de quàdriceps.</Txt>}
+          </Card>
+        )}
         {nou && <BackupAfterWorkout />}
         {nou ? (
           <Button title="Tornar a l’inici" onPress={() => router.dismissTo('/')} />

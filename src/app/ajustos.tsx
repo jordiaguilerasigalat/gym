@@ -223,6 +223,11 @@ export default function Ajustos() {
           L’esforç ajuda a decidir quan pujar pes. Les sèries d’escalfament (50 %, 70 % i 85 % del pes) s’afigen soles als exercicis principals i no
           compten per als rècords.
         </Txt>
+        <Toggle label="🦵 Genoll delicat (menisc)" value={!!settings.kneeCare} onChange={(v) => updateSettings({ kneeCare: v })} />
+        <Txt muted style={{ fontSize: 13 }}>
+          Canvia les gambades per pujades al banc, et recorda el recorregut als exercicis de quàdriceps i, després dels dies de cames, et pregunta com
+          ha anat el genoll. Si ha molestat, la pròxima vegada et proposa un 10 % menys de pes.
+        </Txt>
         <Label>Descansos</Label>
         <Row style={{ flexWrap: 'wrap' }}>
           {(

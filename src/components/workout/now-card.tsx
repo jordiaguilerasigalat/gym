@@ -17,6 +17,7 @@ import { loadCap } from '@/data/today';
 import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
 import { fmtNum, fmtSeconds, parseNum } from '@/logic/format';
 import { weightStep } from '@/logic/plates';
+import { KNEE_CUE, lastKnee, loadsKnee } from '@/logic/knee';
 import { capStep, lastLogs, stallAdvice, suggestFor } from '@/logic/progression';
 import { restFor } from '@/logic/time';
 import { BigInput } from './inputs';
@@ -40,6 +41,8 @@ type NowProps = {
   onChange: (fn: (e: DraftExercise) => DraftExercise, undoable?: boolean) => void;
 };
 
+const isWarmSet = (s: DraftSet | undefined) => s?.kind === 'warmup';
+
 export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, onRepeat, onSkip, onDrop, onSwap, onChoose, onChange }: NowProps) {
   const c = useColors();
   const { state, setExerciseNote, setPlaceSwap, noteSwap } = useStore();
@@ -53,6 +56,9 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
   const suggestion = suggestFor(ex, history);
   // Al màxim de pes que tens: escala de passos (més lent, pausa, una sèrie més, variant)
   const ladder = capStep(ex, state.workouts, cap);
+  // Genoll delicat: recordatori en els exercicis que el carreguen, i avís si l'última vegada va molestar
+  const knee = state.settings.kneeCare && loadsKnee(ex, muscleOf) && !isWarmSet(draft.sets[setIdx]);
+  const kneeSore = knee && lastKnee(state.workouts)?.v === 2;
   // Estancat en este exercici: què fer (apurar, reiniciar, una sèrie més o una variant)
   const stall = ladder || active.deload ? null : stallAdvice(ex, state.workouts, { cap, variant: alternativesFor(ex, place, catalog(), muscleOf)[0]?.name.toLowerCase() ?? null });
   const lastWork = history[0] ? Math.max(0, ...history[0].log.sets.filter((st) => st.kind !== 'warmup').map((st) => st.weight ?? 0)) || null : null;
@@ -216,7 +222,7 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
         {isWarm ? ' · suau, sense cansar-te' : ` · objectiu ${ex.repMin}–${ex.repMax} ${unit}`}
       </Txt>
       {suggestion.pain && <Notice tone="warn">⚠︎ L’últim dia vas marcar molèstia. Comença suau.</Notice>}
-      {suggestion.tone === 'up' && suggestion.weight != null && Math.min(suggestion.weight, cap ?? Infinity) > (lastWork ?? 0) && !draft.sets.some((st) => st.done && st.kind !== 'warmup') && (
+      {!kneeSore && suggestion.tone === 'up' && suggestion.weight != null && Math.min(suggestion.weight, cap ?? Infinity) > (lastWork ?? 0) && !draft.sets.some((st) => st.done && st.kind !== 'warmup') && (
         <View style={{ padding: Spacing.sm, borderRadius: 12, backgroundColor: c.success, gap: 2 }}>
           <Text style={{ color: '#fff', fontWeight: '800', fontSize: big ? 22 : 19 }}>
             {`⬆︎ Hui puges a ${fmtNum(Math.min(suggestion.weight, cap ?? Infinity))} kg${ex.load === 'manuelles' ? ' per mà' : ''}`}
@@ -227,8 +233,12 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
           </Text>
         </View>
       )}
+      {knee && !draft.sets.some((st) => st.done && st.kind !== 'warmup') && kneeSore && (
+        <Notice tone="warn">🦵 L’última vegada el genoll va molestar: hui un 10 % menys de pes (ja posat) i menys recorregut. Si torna a molestar, canvia l’exercici amb «⇄ Canviar».</Notice>
+      )}
+      {knee && <Txt muted style={{ fontSize: big ? 15 : 13 }}>{KNEE_CUE}</Txt>}
       {stall && !isWarm && !draft.sets.some((st) => st.done && st.kind !== 'warmup') && <Notice tone="keep">{stall.text}</Notice>}
-      {k === 0 && !isWarm && !ladder && !stall && history.length > 0 && !(cap != null && suggestion.weight != null && suggestion.weight > cap) && <Notice tone={suggestion.tone}>{suggestion.text}</Notice>}
+      {k === 0 && !isWarm && !ladder && !stall && !kneeSore && history.length > 0 && !(cap != null && suggestion.weight != null && suggestion.weight > cap) && <Notice tone={suggestion.tone}>{suggestion.text}</Notice>}
       {ladder && !isWarm && (!draft.sets.some((st) => st.done && st.kind !== 'warmup') ? (
         <Notice tone={ladder.step === 5 ? 'up' : 'keep'}>
           {`🪜 ${ladder.title}\n${ladder.text}`}

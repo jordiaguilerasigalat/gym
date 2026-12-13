@@ -47,6 +47,8 @@ export type Workout = {
   adapted?: string;
   /** Sessió extra (un dia que no tocava): no compta en la rotació A → B → C */
   extra?: string;
+  /** Com ha anat el genoll (mode genoll delicat): 0 bé, 1 una mica, 2 ha molestat */
+  knee?: 0 | 1 | 2;
 };
 
 /** Sèrie en curs: es guarda com a text per poder escriure «22,5». */
@@ -206,6 +208,8 @@ export type Settings = {
   smartRest: boolean;
   /** Altura (cm), per a les previsions del camí */
   heightCm: number | null;
+  /** Genoll delicat (p. ex. operat de menisc): exercicis més amables i seguiment després dels dies de cames */
+  kneeCare?: boolean;
   /** Còpia automàtica a Google Drive: adreça del script i el seu codi secret */
   driveBackup?: { url: string; secret: string } | null;
   /** Ja s'ha preguntat si vol l'avís del descans amb el mòbil bloquejat */

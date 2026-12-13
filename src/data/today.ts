@@ -2,6 +2,7 @@
 import { getExercise, getPlace, muscleOf, plannedSets, type Exercise } from './plan';
 import type { AppState } from './types';
 import { warmupRamp } from '@/logic/plates';
+import { kneeEase, lastKnee, loadsKnee } from '@/logic/knee';
 import { capStep, lastLog, stallAdvice, suggestFor } from '@/logic/progression';
 import { estimateSec, fitToTime, paceFactor, workoutEstimateSec, type PlanItem } from '@/logic/time';
 
@@ -41,6 +42,7 @@ export function planTodayInfo(
   const scale = s.settings.restScale ?? 'normal';
   // Escalfament complet per al primer exercici de cada múscul; si el múscul ja ha treballat, n'hi ha prou amb 1 sèrie d'aproximació
   const warmed = new Set<string>();
+  const kneeSore = lastKnee(s.workouts)?.v === 2;
   const base = exercises.map((ex) => {
     const suggestion = { ...suggestFor(ex, lastLog(s.workouts, ex.id)) };
     // A casa (o on tingues manuelles limitades) el pes proposat no passa del que tens
@@ -50,6 +52,8 @@ export function planTodayInfo(
     // Estancat: reinici amb un 10 % menys o una sèrie més (segons el cas)
     const stall = ladder || opts.deload ? null : stallAdvice(ex, s.workouts, { cap: max });
     if (stall?.weight != null) suggestion.weight = stall.weight;
+    // Genoll delicat: si l'última vegada va molestar, un 10 % menys en els exercicis que el carreguen
+    if (s.settings.kneeCare && kneeSore && suggestion.weight && loadsKnee(ex, muscleOf)) suggestion.weight = kneeEase(suggestion.weight, ex.increment);
     let warmups = s.settings.warmupSets && suggestion.weight ? warmupRamp(ex, suggestion.weight, s.settings.plates) : [];
     const muscle = ex.muscle ?? muscleOf(ex.id);
     if (muscle && warmups.length) {

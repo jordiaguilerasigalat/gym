@@ -357,6 +357,30 @@ let archive: Exercise[] = [];
 let activePlace: Place | null = null;
 /** Última vegada que es va fer cada exercici (per a alternar variants en un lloc) */
 let lastDone = new Map<string, string>();
+/** Mode genoll delicat (Ajustos) */
+let kneeCare = false;
+export function setKneeCare(on: boolean | undefined) {
+  kneeCare = !!on;
+}
+
+/** Amb el genoll delicat: exercicis que es canvien per uns altres més amables (per ordre de preferència). */
+export const KNEE_SWAPS: Record<string, string[]> = {
+  gambades: ['lib-pujades-calaix', 'lib-esquat-goblet', 'premsa'],
+};
+
+function kneeFriendly(list: Exercise[], place: Place | null): Exercise[] {
+  if (!kneeCare) return list;
+  const all = catalog();
+  const used = new Set(list.map((e) => e.id));
+  return list.map((ex) => {
+    const opts = KNEE_SWAPS[ex.id];
+    if (!opts) return ex;
+    const pick = opts.map((id) => all.find((e) => e.id === id)).find((e) => e && !used.has(e.id) && canDo(e.id, place));
+    if (!pick) return ex;
+    used.add(pick.id);
+    return { ...replaceKeeping(ex, pick), from: ex.id };
+  });
+}
 
 /**
  * El magatzem crida açò amb els canvis de l'editor del pla i el lloc on entrenes.
@@ -383,7 +407,10 @@ export function setActivePlan(
   archive = archived;
   baseDays = base;
   activePlace = place;
-  activeDays = place ? base.map((d) => ({ ...d, exercises: adaptToPlace(d.exercises, place) })) : base;
+  activeDays = (place ? base.map((d) => ({ ...d, exercises: adaptToPlace(d.exercises, place) })) : base).map((d) => ({
+    ...d,
+    exercises: kneeFriendly(d.exercises, place),
+  }));
 }
 
 /** Canvia els exercicis que no es poden fer en el lloc (o que has canviat per a este lloc). */
