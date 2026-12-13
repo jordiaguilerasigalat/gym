@@ -35,6 +35,18 @@ jobs:
         env:
           CI: 1
 
+      # Simulacions amb el navegador (2 setmanes d'ús i 3 setmanes a casa): si alguna falla, no es publica
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+        env:
+          E2E_OUT: ${{ runner.temp }}
+      - name: Guarda les captures si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-e2e
+          path: ${{ runner.temp }}/gym-e2e
+
       - name: Publica en la branca gh-pages
         run: |
           cd dist
