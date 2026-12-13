@@ -2,7 +2,7 @@
 import { getExercise, getPlace, muscleOf, plannedSets, type Exercise } from './plan';
 import type { AppState } from './types';
 import { warmupRamp } from '@/logic/plates';
-import { capStep, lastLog, suggestFor } from '@/logic/progression';
+import { capStep, lastLog, stallAdvice, suggestFor } from '@/logic/progression';
 import { estimateSec, fitToTime, paceFactor, workoutEstimateSec, type PlanItem } from '@/logic/time';
 
 export type TodayOpts = { quick: boolean; deload: boolean; minutes?: number | null };
@@ -46,6 +46,10 @@ export function planTodayInfo(
     // A casa (o on tingues manuelles limitades) el pes proposat no passa del que tens
     const max = loadCap(ex);
     if (max != null && suggestion.weight != null && suggestion.weight > max) suggestion.weight = max;
+    const ladder = capStep(ex, s.workouts, max);
+    // Estancat: reinici amb un 10 % menys o una sèrie més (segons el cas)
+    const stall = ladder || opts.deload ? null : stallAdvice(ex, s.workouts, { cap: max });
+    if (stall?.weight != null) suggestion.weight = stall.weight;
     let warmups = s.settings.warmupSets && suggestion.weight ? warmupRamp(ex, suggestion.weight, s.settings.plates) : [];
     const muscle = ex.muscle ?? muscleOf(ex.id);
     if (muscle && warmups.length) {
@@ -55,7 +59,7 @@ export function planTodayInfo(
     // Amb un temps límit no es retalla per «pressa»: ho decideix el càlcul de temps
     let sets = plannedSets(ex, { quick: opts.minutes != null ? false : opts.quick, deload: opts.deload });
     // Al màxim de pes que tens, un dels passos per a seguir progressant és fer una sèrie més
-    if (!opts.deload && !opts.quick && capStep(ex, s.workouts, max)?.extraSet) sets += 1;
+    if (!opts.deload && !opts.quick && (ladder?.extraSet || stall?.extraSet)) sets += 1;
     return { ex, sets, warmups, weight: suggestion.weight != null ? fmtInput(suggestion.weight) : '' };
   });
   const asPlan = (list: typeof base): PlanItem[] => list.map((b) => ({ ex: b.ex, sets: b.sets, warmups: b.warmups.length }));

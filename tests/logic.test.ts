@@ -5,7 +5,7 @@ import { loadState } from '@/data/migrate';
 import { DEFAULT_DAYS, type Exercise } from '@/data/plan';
 import { DEFAULT_PLATES, EMPTY_STATE, STATE_VERSION, type ActiveWorkout, type SetLog, type Workout } from '@/data/types';
 import { platesFor, warmupRamp } from '@/logic/plates';
-import { avgRir, capStep, findRecords, suggestFor, workSets, type LastEntry } from '@/logic/progression';
+import { avgRir, capStep, findRecords, stallAdvice, suggestFor, workSets, type LastEntry } from '@/logic/progression';
 import { findCurrent } from '@/components/workout/session';
 import { strengthVsWeight, weekSummary } from '@/logic/summary';
 
@@ -271,5 +271,28 @@ describe('escala al pes màxim (manuelles de casa)', () => {
   it('si baixa del màxim, torna a començar', () => {
     expect(capStep(ex, [w(3, 14, 15), w(4, 14, 15), w(5, 12, 15)], 14)).toBeNull();
     expect(capStep(ex, [w(3, 14, 15), w(4, 12, 15), w(5, 14, 15)], 14)!.step).toBe(2);
+  });
+});
+
+describe('estancament per exercici', () => {
+  const ex = { id: 'press-banca', name: 'Press', kind: 'reps', load: 'barra', sets: 3, repMin: 6, repMax: 8, restSec: 120, increment: 2.5, start: '', warmup: [] } as unknown as Exercise;
+  const w = (i: number, weight: number, reps: number, rir?: number, n = 3): Workout =>
+    ({ id: `w${i}`, dayKey: 'A', startedAt: `2026-11-${10 + i}T10:00:00Z`, finishedAt: `2026-11-${10 + i}T11:00:00Z`, exercises: [{ exerciseId: ex.id, sets: Array.from({ length: n }, () => ({ weight, reps, rir })) }] }) as unknown as Workout;
+
+  it('no avisa si puja repeticions, si fa menys de 3 sessions o si canvia el pes', () => {
+    expect(stallAdvice(ex, [w(1, 40, 6, 2), w(2, 40, 7, 2), w(3, 40, 8, 2)])).toBeNull();
+    expect(stallAdvice(ex, [w(1, 40, 6, 2), w(2, 40, 6, 2)])).toBeNull();
+    expect(stallAdvice(ex, [w(1, 37.5, 7, 2), w(2, 40, 7, 2), w(3, 40, 7, 2)])).toBeNull();
+    expect(stallAdvice(ex, [w(1, 40, 7, 2), w(2, 40, 7, 2), w(3, 40, 7, 2)], { cap: 40 })).toBeNull();
+  });
+
+  it('tria la solució segons el cas', () => {
+    expect(stallAdvice(ex, [w(1, 40, 7, 3), w(2, 40, 7, 3), w(3, 40, 7, 4)])!.kind).toBe('apura');
+    const reset = stallAdvice(ex, [w(1, 40, 7, 1), w(2, 40, 7, 0), w(3, 40, 7, 1)])!;
+    expect(reset).toMatchObject({ kind: 'reinici', weight: 35 });
+    expect(stallAdvice(ex, [w(1, 40, 7, 2), w(2, 40, 7, 2), w(3, 40, 7, 2)])).toMatchObject({ kind: 'serie', extraSet: true });
+    const long = [1, 2, 3, 4, 5].map((i) => w(i, 40, 7, 2));
+    expect(stallAdvice(ex, long, { variant: 'press amb manuelles' })).toMatchObject({ kind: 'variant' });
+    expect(stallAdvice(ex, long, { variant: 'press amb manuelles' })!.text).toContain('press amb manuelles');
   });
 });

@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-13c',
+    date: '2026-12-13',
+    title: 'Quan un exercici s’encalla',
+    items: [
+      'Si fas 3 sessions seguides amb el mateix pes sense guanyar repeticions, l’app t’ho diu abans de començar l’exercici i et proposa què fer segons el cas.',
+      'Si et sobraven repeticions: apurar més. Si vas al límit: un pas arrere (un 10 % menys, ja posat) per a agafar carrera. Si no: una sèrie més.',
+      'Si fa 5 sessions o més: canviar a una variant concreta durant 4–6 setmanes.',
+    ],
+  },
+  {
     id: '2026-12-13b',
     date: '2026-12-13',
     title: 'Escala per a seguir progressant amb 14 kg',

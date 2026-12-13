@@ -308,3 +308,70 @@ export function capStep(ex: Exercise, workouts: Workout[], cap: number | null): 
     }
   }
 }
+
+export type StallAdvice = {
+  /** Sessions seguides amb el mateix pes sense guanyar repeticions */
+  sessions: number;
+  kind: 'apura' | 'reinici' | 'serie' | 'variant';
+  text: string;
+  /** Pes proposat per a hui (reinici) */
+  weight?: number;
+  /** Hui es fa una sèrie més */
+  extraSet: boolean;
+};
+
+/**
+ * Estancament d'un exercici concret: 3 sessions o més seguides amb el mateix pes i sense guanyar
+ * repeticions. Proposa la solució segons el cas: apurar més (si et sobrava molt), reiniciar un 10 %
+ * per davall (si vas al límit), una sèrie més, o canviar de variant si fa 5 sessions o més.
+ * No s'usa al pes màxim que tens (d'això s'encarrega l'escala) ni sense pes.
+ */
+export function stallAdvice(ex: Exercise, workouts: Workout[], opts: { cap?: number | null; variant?: string | null } = {}): StallAdvice | null {
+  if (ex.kind !== 'reps') return null;
+  const h = lastLogs(workouts, ex.id, 8);
+  if (h.length < 3) return null;
+  const top = maxWeight(workSets(h[0].log.sets));
+  if (top <= 0 || (opts.cap != null && top >= opts.cap)) return null;
+  let run = 0;
+  for (const e of h) {
+    if (maxWeight(workSets(e.log.sets)) !== top) break;
+    run++;
+  }
+  if (run < 3) return null;
+  const reps = (e: LastEntry) => workSets(e.log.sets).filter((s) => s.weight === top).reduce((n, s) => n + s.reps, 0);
+  // Si en este temps han pujat les repeticions, no està estancat: va lent però va
+  if (reps(h[0]) > reps(h[run - 1])) return null;
+  // Una sessió de descàrrega no compta com a estancament
+  if (h.slice(0, run).some((e) => e.workout.deload)) return null;
+  const kg = (n: number) => `${fmtNum(n)} kg`;
+  const rir = avgRir(h[0].log.sets);
+  const belowMin = workSets(h[0].log.sets).some((s) => s.reps < ex.repMin);
+  const sessions = run;
+  const head = `📉 Fa ${run} sessions amb ${kg(top)} sense guanyar repeticions.`;
+  if (run >= 5 && opts.variant)
+    return {
+      sessions,
+      kind: 'variant',
+      text: `${head} El cos s’ha acostumat: canvia a ${opts.variant} durant 4–6 setmanes amb «⇄ Canviar» i després hi tornes amb més força.`,
+      extraSet: false,
+    };
+  if (rir != null && rir >= 3)
+    return { sessions, kind: 'apura', text: `${head} Però et quedaven ${fmtNum(rir)} repeticions en recambra: tens marge. Hui apura fins a deixar-ne només 1–2.`, extraSet: false };
+  if ((rir != null && rir <= 1) || belowMin) {
+    const step = ex.increment > 0 ? ex.increment : 1;
+    const weight = Math.max(step, Math.floor((top * 0.9) / step) * step);
+    if (weight < top)
+      return {
+        sessions,
+        kind: 'reinici',
+        weight,
+        text: `${head} Vas al límit: fes un pas arrere per a agafar carrera. Hui ${kg(weight)} (un 10 % menys) amb bona tècnica i torna a pujar a poc a poc; en 2–3 setmanes passaràs de ${kg(top)}.`,
+        extraSet: false,
+      };
+  }
+  if (ex.sets < 4)
+    return { sessions, kind: 'serie', text: `${head} Hui fes una sèrie més (${ex.sets + 1}): més treball sol desencallar-lo.`, extraSet: true };
+  return opts.variant
+    ? { sessions, kind: 'variant', text: `${head} Prova ${opts.variant} durant 4–6 setmanes amb «⇄ Canviar».`, extraSet: false }
+    : null;
+}
