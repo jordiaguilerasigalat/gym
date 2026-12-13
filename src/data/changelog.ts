@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14b',
+    date: '2026-12-14',
+    title: 'Sessió llarga de 75 min',
+    items: [
+      'A «Quant de temps tens?» hi ha «75 min (pit extra)»: una sèrie més en els exercicis de pit i 30 s més de descans en els principals, per a moure més pes.',
+      'Si eixe dia no toquen cames, en acabar et proposa 10–15 min d’el·líptica o bici suau.',
+    ],
+  },
+  {
     id: '2026-12-14a',
     date: '2026-12-14',
     title: 'Prioritat al pit i cardio opcional',

@@ -1,7 +1,7 @@
 // El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
 'use no memo';
 
-import { CARDIO_REST } from '@/logic/cardio';
+import { CARDIO_REST, isLegDay } from '@/logic/cardio';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -26,7 +26,7 @@ import { useDayName, useStore } from '@/data/store';
 import { currentReview, waistDue } from '@/logic/body';
 import { effectiveBlockWeek, formatDate, localDateKey, weekdayName } from '@/logic/dates';
 import { monthlyDue } from '@/logic/monthly';
-import { measureDayOf } from '@/logic/checkin';
+import { measureDayOf, weeklyCheckin } from '@/logic/checkin';
 import { dayAfter, isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/schedule';
 
 export default function Home() {
@@ -74,7 +74,8 @@ export default function Home() {
   const last = [...state.workouts].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))[0];
   const lastPlan = [...state.workouts].filter((w) => !w.extra).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))[0];
   const trainedToday = last && localDateKey(new Date(last.finishedAt)) === todayKey;
-  const weighedToday = state.body.some((b) => b.date === todayKey && b.weight != null);
+  // El dia de les mesures el pes ja el demana la targeta de mesures: no es repeteix
+  const weighedToday = state.body.some((b) => b.date === todayKey && b.weight != null) || !!weeklyCheckin(state, todayKey, undefined)?.weight;
   // Amb mesures setmanals, la cintura ja es demana cada setmana (CheckinCard)
   const waist = measureDayOf(state.settings) == null ? waistDue(state, todayKey) : null;
   const review = currentReview(state, todayKey);
@@ -89,7 +90,10 @@ export default function Home() {
   const adapted = weekPlan?.sessions[0] ?? null;
   const weekGoal = weekDays ?? goal;
   const listEx = adapted ? adapted.exercises : day.exercises;
-  const today_ = planTodayInfo(listEx, { quick: false, deload, minutes }, state);
+  // 75 min: no retalla res, afig pit i descansos més llargs (i cardio al final si no toquen cames)
+  const long = minutes === 75;
+  const fitMin = long ? null : minutes;
+  const today_ = planTodayInfo(listEx, { quick: false, deload, minutes: fitMin, long }, state);
   const plannedOf = new Map(today_.items.map((it) => [it.ex.id, it]));
 
   const start = () => {
@@ -97,14 +101,15 @@ export default function Home() {
       startWorkout(next, {
         quick: false,
         deload,
-        minutes,
+        minutes: fitMin,
+        long,
         exercises: adapted.exercises,
         adapted: `Setmana de ${weekDays} dies · sessió ${weekPlan!.doneSessions + 1} de ${weekDays}`,
       });
       router.push('/entrenament');
       return;
     }
-    startWorkout(dayKey, { quick: false, deload, minutes });
+    startWorkout(dayKey, { quick: false, deload, minutes: fitMin, long });
     router.push('/entrenament');
   };
 
@@ -364,16 +369,21 @@ export default function Home() {
 
           <Label>Quant de temps tens?</Label>
           <Row style={{ flexWrap: 'wrap' }}>
-            {([null, 60, 45, 30] as const).map((m) => (
-              <Toggle key={String(m)} label={m == null ? 'Tot el pla' : `${m} min`} value={minutes === m} onChange={() => setMinutes(m)} />
+            {([null, 75, 60, 45, 30] as const).map((m) => (
+              <Toggle key={String(m)} label={m == null ? 'Tot el pla' : m === 75 ? '75 min (pit extra)' : `${m} min`} value={minutes === m} onChange={() => setMinutes(m)} />
             ))}
           </Row>
           <Txt muted style={{ fontSize: 13 }}>
             Durada estimada: {fmtMinutes(today_.estimateSec)}
             {state.workouts.some((w) => w.activeSec) ? ' (al teu ritme)' : ''}.
-            {minutes != null && today_.changes.length === 0 ? ' Hi cap tot el pla.' : ''}
+            {fitMin != null && today_.changes.length === 0 ? ' Hi cap tot el pla.' : ''}
           </Txt>
-          {minutes != null && today_.changes.length > 0 && (
+          {long && (
+            <Notice tone="up">
+              {`Sessió llarga: ${deload ? 'en descàrrega no s’afig res, però tindràs' : 'una sèrie més en els exercicis de pit i'} 30 s més de descans en els principals (per a moure més pes).${isLegDay(listEx.map((e) => e.id), muscleOf) ? '' : ' En acabar, 10–15 min d’el·líptica o bici suau.'}`}
+            </Notice>
+          )}
+          {fitMin != null && today_.changes.length > 0 && (
             <Notice tone="keep">
               {`Per a acabar en ${minutes} min es retalla el final i es mantenen els exercicis principals:\n`}
               {today_.changes.map((ch) => `• ${ch}`).join('\n')}

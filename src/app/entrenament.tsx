@@ -174,9 +174,9 @@ export default function Entrenament() {
           <Txt muted style={{ fontSize: 13 }}>
             {info.goal}. {info.weight}.
           </Txt>
-          {(active.quick || active.deload || active.adapted || active.extra) && (
+          {(active.quick || active.deload || active.adapted || active.extra || active.long) && (
             <Txt muted style={{ fontSize: 13 }}>
-              {[active.extra, active.adapted, active.minutes ? `Ajustat a ${active.minutes} min` : active.quick && 'Mode pressa', active.deload && 'Descàrrega'].filter(Boolean).join(' · ')}
+              {[active.extra, active.adapted, active.long && 'Sessió llarga: pit extra', active.minutes ? `Ajustat a ${active.minutes} min` : active.quick && 'Mode pressa', active.deload && 'Descàrrega'].filter(Boolean).join(' · ')}
             </Txt>
           )}
         </Card>

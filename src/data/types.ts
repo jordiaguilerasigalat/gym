@@ -33,6 +33,8 @@ export type ExerciseLog = {
 
 export type Workout = {
   id: string;
+  /** Sessió llarga (75 min) */
+  long?: boolean;
   dayKey: DayKey;
   week: number;
   startedAt: string;
@@ -81,6 +83,8 @@ export type RestTimerState = { endsAt: number; total: number; label: string; nex
 
 export type ActiveWorkout = {
   id: string;
+  /** Sessió llarga (75 min): pit extra, descansos més llargs i cardio al final */
+  long?: boolean;
   dayKey: DayKey;
   week: number;
   startedAt: string;

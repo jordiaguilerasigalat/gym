@@ -52,7 +52,7 @@ type Store = {
   state: AppState;
   startWorkout: (
     dayKey: DayKey,
-    opts: { quick: boolean; deload: boolean; minutes?: number | null; exercises?: Exercise[]; adapted?: string; extra?: string },
+    opts: { quick: boolean; deload: boolean; minutes?: number | null; long?: boolean; exercises?: Exercise[]; adapted?: string; extra?: string },
   ) => void;
   /** Dies que vas esta setmana (null = els habituals) */
   setWeekDays: (week: string, days: number | null) => void;
@@ -193,6 +193,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         deload: opts.deload,
         notes: '',
         minutes: opts.minutes ?? null,
+        long: opts.long || undefined,
         adapted: opts.adapted ?? null,
         extra: opts.extra ?? null,
         exercises: planToday(list, opts, s).map(({ ex, sets: n, warmups: warm, weight, dropped }, i) => ({
@@ -259,6 +260,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       activeSec: activeSeconds(a, Date.now()),
       extra: a.extra || undefined,
       adapted: a.adapted || undefined,
+      long: a.long || undefined,
       exercises: a.exercises
         .map((e) => {
           const done = e.sets.filter((st) => st.done);

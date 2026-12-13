@@ -1,6 +1,7 @@
 'use no memo';
 // Accions de l'entrenament en marxa: començar i marcar sèries, desfer, afegir-ne, superseries, esforç i pausa.
 import { getExercise } from '@/data/plan';
+import { LONG_EXTRA_REST } from '@/data/today';
 import { useStore } from '@/data/store';
 import type { ActiveWorkout, DraftExercise, DraftSet } from '@/data/types';
 import { unlockAudio, vibrate } from '@/logic/alerts';
@@ -78,7 +79,7 @@ export function useSetActions() {
       const done = exercises[exIdx].sets[setIdx];
       // Superserie: entre exercicis del mateix grup no hi ha descans (només en acabar la volta)
       const sameRound = next && next.ex > exIdx && exercises[next.ex].group && exercises[next.ex].group === exercises[exIdx].group;
-      const restSec = restFor(ex, done.kind, settings.restScale);
+      const restSec = restFor(ex, done.kind, settings.restScale) + (a.long && !ex.accessory && done.kind !== 'warmup' ? LONG_EXTRA_REST : 0);
       // La sèrie descendent es fa seguida, sense descans (només el temps de baixar el pes)
       const toDrop = !!next && next.ex === exIdx && exercises[exIdx].sets[next.set]?.kind === 'drop';
       const rest = next && !sameRound && !toDrop ? { endsAt: t + restSec * 1000, total: restSec, label: ex.name, next: label(after, next) } : null;

@@ -6,7 +6,11 @@ import { kneeEase, lastKnee, loadsKnee } from '@/logic/knee';
 import { capStep, lastLog, stallAdvice, suggestFor } from '@/logic/progression';
 import { estimateSec, fitToTime, paceFactor, workoutEstimateSec, type PlanItem } from '@/logic/time';
 
-export type TodayOpts = { quick: boolean; deload: boolean; minutes?: number | null };
+/** long: sessió de 75 min (pit extra, descansos més llargs). */
+export type TodayOpts = { quick: boolean; deload: boolean; minutes?: number | null; long?: boolean };
+
+/** Segons de descans de més en els exercicis principals d'una sessió llarga. */
+export const LONG_EXTRA_REST = 30;
 export type TodayItem = {
   ex: Exercise;
   sets: number;
@@ -64,11 +68,14 @@ export function planTodayInfo(
     let sets = plannedSets(ex, { quick: opts.minutes != null ? false : opts.quick, deload: opts.deload });
     // Al màxim de pes que tens, un dels passos per a seguir progressant és fer una sèrie més
     if (!opts.deload && !opts.quick && (ladder?.extraSet || stall?.extraSet)) sets += 1;
+    // Sessió llarga: una sèrie més de pit (la prioritat), sense passar de 5
+    if (opts.long && !opts.deload && muscle === 'Pit' && sets < 5) sets += 1;
     return { ex, sets, warmups, weight: suggestion.weight != null ? fmtInput(suggestion.weight) : '' };
   });
   const asPlan = (list: typeof base): PlanItem[] => list.map((b) => ({ ex: b.ex, sets: b.sets, warmups: b.warmups.length }));
   if (opts.minutes == null) {
-    return { items: base, estimateSec: estimateSec(asPlan(base), scale) * pace, changes: [], fits: true, pace };
+    const extraRest = opts.long ? base.filter((b) => !b.ex.accessory).reduce((t, b) => t + Math.max(0, b.sets - 1) * LONG_EXTRA_REST, 0) : 0;
+    return { items: base, estimateSec: (estimateSec(asPlan(base), scale) + extraRest) * pace, changes: [], fits: true, pace };
   }
   const fit = fitToTime(asPlan(base), opts.minutes / pace, scale);
   const items = base.map((b, i) =>
