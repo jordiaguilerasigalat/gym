@@ -16,9 +16,9 @@ describe('dades dels exercicis', () => {
     }
   });
 
-  it('tots tenen foto menys els que ja se sap', () => {
+  it('tots tenen foto', () => {
     const without = catalog().filter((e) => !IMAGES.includes(`'${e.id}':`)).map((e) => e.id);
-    expect(without).toEqual(['lib-flexions-pica']);
+    expect(without).toEqual([]);
   });
 
   it('a Casa (manuelles, banc i el·líptica) tots els exercicis dels plans de 3, 4 i 5 dies es poden fer', () => {

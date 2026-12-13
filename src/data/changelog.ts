@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-13h',
+    date: '2026-12-13',
+    title: 'Més proves i un dibuix nou',
+    items: [
+      'Les flexions en pica ja tenen imatge: un dibuix de la posició de dalt i la de baix.',
+      'Abans de publicar cada actualització, l’app es prova sola simulant 2 setmanes d’ús al gimnàs i 3 a casa. Si alguna cosa falla, no s’actualitza.',
+    ],
+  },
+  {
     id: '2026-12-13g',
     date: '2026-12-13',
     title: 'Menys tocs en cada sèrie',

@@ -28,6 +28,8 @@ export const EXERCISE_IMAGES: Record<string, [ImageSourcePropType, ImageSourcePr
   'lib-obertures': [require('../../assets/exercises/lib-obertures-0.webp'), require('../../assets/exercises/lib-obertures-1.webp')],
   'lib-creuats-politja': [require('../../assets/exercises/lib-creuats-politja-0.webp'), require('../../assets/exercises/lib-creuats-politja-1.webp')],
   'lib-flexions': [require('../../assets/exercises/lib-flexions-0.webp'), require('../../assets/exercises/lib-flexions-1.webp')],
+  // Dibuix propi (no n'hi ha a Free Exercise DB)
+  'lib-flexions-pica': [require('../../assets/exercises/lib-flexions-pica-0.webp'), require('../../assets/exercises/lib-flexions-pica-1.webp')],
   'lib-flexions-inclinades': [require('../../assets/exercises/lib-flexions-inclinades-0.webp'), require('../../assets/exercises/lib-flexions-inclinades-1.webp')],
   'lib-flexions-declinades': [require('../../assets/exercises/lib-flexions-declinades-0.webp'), require('../../assets/exercises/lib-flexions-declinades-1.webp')],
   'lib-flexions-diamant': [require('../../assets/exercises/lib-flexions-diamant-0.webp'), require('../../assets/exercises/lib-flexions-diamant-1.webp')],

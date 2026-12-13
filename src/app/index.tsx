@@ -3,13 +3,14 @@
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { BackupReminder } from '@/components/backup';
 import { CheckinCard } from '@/components/checkin-card';
+import { BlockCard } from '@/components/home/block-card';
+import { BuildStamp, DayPicker, ExpressBox, HomeLinks, SessionExercises } from '@/components/home/parts';
 import { WhatsNew } from '@/components/whats-new';
 import { WalkCard } from '@/components/walk-card';
-import { ExerciseThumb } from '@/components/exercise-image';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
 import { catalog, getBaseDays, getDays, getDay, getExercise, getPlace, muscleOf, type DayKey } from '@/data/plan';
@@ -19,19 +20,17 @@ import { planRestOfWeek } from '@/logic/week';
 import { planTodayInfo } from '@/data/today';
 import { activityType } from '@/data/activities';
 import { fmtMinutes } from '@/logic/time';
-import { BLOCK_META, blockFinished, blockKind, deloadAdvice, isDeloadWeek, weekInfo } from '@/logic/blocks';
-import { confirm } from '@/logic/confirm';
+import { blockFinished, deloadAdvice, isDeloadWeek, weekInfo } from '@/logic/blocks';
 import { useDayName, useStore } from '@/data/store';
 import { currentReview, waistDue } from '@/logic/body';
 import { effectiveBlockWeek, formatDate, localDateKey, weekdayName } from '@/logic/dates';
 import { monthlyDue } from '@/logic/monthly';
 import { measureDayOf } from '@/logic/checkin';
-import { lastLogs, suggestFor } from '@/logic/progression';
 import { dayAfter, isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/schedule';
 
 export default function Home() {
   const c = useColors();
-  const { ready, state, startWorkout, startNextBlock, setWeekDays, setPlace, trial, startTrial, setPlaceSwap, noteSwap } = useStore();
+  const { ready, state, startWorkout, setWeekDays, setPlace, trial, startTrial, setPlaceSwap, noteSwap } = useStore();
   const dayName = useDayName();
   const today = new Date();
   const todayKey = localDateKey(today);
@@ -64,7 +63,6 @@ export default function Home() {
   }, [ready, accio]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const finished = !!state.startDate && blockFinished(week, state.block);
-  const nextKind = blockKind(state.block + 1);
   const advice = deloadAdvice(state.workouts, getDays(), today);
 
   if (!ready) return <Screen><Txt muted>Carregant…</Txt></Screen>;
@@ -287,72 +285,7 @@ export default function Home() {
         info.deload ||
         gapDays >= 8 ||
         (!info.deload && advice.suggest && !finished && week >= 3) ||
-        finished) && (
-      <Card>
-        <Label>
-          {state.startDate ? `Bloc ${state.block} · setmana ${week}` : BLOCK_META[blockKind(state.block)].title}
-        </Label>
-        <H2>{info.goal}</H2>
-        <Txt>
-          Esforç: <Txt style={{ fontWeight: '700' }}>RIR {info.rir}</Txt> · {info.weight}
-        </Txt>
-        {!state.startDate && <Txt muted>El bloc comença el dia que fas el primer entrenament.</Txt>}
-        {state.block === 1 && week > 4 && week < 7 && (
-          <Notice tone="keep">Has acabat el mes 1. Fes 2 setmanes més pujant càrregues i després una de descàrrega.</Notice>
-        )}
-        {info.deload && <Notice tone="warn">Setmana de descàrrega: 2 sèries per exercici i sense apurar.</Notice>}
-        {gapDays >= 8 && (
-          <Notice tone="keep">
-            {`Fa ${gapDays} dies que no entrenes. No passa res: ${gapDays >= 15 ? 'hui els pesos proposats baixen una mica per a tornar sense risc, i en 1–3 sessions recuperaràs on estaves.' : 'continua on ho deixares, amb el següent dia de la rotació.'}`}
-          </Notice>
-        )}
-        {bw.lost > 0 && (
-          <Txt muted style={{ fontSize: 12 }}>
-            {`${bw.lost} ${bw.lost === 1 ? 'setmana amb poques sessions no ha comptat' : 'setmanes amb poques sessions no han comptat'}: el bloc avança només amb les setmanes entrenades.`}
-          </Txt>
-        )}
-        {!info.deload && advice.suggest && !finished && week >= 3 && (
-          <Notice tone="warn">
-            Sembla que toca descansar: {advice.stalled.length >= 2 ? `${advice.stalled.join(', ')} no pugen i ja vas al límit` : ''}
-            {advice.stalled.length >= 2 && advice.painCount >= 3 ? ', i ' : ''}
-            {advice.painCount >= 3 ? `has marcat ${advice.painCount} molèsties en 2 setmanes` : ''}. Fes la pròxima sessió en descàrrega (activa
-            «Descàrrega» abans de començar).
-          </Notice>
-        )}
-        {finished && (
-          <View style={{ gap: Spacing.sm }}>
-            <Notice tone="up">
-              Has acabat el bloc {state.block}! El pròxim és un {BLOCK_META[nextKind].title.toLowerCase()}. {BLOCK_META[nextKind].summary}
-            </Notice>
-            {BLOCK_META[nextKind].changes.map((t) => (
-              <Txt key={t} muted style={{ fontSize: 13 }}>
-                • {t}
-              </Txt>
-            ))}
-            <Button
-              title={`Començar el bloc ${state.block + 1}`}
-              onPress={() =>
-                confirm(
-                  `Bloc ${state.block + 1}`,
-                  'La setmana 1 començarà hui i el pla s’ajustarà. Podràs canviar-lo en el Pla. L’historial no s’esborra.',
-                  'Començar',
-                  startNextBlock,
-                )
-              }
-            />
-          </View>
-        )}
-        <Row style={{ marginTop: Spacing.xs, flexWrap: 'wrap' }}>
-          <Txt muted>Aquesta setmana:</Txt>
-          {Array.from({ length: weekGoal }, (_, i) => (
-            <View key={i} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: i < done ? c.success : c.input }} />
-          ))}
-          <Txt muted>
-            {done}/{weekGoal}
-          </Txt>
-        </Row>
-      </Card>
-      )}
+        finished) && <BlockCard week={week} lost={bw.lost} gapDays={gapDays} advice={advice} done={done} weekGoal={weekGoal} />}
 
       {simpleRest && (
         <Button small variant="ghost" title={showSession ? '▾ Amagar el pròxim entrenament' : `▸ Veure el pròxim entrenament (${dayName(next)})`} onPress={() => setShowSession((v) => !v)} />
@@ -415,72 +348,14 @@ export default function Home() {
           )}
           {!adapted && <Label>Pròxim entrenament</Label>}
           {!adapted && (
-          <Row style={{ gap: Spacing.sm, alignItems: 'stretch' }}>
-            {getDays().map((d) => {
-              const sel = d.key === dayKey;
-              return (
-                <Pressable
-                  key={d.key}
-                  accessibilityRole="button"
-                  onPress={() => setPicked(d.key)}
-                  style={{
-                    flex: 1,
-                    paddingVertical: 10,
-                    paddingHorizontal: 6,
-                    borderRadius: 12,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: sel ? c.accent : c.input,
-                  }}>
-                  <Text style={{ color: sel ? c.accentText : c.text, fontWeight: '800', fontSize: 18 }}>{d.key}</Text>
-                  <Text
-                    numberOfLines={2}
-                    style={{ color: sel ? c.accentText : c.textSecondary, fontSize: 12, textAlign: 'center' }}>
-                    {dayName(d.key)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </Row>
+          <DayPicker value={dayKey} onPick={setPicked} />
           )}
           {!adapted && dayKey === next && lastPlan && (
             <Txt muted>Et toca el {dayName(next)} perquè l’últim que vas fer va ser el {dayName(lastPlan.dayKey)}.</Txt>
           )}
 
           <Txt muted style={{ fontSize: 12, marginTop: Spacing.xs }}>Toca un exercici per a veure com es fa.</Txt>
-          <View style={{ gap: 6 }}>
-            {listEx.map((ex, i) => {
-              const s = suggestFor(ex, lastLogs(state.workouts, ex.id));
-              const plan = plannedOf.get(ex.id);
-              const out = !!plan?.dropped;
-              const sets = plan && !out ? plan.sets : ex.sets;
-              return (
-                <Pressable
-                  key={ex.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Veure com es fa ${ex.name}`}
-                  onPress={() => router.push({ pathname: '/exercicis/[id]', params: { id: ex.id } })}
-                  style={({ pressed }) => ({ flexDirection: 'row', gap: 8, alignItems: 'center', opacity: pressed ? 0.6 : 1 })}>
-                  <Txt muted style={{ width: 18 }}>{i + 1}.</Txt>
-                  <ExerciseThumb id={ex.id} size={40} />
-                  <View style={{ flex: 1 }}>
-                    <Txt numberOfLines={1} style={out ? { textDecorationLine: 'line-through', opacity: 0.55 } : undefined}>
-                      {ex.from ? '⇄ ' : ''}
-                      {ex.name}
-                    </Txt>
-                    <Txt muted style={{ fontSize: 13 }}>
-                      {out ? 'no cap en el temps · ' : ''}
-                      {sets} × {ex.repMin}–{ex.repMax}
-                      {ex.kind === 'time' ? ' s' : ''}
-                      {s.weight != null ? ` · ${String(s.weight).replace('.', ',')} kg` : ''}
-                      {s.tone === 'up' ? ' ⬆︎' : ''}
-                    </Txt>
-                  </View>
-                  <Txt muted>›</Txt>
-                </Pressable>
-              );
-            })}
-          </View>
+          <SessionExercises list={listEx} planned={plannedOf} />
 
           {!adapted && (
             <Button small variant="ghost" title="⇄ Canviar algun exercici d’este dia" onPress={() => router.push({ pathname: '/editar-pla', params: { dia: dayKey } })} />
@@ -519,28 +394,7 @@ export default function Home() {
         <Button variant="secondary" title="🧘 Dia de descans: mobilitat de 10 min" onPress={() => router.push('/mobilitat')} />
       )}
 
-      <Row>
-        <Button style={{ flex: 1 }} variant="secondary" title="Progrés" onPress={() => router.push('/progres')} />
-        <Button style={{ flex: 1 }} variant="secondary" title="Cos" onPress={() => router.push('/cos')} />
-        <Button style={{ flex: 1 }} variant="secondary" title="Historial" onPress={() => router.push('/historial')} />
-      </Row>
-      <Row>
-        <Button style={{ flex: 1 }} variant="secondary" title="Pla" onPress={() => router.push('/pla')} />
-        <Button style={{ flex: 1 }} variant="secondary" title="Exercicis" onPress={() => router.push('/exercicis')} />
-        <Button style={{ flex: 1 }} variant="secondary" title="Ajustos" onPress={() => router.push('/ajustos')} />
-      </Row>
-
-      <Row>
-        <Button style={{ flex: 1 }} variant="secondary" title="🗺️ El teu camí" onPress={() => router.push('/cami')} />
-        <Button style={{ flex: 1 }} variant="secondary" title="📋 Revisió del mes" onPress={() => router.push('/revisio')} />
-      </Row>
-      <Row>
-        <Button style={{ flex: 1 }} variant="secondary" title="🏃 Altra activitat" onPress={() => router.push('/activitats')} />
-      </Row>
-      <Row>
-        <Button style={{ flex: 1 }} variant="secondary" title="🎯 Objectius" onPress={() => router.push('/objectius')} />
-        <Button style={{ flex: 1 }} variant="secondary" title="🧘 Mobilitat" onPress={() => router.push('/mobilitat')} />
-      </Row>
+      <HomeLinks />
       {!state.active && !trial && (
         <Button small variant="ghost" title="🧪 Fer una prova sense guardar" onPress={startTrial} />
       )}
@@ -552,51 +406,5 @@ export default function Home() {
       )}
       <BuildStamp />
     </Screen>
-  );
-}
-
-/** Sessió exprés de 20–25 min (fora de la rotació). */
-function ExpressBox({ names, time, next, onStart }: { names: string[]; time: number; next: string; onStart: () => void }) {
-  const c = useColors();
-  return (
-    <View style={{ gap: 4, padding: Spacing.sm, borderRadius: 12, backgroundColor: c.input }}>
-      <Txt style={{ fontWeight: '700' }}>⚡ Sessió exprés (uns {fmtMinutes(time)})</Txt>
-      <Txt muted style={{ fontSize: 13 }}>
-        {`Cos sencer en circuit: 2 sèries de cada, per parelles i amb descansos curts, amb el material d’on estàs.\n${names.map((n) => `• ${n}`).join('\n')}\nNo mou el calendari: el pròxim dia continuarà tocant el ${next}.`}
-      </Txt>
-      <Button small variant="secondary" title="⚡ Començar l’exprés" onPress={onStart} />
-    </View>
-  );
-}
-
-/**
- * Quan es va publicar la versió que tens i, si n'hi ha una de més nova al servidor, un botó per a posar-la
- * (sense tocar les dades: esborra els fitxers de l'app i la torna a carregar).
- */
-function BuildStamp() {
-  const g = globalThis as { __gymBuilt?: number; __gymVersion?: string; __gymRepair?: () => void; location?: Location };
-  const [check, setCheck] = useState<'?' | 'ok' | 'new'>('?');
-  const newer = check === 'new';
-  useEffect(() => {
-    if (!g.__gymVersion || typeof fetch === 'undefined') return;
-    const base = g.location?.pathname.startsWith('/gym') ? '/gym/' : '/';
-    fetch(`${base}sw.js`, { cache: 'no-store' })
-      .then((r) => r.text())
-      .then((t) => {
-        const v = t.match(/VERSION = "([^"]+)"/)?.[1];
-        if (v) setCheck(v !== g.__gymVersion ? 'new' : 'ok');
-      })
-      .catch(() => {});
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!g.__gymBuilt) return null;
-  const d = new Date(g.__gymBuilt);
-  const two = (n: number) => String(n).padStart(2, '0');
-  return (
-    <View style={{ alignItems: 'center', gap: 6 }}>
-      {newer && <Button small title="Hi ha una versió nova · Actualitzar" onPress={() => g.__gymRepair?.()} />}
-      <Txt muted style={{ textAlign: 'center', fontSize: 11, opacity: 0.7 }}>
-        {`Versió publicada el ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} a les ${two(d.getHours())}:${two(d.getMinutes())}${check === 'ok' ? ' · és l’última' : ''}`}
-      </Txt>
-    </View>
   );
 }
