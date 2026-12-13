@@ -23,6 +23,7 @@ import { confirm } from '@/logic/confirm';
 import { useDayName, useStore } from '@/data/store';
 import { currentReview, waistDue } from '@/logic/body';
 import { effectiveBlockWeek, formatDate, localDateKey, weekdayName } from '@/logic/dates';
+import { monthlyDue } from '@/logic/monthly';
 import { lastLogs, suggestFor } from '@/logic/progression';
 import { dayAfter, isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/schedule';
 
@@ -251,6 +252,11 @@ export default function Home() {
       )}
       <WhatsNew />
       {!state.active && <BackupReminder />}
+      {!state.active && monthlyDue(state, todayKey) && (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/revisio')}>
+          <Notice tone="first">📋 Toca la revisió del mes: cintura, força, fotos i què ajustar. Toca ací (2 min).</Notice>
+        </Pressable>
+      )}
 
       {state.active && (
         <Card style={{ borderColor: c.accent, borderWidth: 1.5 }}>
@@ -521,6 +527,9 @@ export default function Home() {
 
       <Row>
         <Button style={{ flex: 1 }} variant="secondary" title="🗺️ El teu camí" onPress={() => router.push('/cami')} />
+        <Button style={{ flex: 1 }} variant="secondary" title="📋 Revisió del mes" onPress={() => router.push('/revisio')} />
+      </Row>
+      <Row>
         <Button style={{ flex: 1 }} variant="secondary" title="🏃 Altra activitat" onPress={() => router.push('/activitats')} />
       </Row>
       <Row>

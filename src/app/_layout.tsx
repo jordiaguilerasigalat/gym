@@ -81,6 +81,7 @@ function Navigator() {
       <Stack.Screen name="records" options={{ title: 'Rècords personals' }} />
       <Stack.Screen name="activitats" options={{ title: 'Altres activitats' }} />
       <Stack.Screen name="cami" options={{ title: 'El teu camí' }} />
+      <Stack.Screen name="revisio" options={{ title: 'Revisió del mes' }} />
       <Stack.Screen name="mobilitat" options={{ title: 'Mobilitat' }} />
       <Stack.Screen name="llocs" options={{ title: 'Llocs d’entrenament' }} />
       <Stack.Screen name="objectius" options={{ title: 'Objectius' }} />

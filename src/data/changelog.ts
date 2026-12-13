@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-13d',
+    date: '2026-12-13',
+    title: 'Revisió del mes',
+    items: [
+      'Cada 4 setmanes, a l’inici apareix «Toca la revisió del mes»: sessions fetes, cintura, pes mitjà, força dels exercicis principals, proteïna i passos.',
+      'Et diu què fer pensant en quedar definit: seguir igual, menjar una mica menys, menjar una mica més si baixes massa ràpid, o primer ser constant.',
+      'Si tens fotos de progrés, ensenya la del principi del mes al costat de la d’ara. També la pots obrir quan vulgues amb el botó «📋 Revisió del mes».',
+    ],
+  },
+  {
     id: '2026-12-13c',
     date: '2026-12-13',
     title: 'Quan un exercici s’encalla',
