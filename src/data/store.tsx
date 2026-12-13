@@ -46,6 +46,7 @@ type Store = {
   startTrial: () => void;
   endTrial: () => void;
   markBackup: () => void;
+  markAutoBackup: (ok: boolean, workouts: number, error?: string) => void;
   markReleaseSeen: (id: string) => void;
   state: AppState;
   startWorkout: (
@@ -330,6 +331,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const markReleaseSeen = useCallback((id: string) => setState((s) => ({ ...s, seenRelease: id })), []);
 
   const markBackup = useCallback(() => setState((s) => ({ ...s, lastBackupAt: new Date().toISOString() })), []);
+  const markAutoBackup = useCallback((ok: boolean, workouts: number, error?: string) => {
+    const at = new Date().toISOString();
+    setState((s) =>
+      ok
+        ? { ...s, lastBackupAt: at, autoBackup: { at, workouts, error: null } }
+        : { ...s, autoBackup: { at: s.autoBackup?.at ?? null, workouts: s.autoBackup?.workouts ?? -1, error: error ?? 'error' } },
+    );
+  }, []);
 
   const archive = (s: AppState, list: Exercise[]) => {
     const custom = list.filter((e) => e.id.startsWith('custom-') && !s.customExercises.some((c) => c.id === e.id));
@@ -528,6 +537,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       loadError,
       storageProtected,
       markBackup,
+      markAutoBackup,
       markReleaseSeen,
       undoActive,
       canUndo: undoCount > 0,
@@ -571,7 +581,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       startTrial,
       endTrial,
     }),
-    [ready, saveError, loadError, storageProtected, markBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity, saveGoal, deleteGoal, setPlace, savePlace, deletePlace, setPlaceSwap, setPlaceAlternate, noteSwap, trial, startTrial, endTrial],
+    [ready, saveError, loadError, storageProtected, markBackup, markAutoBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity, saveGoal, deleteGoal, setPlace, savePlace, deletePlace, setPlaceSwap, setPlaceAlternate, noteSwap, trial, startTrial, endTrial],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

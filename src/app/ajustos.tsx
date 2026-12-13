@@ -10,6 +10,7 @@ import { useColors } from '@/constants/theme';
 import { getDays } from '@/data/plan';
 import { useBackup } from '@/components/backup';
 import { SplitChooser } from '@/components/split-chooser';
+import { DriveBackupSetup } from '@/components/drive-backup';
 import { loadState } from '@/data/migrate';
 import { useDayName, useStore } from '@/data/store';
 import type { Alerts, Reminders } from '@/data/types';
@@ -363,6 +364,7 @@ export default function Ajustos() {
         )}
         <Button title="Fer còpia de seguretat" onPress={exportBackup} />
         {Platform.OS === 'web' && !trial && <Button title="Restaurar una còpia" variant="secondary" onPress={importBackup} />}
+        {!trial && <DriveBackupSetup />}
         <Label>Exportar a full de càlcul (CSV)</Label>
         <Row>
           <Button

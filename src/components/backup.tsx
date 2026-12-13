@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Platform, View } from 'react-native';
 
 import { Button, Card, H2, Txt } from '@/components/ui';
@@ -6,6 +7,7 @@ import { useStore } from '@/data/store';
 import { localDateKey } from '@/logic/dates';
 import { backupJson, shareOrSaveFile } from '@/logic/export';
 import { exportPhotos } from '@/logic/photos';
+import { autoBackupDue, sendAutoBackup } from '@/logic/autobackup';
 import { BACKUP_REMINDER_DAYS, daysSinceBackup, isInstalled } from '@/logic/storage';
 
 /** Fa la còpia de seguretat (compartir o descarregar) i apunta la data. */
@@ -85,4 +87,42 @@ export function StorageBanner() {
       {saveError && <Button small variant="secondary" title="Fer còpia ara" onPress={backup} />}
     </View>
   );
+}
+
+/**
+ * Còpia automàtica al Drive (si està configurada): després de cada entrenament nou, i almenys
+ * una vegada per setmana. Si falla (sense cobertura...), es torna a provar en tornar la connexió
+ * o en obrir l'app.
+ */
+export function AutoBackupRunner() {
+  const { state, ready, trial, markAutoBackup } = useStore();
+  const busy = useRef(false);
+  const failedFor = useRef<number | null>(null);
+  const cfg = state.settings.driveBackup;
+  const n = state.workouts.length;
+  const due = !!cfg?.url && ready && !trial && !state.active && autoBackupDue(state.autoBackup?.at, state.autoBackup?.workouts, n);
+
+  useEffect(() => {
+    if (!due || !cfg || busy.current || failedFor.current === n) return;
+    const run = async () => {
+      busy.current = true;
+      const res = await sendAutoBackup(cfg.url, cfg.secret, backupJson(state));
+      busy.current = false;
+      if (res.ok) failedFor.current = null;
+      else failedFor.current = n;
+      markAutoBackup(res.ok, n, res.ok ? undefined : res.error);
+    };
+    void run();
+    // Quan torna la connexió, es reintenta
+    const retry = () => {
+      failedFor.current = null;
+      void run();
+    };
+    if (typeof window !== 'undefined') window.addEventListener('online', retry, { once: true });
+    return () => {
+      if (typeof window !== 'undefined') window.removeEventListener('online', retry);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [due, n, cfg?.url]);
+  return null;
 }

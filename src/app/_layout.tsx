@@ -7,7 +7,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { HeaderBack } from '@/components/back-fab';
-import { StorageBanner } from '@/components/backup';
+import { AutoBackupRunner, StorageBanner } from '@/components/backup';
 import { Button } from '@/components/ui';
 import { saveTextFile } from '@/logic/export';
 import { confirm } from '@/logic/confirm';
@@ -87,6 +87,7 @@ function Navigator() {
       <Stack.Screen name="exercicis/nou" options={{ title: 'Exercici propi' }} />
     </Stack>
     <TrialBar />
+    <AutoBackupRunner />
     <StorageBanner />
     </View>
   );

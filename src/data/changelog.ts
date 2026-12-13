@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-13a',
+    date: '2026-12-13',
+    title: 'Còpia automàtica a Google Drive',
+    items: [
+      'En Ajustos → Les teues dades, «Configurar la còpia automàtica»: uns passos guiats per a crear un xicotet script en el teu compte de Google (una sola vegada).',
+      'Després, cada vegada que acabes un entrenament, la còpia es guarda sola en la carpeta «Gym còpies» del teu Drive: un fitxer per setmana i les últimes 12.',
+      'Si no hi ha cobertura, es torna a provar sola quan torna la connexió. Les fotos no hi van (ocupen molt): per a elles, la còpia normal.',
+    ],
+  },
+  {
     id: '2026-12-10i',
     date: '2026-12-10',
     title: 'Descans a la teua manera',

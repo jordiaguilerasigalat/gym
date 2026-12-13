@@ -138,6 +138,8 @@ export type AppState = {
   exerciseNotes: Record<string, string>;
   /** Última vegada que es va fer una còpia de seguretat (ISO) */
   lastBackupAt: string | null;
+  /** Còpia automàtica al Drive: última que ha arribat bé, quants entrenaments hi havia i l'últim error */
+  autoBackup?: { at: string | null; workouts: number; error?: string | null };
   /** Número del bloc actual (1 = primer mes) */
   block: number;
   /** Mesures corporals extra i fotos */
@@ -204,6 +206,8 @@ export type Settings = {
   smartRest: boolean;
   /** Altura (cm), per a les previsions del camí */
   heightCm: number | null;
+  /** Còpia automàtica a Google Drive: adreça del script i el seu codi secret */
+  driveBackup?: { url: string; secret: string } | null;
   /** Ja s'ha preguntat si vol l'avís del descans amb el mòbil bloquejat */
   notifyAsked?: boolean;
 };
