@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14c',
+    date: '2026-12-14',
+    title: 'Dalt a la dreta: la setmana i Ajustos',
+    items: [
+      'Un anell que s’omple amb els entrenaments de la setmana (1/3, 2/3… i ✓ quan la completes). Si el toques, obri l’historial.',
+      'La roda ⚙️ obri Ajustos directament.',
+    ],
+  },
+  {
     id: '2026-12-14b',
     date: '2026-12-14',
     title: 'Sessió llarga de 75 min',
