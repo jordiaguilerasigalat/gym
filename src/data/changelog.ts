@@ -5,6 +5,12 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14l',
+    date: '2026-12-14',
+    title: 'Caminades de la setmana a dalt',
+    items: ['Al costat de «Gym» veus quantes caminades portes esta setmana, amb els km i el temps. Toca-ho per a anar a les activitats.'],
+  },
+  {
     id: '2026-12-14k',
     date: '2026-12-14',
     title: 'La foto, només a Cos',

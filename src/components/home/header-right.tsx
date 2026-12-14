@@ -8,6 +8,9 @@ import { useColors } from '@/constants/theme';
 import { useStore } from '@/data/store';
 import { mondayKey } from '@/logic/stats';
 import { workoutsThisWeek } from '@/logic/schedule';
+import { localDateKey } from '@/logic/dates';
+import { fmtNum } from '@/logic/format';
+import { fmtWalkTime, walkWeek } from '@/logic/walks';
 
 const SIZE = 34;
 const STROKE = 4;
@@ -57,13 +60,39 @@ export function HomeHeaderRight() {
   );
 }
 
-/** Títol de l'inici: la icona de l'app (la manuella) al costat de «Gym». */
+/** Títol de l'inici: la icona de l'app (la manuella) al costat de «Gym», i les caminades de la setmana. */
 export function HomeHeaderTitle() {
   const c = useColors();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityRole="header">
-      <Image source={require('../../../assets/images/logo.png')} style={{ width: 32, height: 32, borderRadius: 9 }} accessibilityIgnoresInvertColors />
-      <Text style={{ color: c.text, fontSize: 20, fontWeight: '800', letterSpacing: 0.3 }}>Gym</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityRole="header">
+        <Image source={require('../../../assets/images/logo.png')} style={{ width: 32, height: 32, borderRadius: 9 }} accessibilityIgnoresInvertColors />
+        <Text style={{ color: c.text, fontSize: 20, fontWeight: '800', letterSpacing: 0.3 }}>Gym</Text>
+      </View>
+      <WalksWeek />
     </View>
+  );
+}
+
+/** 🚶 Caminades d'esta setmana: quantes, km i temps. Toca per a obrir les activitats. */
+function WalksWeek() {
+  const c = useColors();
+  const { state, ready } = useStore();
+  if (!ready) return null;
+  const now = new Date();
+  const w = walkWeek(state.activities, mondayKey(now), localDateKey(now));
+  const detail = w.count > 0 ? [w.km > 0 ? `${fmtNum(w.km)} km` : null, fmtWalkTime(w.minutes)].filter(Boolean).join(' · ') : 'esta setmana';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Caminades esta setmana: ${w.count}${w.count ? `, ${detail}` : ''}. Obri les activitats`}
+      onPress={() => router.push('/activitats')}
+      hitSlop={6}
+      style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, backgroundColor: c.input }}>
+      <Text style={{ color: c.text, fontSize: 13, fontWeight: '800' }}>
+        🚶 {w.count} {w.count === 1 ? 'caminada' : 'caminades'}
+      </Text>
+      <Text style={{ color: c.textSecondary, fontSize: 11, fontWeight: '600' }}>{detail}</Text>
+    </Pressable>
   );
 }

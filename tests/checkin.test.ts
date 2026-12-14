@@ -54,3 +54,20 @@ describe('mesures de la setmana', () => {
     expect(res.state.measures).toEqual([{ date: '2026-12-01', arm: 34 }]);
   });
 });
+
+import { fmtWalkTime, walkWeek } from '@/logic/walks';
+
+describe('caminades de la setmana', () => {
+  it('compta les de dilluns a hui, amb km i temps', () => {
+    const acts = [
+      { id: '1', date: '2026-12-13', typeId: 'caminar', minutes: 60, km: 5 },
+      { id: '2', date: '2026-12-14', typeId: 'caminar', minutes: 80, km: 6.5 },
+      { id: '3', date: '2026-12-15', typeId: 'caminar', minutes: 75, km: 6.2 },
+      { id: '4', date: '2026-12-15', typeId: 'bici', minutes: 30, km: 10 },
+    ];
+    expect(walkWeek(acts, '2026-12-14', '2026-12-15')).toEqual({ count: 2, km: 12.7, minutes: 155 });
+    expect(fmtWalkTime(155)).toBe('2h35');
+    expect(fmtWalkTime(240)).toBe('4h');
+    expect(fmtWalkTime(45)).toBe('45 min');
+  });
+});

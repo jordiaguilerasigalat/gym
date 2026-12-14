@@ -64,3 +64,22 @@ export function walkTrend(activities: Activity[], today: string): { last7: numbe
     low: avg != null && avg >= 3 && last.length <= avg - 2,
   };
 }
+
+/** Caminades d'esta setmana (de dilluns a hui): quantes, km i minuts. */
+export function walkWeek(activities: Activity[], monday: string, today: string): { count: number; km: number; minutes: number } {
+  const list = activities.filter((a) => isWalk(a) && a.date >= monday && a.date <= today);
+  return {
+    count: list.length,
+    km: Math.round(list.reduce((n, a) => n + (a.km ?? 0), 0) * 10) / 10,
+    minutes: list.reduce((n, a) => n + a.minutes, 0),
+  };
+}
+
+/** 45 min · 3h · 3h20 */
+export function fmtWalkTime(min: number): string {
+  const m = Math.round(min);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r ? `${h}h${String(r).padStart(2, '0')}` : `${h}h`;
+}
