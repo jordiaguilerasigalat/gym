@@ -76,8 +76,8 @@ function buildEvents(state: AppState, r: Reminders, dayNamesText: string): Ev[] 
       date: firstMatching([mDay]),
       time: r.weighTime,
       minutes: 5,
-      title: '📸 Mesures: pes, cintura, pit i foto',
-      description: 'Pesa’t en dejú, mesura la cintura (melic) i el pit (mugrons) i fes-te la foto (davant i perfil). Apunta-ho en l’app Gym.',
+      title: '📏 Mesures: pes, cintura i pit',
+      description: 'Pesa’t en dejú i mesura la cintura (melic) i el pit (mugrons). Apunta-ho en l’app Gym (Cos).',
       byday: [mDay],
       alarmBefore: 0,
     });

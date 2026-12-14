@@ -134,7 +134,7 @@ export default function Cos() {
             }
           />
         )}
-        <Txt muted style={{ fontSize: 12 }}>Només cal el dia de les mesures (pes en dejú, cintura, pit i foto). Tota la resta és opcional: si et peses algun matí més, la mitjana serà més fiable.</Txt>
+        <Txt muted style={{ fontSize: 12 }}>Només cal el dia de les mesures (pes en dejú, cintura i pit; la foto, si vols). Tota la resta és opcional: si et peses algun matí més, la mitjana serà més fiable.</Txt>
       </Card>
 
       <Card>
