@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14d',
+    date: '2026-12-14',
+    title: 'Buscar exercicis segons on estàs',
+    items: [
+      'En «🔍 Buscar un altre», en afegir un exercici i en editar el pla, ara només surten els exercicis que pots fer amb el material d’on estàs (a Casa, res de màquines ni barra).',
+      'Els del mateix múscul que l’exercici que canvies van primer.',
+      'Si en vols veure algun altre igualment, hi ha l’opció «mostrar també els altres».',
+    ],
+  },
+  {
     id: '2026-12-14c',
     date: '2026-12-14',
     title: 'Dalt a la dreta: la setmana i Ajustos',

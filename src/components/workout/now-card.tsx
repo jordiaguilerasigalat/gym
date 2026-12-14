@@ -201,6 +201,8 @@ export function NowCard({ active, exIdx, setIdx, now, paused, onStart, onDone, o
         <ExercisePicker
           title={`Canviar «${ex.name}» per…`}
           exclude={used}
+          place={place}
+          muscle={muscle}
           onPick={swapTo}
           onCancel={() => setSwapping(null)}
         />

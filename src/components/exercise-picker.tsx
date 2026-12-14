@@ -7,6 +7,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { Button, Card, H2, Label, Row, Toggle, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import { ExerciseThumb } from './exercise-image';
+import { canDo, type Place } from '@/data/equipment';
 import { catalog, MUSCLES, muscleOf, type Exercise, type LoadType, type Muscle } from '@/data/plan';
 
 const LOADS: { key: LoadType; label: string }[] = [
@@ -22,11 +23,17 @@ export function ExercisePicker({
   exclude,
   onPick,
   onCancel,
+  place,
+  muscle: first,
 }: {
   title: string;
   exclude: string[];
   onPick: (ex: Exercise) => void;
   onCancel: () => void;
+  /** On entrenes: només es mostren els exercicis que es poden fer amb el material d'ací (els altres, si els demanes) */
+  place?: Place | null;
+  /** Múscul de l'exercici que canvies: va primer */
+  muscle?: Muscle | null;
 }) {
   const c = useColors();
   const [q, setQ] = useState('');
@@ -37,7 +44,11 @@ export function ExercisePicker({
   const [timed, setTimed] = useState(false);
 
   const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const list = catalog().filter((e) => !exclude.includes(e.id) && (!q || norm(e.name).includes(norm(q))));
+  const [showAll, setShowAll] = useState(false);
+  const found = catalog().filter((e) => !exclude.includes(e.id) && (!q || norm(e.name).includes(norm(q))));
+  const list = place && !showAll ? found.filter((e) => canDo(e.id, place)) : found;
+  const hidden = found.length - list.length;
+  const muscles = first ? [first, ...MUSCLES.filter((m) => m !== first)] : MUSCLES;
 
   const create = () => {
     const n = name.trim();
@@ -105,7 +116,14 @@ export function ExercisePicker({
             style={{ height: 44, borderRadius: 10, paddingHorizontal: 12, fontSize: 16, color: c.text, backgroundColor: c.input }}
           />
           <Button variant="secondary" title="+ Crear un exercici nou" onPress={() => setCreating(true)} />
-          {MUSCLES.map((m) => {
+          {place && (hidden > 0 || showAll) && (
+            <Toggle
+              label={showAll ? `Mostrant també els que no es poden fer a ${place.name}` : `Només ${place.emoji} ${place.name} · mostrar també els altres (${hidden})`}
+              value={showAll}
+              onChange={setShowAll}
+            />
+          )}
+          {muscles.map((m) => {
             const items = list.filter((e) => (muscleOf(e.id) ?? 'Abdomen') === m);
             if (!items.length) return null;
             return (
@@ -128,6 +146,7 @@ export function ExercisePicker({
                     <ExerciseThumb id={e.id} size={46} />
                     <View style={{ flex: 1 }}>
                       <Txt>{e.name}</Txt>
+                      {place && showAll && !canDo(e.id, place) && <Txt style={{ fontSize: 12, color: c.warning }}>{`No es pot fer a ${place.name}`}</Txt>}
                       <Txt muted style={{ fontSize: 12 }}>
                         {e.sets} × {e.repMin}–{e.repMax}
                         {e.kind === 'time' ? ' s' : ''}
@@ -139,7 +158,8 @@ export function ExercisePicker({
               </View>
             );
           })}
-          {list.length === 0 && <Txt muted>No n’hi ha cap amb eixe nom. Crea’l com a exercici nou.</Txt>}
+          {list.length === 0 && hidden > 0 && <Txt muted>{`N’hi ha ${hidden} amb eixe nom, però no es poden fer a ${place?.name ?? 'ací'}.`}</Txt>}
+          {list.length === 0 && hidden === 0 && <Txt muted>No n’hi ha cap amb eixe nom. Crea’l com a exercici nou.</Txt>}
         </>
       )}
     </Card>

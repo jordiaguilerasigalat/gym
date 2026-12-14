@@ -9,7 +9,7 @@ import { ExerciseThumb } from '@/components/exercise-image';
 import { ExercisePicker } from '@/components/exercise-picker';
 import { Button, Card, H2, Label, Notice, Row, Screen, Stepper, Toggle, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
-import { getBaseDays, getDays, getExercise, getPlace, LOAD_LABEL, replaceKeeping, type DayKey, type Exercise, type LoadType } from '@/data/plan';
+import { getBaseDays, getDays, getExercise, getPlace, LOAD_LABEL, muscleOf, replaceKeeping, type DayKey, type Exercise, type LoadType } from '@/data/plan';
 import { useDayName, useStore } from '@/data/store';
 import { confirm } from '@/logic/confirm';
 import { fmtNum, fmtSeconds } from '@/logic/format';
@@ -119,6 +119,8 @@ export default function EditarPla() {
             <ExercisePicker
               title={`Canviar «${ex.name}» per…`}
               exclude={exercises.map((e) => e.id)}
+              place={getPlace()}
+              muscle={ex.muscle ?? muscleOf(ex.id)}
               onPick={pick}
               onCancel={() => setPicker(null)}
             />
@@ -128,7 +130,7 @@ export default function EditarPla() {
       ))}
 
       {picker?.kind === 'add' ? (
-        <ExercisePicker title="Afegir exercici" exclude={exercises.map((e) => e.id)} onPick={pick} onCancel={() => setPicker(null)} />
+        <ExercisePicker title="Afegir exercici" exclude={exercises.map((e) => e.id)} place={getPlace()} onPick={pick} onCancel={() => setPicker(null)} />
       ) : (
         <Button title={`+ Afegir exercici al ${dayName(dayKey)}`} onPress={() => setPicker({ kind: 'add' })} />
       )}

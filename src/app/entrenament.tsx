@@ -17,7 +17,7 @@ import { useSetActions } from '@/components/workout/actions';
 import { findCurrent, fmtClock, workIndex } from '@/components/workout/session';
 import { Spacing, useColors } from '@/constants/theme';
 import { COOLDOWN_STEPS, GuidedRoutine, WARMUP_STEPS } from '@/components/guided';
-import { getDay, getExercise } from '@/data/plan';
+import { getDay, getExercise, getPlace } from '@/data/plan';
 import { rirFor, weekInfo } from '@/logic/blocks';
 import { activeSeconds, useDayName, useStore } from '@/data/store';
 import type { DraftSet } from '@/data/types';
@@ -367,6 +367,7 @@ export default function Entrenament() {
           <ExercisePicker
             title="Afegir exercici a hui"
             exclude={active.exercises.map((e) => e.exerciseId)}
+            place={getPlace()}
             onPick={(ex) => {
               addExerciseToActive(ex);
               setAdding(false);
