@@ -347,7 +347,7 @@ export default function Ajustos() {
           </View>
         )}
 
-        <Label>Dia de les mesures (pes, cintura i foto)</Label>
+        <Label>Dia de les mesures (pes, cintura, pit i foto)</Label>
         <Row style={{ flexWrap: 'wrap' }}>
           {WEEKDAYS.map((w) => (
             <Toggle key={w.d} label={w.label} value={measureDayOf(settings) === w.d} onChange={() => updateSettings({ measureDay: w.d })} />

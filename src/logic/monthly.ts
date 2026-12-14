@@ -17,6 +17,7 @@ export type MonthlyReview = {
   sessions: { done: number; goal: number };
   weight: { before: number | null; now: number | null };
   waist: { before: number | null; now: number | null };
+  chest: { before: number | null; now: number | null };
   /** Canvi de força (%) dels exercicis principals amb dades en els dos períodes */
   strength: { name: string; pct: number }[];
   strengthAvg: number | null;
@@ -63,6 +64,11 @@ export function monthlyReview(state: AppState, today: string, mains: Exercise[],
   const waistBefore = [...waists].reverse().find((b) => b.date < addDays(from, 7))?.waist ?? null;
   const waistNowEntry = waists.at(-1);
   const waistNow = waistNowEntry && waistNowEntry.date >= addDays(from, 7) ? waistNowEntry.waist! : null;
+  // Pit: igual que la cintura
+  const chests = state.body.filter((b) => b.chest != null && b.date <= today).sort((a, b) => a.date.localeCompare(b.date));
+  const chestBefore = [...chests].reverse().find((b) => b.date < addDays(from, 7))?.chest ?? null;
+  const chestNowEntry = chests.at(-1);
+  const chestNow = chestNowEntry && chestNowEntry.date >= addDays(from, 7) ? chestNowEntry.chest! : null;
 
   const best = (list: typeof ws, id: string) =>
     Math.max(0, ...list.flatMap((w) => w.exercises.filter((e) => e.exerciseId === id)).map((e) => bestE1rm(workSets(e.sets))));
@@ -81,6 +87,7 @@ export function monthlyReview(state: AppState, today: string, mains: Exercise[],
     sessions: { done: ws.length, goal },
     weight: { before: wBefore, now: wNow },
     waist: { before: waistBefore, now: waistNow },
+    chest: { before: chestBefore, now: chestNow },
     strength,
     strengthAvg,
     protein,
@@ -89,6 +96,8 @@ export function monthlyReview(state: AppState, today: string, mains: Exercise[],
 
   const waistDiff = waistBefore != null && waistNow != null ? waistNow - waistBefore : null;
   const weightDiff = wBefore != null && wNow != null ? wNow - wBefore : null;
+  const chestDiff = chestBefore != null && chestNow != null ? chestNow - chestBefore : null;
+  const chestUp = chestDiff != null && chestDiff >= 0.5;
   const stronger = strengthAvg != null && strengthAvg >= 2;
   const weaker = strengthAvg != null && strengthAvg <= -2;
 
@@ -120,7 +129,7 @@ export function monthlyReview(state: AppState, today: string, mains: Exercise[],
           ...base,
           verdict: 'molt-be',
           title: 'Vas molt bé 💪',
-          text: `La cintura baixa (${f1(waistDiff)} cm)${stronger ? ' i la força puja' : ''}: perds greix i guanyes múscul. No canvies res.`,
+          text: `La cintura baixa (${f1(waistDiff)} cm)${chestUp ? ` i el pit puja (+${f1(chestDiff!)} cm)` : stronger ? ' i la força puja' : ''}: perds greix i guanyes múscul. No canvies res.`,
         }
       : {
           ...base,

@@ -13,14 +13,14 @@ const st = (body: BodyEntry[], measureDay?: number | null): AppState => ({
 });
 
 describe('mesures de la setmana', () => {
-  it('el diumenge demana pes, cintura i foto', () => {
-    expect(weeklyCheckin(st([]), '2026-12-13', null)).toEqual({ weight: true, waist: true, photo: true });
+  it('el diumenge demana pes, cintura, pit i foto', () => {
+    expect(weeklyCheckin(st([]), '2026-12-13', null)).toEqual({ weight: true, waist: true, chest: true, photo: true });
     expect(weeklyCheckin(st([]), '2026-12-13', '2026-12-06')?.photo).toBe(true);
-    expect(checkinText({ weight: true, waist: true, photo: true })).toContain('pes, cintura i foto');
+    expect(checkinText({ weight: true, waist: true, chest: true, photo: true })).toContain('pes, cintura, pit i foto');
   });
 
   it('compta el que has apuntat des de dissabte, i no molesta si ja està tot', () => {
-    const body = [{ date: '2026-12-12', weight: 86 }, { date: '2026-12-13', waist: 92 }];
+    const body = [{ date: '2026-12-12', weight: 86 }, { date: '2026-12-13', waist: 92, chest: 101 }];
     expect(weeklyCheckin(st(body), '2026-12-13', '2026-12-12')).toBeNull();
     expect(weeklyCheckin(st(body), '2026-12-13', undefined)).toBeNull();
   });
@@ -39,5 +39,18 @@ describe('mesures de la setmana', () => {
     const ics = remindersIcs(s, 'A, B, C');
     expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=SU');
     expect(ics).not.toContain('dia 15');
+  });
+
+  it('el pit passa d’«Altres mesures» al registre del dia', async () => {
+    const { loadState } = await import('@/data/migrate');
+    const res = loadState({
+      version: 7, startDate: null, workouts: [],
+      body: [{ date: '2026-12-01', weight: 86 }],
+      measures: [{ date: '2026-12-01', chest: 100, arm: 34 }, { date: '2026-12-08', chest: 100.5 }],
+      settings: {}, customDays: null,
+    });
+    if (!('state' in res)) throw new Error('migració');
+    expect(res.state.body).toEqual([{ date: '2026-12-01', weight: 86, chest: 100 }, { date: '2026-12-08', chest: 100.5 }]);
+    expect(res.state.measures).toEqual([{ date: '2026-12-01', arm: 34 }]);
   });
 });

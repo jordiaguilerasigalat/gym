@@ -1,4 +1,4 @@
-// Mesures de la setmana: un dia fix (diumenge per defecte) per a pes, cintura i foto.
+// Mesures de la setmana: un dia fix (diumenge per defecte) per a pes, cintura, pit i foto.
 // Per a quedar definit amb el mateix pes, la cintura i les fotos diuen més que la bàscula.
 import type { AppState, Settings } from '@/data/types';
 import { addDays } from './body';
@@ -9,7 +9,7 @@ export function measureDayOf(s: Settings): number | null {
 }
 
 /** Què falta (true = falta). */
-export type Checkin = { weight: boolean; waist: boolean; photo: boolean };
+export type Checkin = { weight: boolean; waist: boolean; chest: boolean; photo: boolean };
 
 const weekday = (key: string) => new Date(`${key}T12:00:00`).getDay();
 
@@ -29,13 +29,14 @@ export function weeklyCheckin(state: AppState, today: string, lastPhoto: string 
   const c: Checkin = {
     weight: !since.some((b) => b.weight != null),
     waist: !since.some((b) => b.waist != null),
+    chest: !since.some((b) => b.chest != null),
     photo: lastPhoto !== undefined && (lastPhoto == null || lastPhoto < from),
   };
-  return c.weight || c.waist || c.photo ? c : null;
+  return c.weight || c.waist || c.chest || c.photo ? c : null;
 }
 
 export function checkinText(c: Checkin): string {
-  const parts = [c.weight && 'pes', c.waist && 'cintura', c.photo && 'foto (davant i perfil)'].filter(Boolean) as string[];
+  const parts = [c.weight && 'pes', c.waist && 'cintura', c.chest && 'pit', c.photo && 'foto (davant i perfil)'].filter(Boolean) as string[];
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} i ${parts.at(-1)}` : parts[0];
-  return `📸 Mesures de la setmana: falta ${list}. Amb el mateix pes, la cintura i les fotos són les que diuen si perds greix.`;
+  return `📸 Mesures de la setmana: falta ${list}. Amb el mateix pes, la cintura, el pit i les fotos són els que diuen si perds greix i guanyes múscul.`;
 }

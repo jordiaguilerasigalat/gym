@@ -303,7 +303,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((s) => {
       const existing = s.body.find((b) => b.date === date) ?? { date };
       const merged: BodyEntry = { ...existing, ...patch };
-      for (const k of ['weight', 'waist', 'steps', 'sleep', 'protein'] as const) if (merged[k] == null) delete merged[k];
+      for (const k of ['weight', 'waist', 'chest', 'steps', 'sleep', 'protein'] as const) if (merged[k] == null) delete merged[k];
       const others = s.body.filter((b) => b.date !== date);
       const hasData = Object.keys(merged).length > 1;
       const body = hasData ? [...others, merged] : others;

@@ -117,12 +117,13 @@ export type BodyEntry = {
   date: string; // AAAA-MM-DD
   weight?: number; // kg, en dejú
   waist?: number; // cm, a l'altura del melic
+  chest?: number; // cm, a l'altura dels mugrons
   steps?: number;
   sleep?: number; // hores
   protein?: number; // g
 };
 
-export const STATE_VERSION = 7;
+export const STATE_VERSION = 8;
 
 export type AppState = {
   version: number;
@@ -218,7 +219,7 @@ export type Settings = {
   kneeCare?: boolean;
   /** Proposar cardio suau opcional (escalfament, després dels dies de tors i dies de descans). */
   cardio?: boolean;
-  /** Dia de les mesures setmanals (pes, cintura i foto). 0 = diumenge (per defecte); null = cap. */
+  /** Dia de les mesures setmanals (pes, cintura, pit i foto). 0 = diumenge (per defecte); null = cap. */
   measureDay?: number | null;
   /** Còpia automàtica a Google Drive: adreça del script i el seu codi secret */
   driveBackup?: { url: string; secret: string } | null;

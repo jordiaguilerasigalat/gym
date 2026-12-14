@@ -62,6 +62,23 @@ const MIGRATIONS: Record<number, (s: Raw) => Raw> = {
     if (!B.some((e) => /obertures|creuats/.test(e.id))) B.push(CHEST_B);
     return { ...s, version: 7, customDays: { ...custom, B } };
   },
+  // v8: el pit es mesura amb el pes i la cintura (registre del dia), no en «Altres mesures».
+  // Les mesures de pit que hi havia passen al registre del mateix dia.
+  7: (s) => {
+    const measures = Array.isArray(s.measures) ? (s.measures as { date: string; chest?: number }[]) : [];
+    const body = Array.isArray(s.body) ? [...(s.body as { date: string; chest?: number }[])] : [];
+    for (const m of measures) {
+      if (m.chest == null) continue;
+      const i = body.findIndex((b) => b.date === m.date);
+      if (i < 0) body.push({ date: m.date, chest: m.chest });
+      else if (body[i].chest == null) body[i] = { ...body[i], chest: m.chest };
+    }
+    body.sort((a, b) => a.date.localeCompare(b.date));
+    const rest = measures
+      .map(({ chest: _c, ...m }) => m)
+      .filter((m) => Object.keys(m).length > 1);
+    return { ...s, version: 8, body, measures: rest };
+  },
 };
 
 export type LoadResult = { state: AppState } | { error: 'invalid' | 'newer' };

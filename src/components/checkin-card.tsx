@@ -1,5 +1,5 @@
 'use no memo';
-// Recordatori de les mesures de la setmana (pes, cintura i foto) a l'inici.
+// Recordatori de les mesures de la setmana (pes, cintura, pit i foto) a l'inici.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
@@ -29,7 +29,7 @@ export function CheckinCard({ today }: { today: string }) {
     <Card>
       <Notice tone="first">{checkinText(c)}</Notice>
       <Row style={{ flexWrap: 'wrap' }}>
-        {(c.weight || c.waist) && <Button small title={c.weight && c.waist ? '📏 Pes i cintura' : c.waist ? '📏 Cintura' : '⚖️ Pes'} onPress={() => router.push('/cos')} />}
+        {(c.weight || c.waist || c.chest) && <Button small title={`📏 ${[c.weight && 'Pes', c.waist && 'cintura', c.chest && 'pit'].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase()).replace(/, ([^,]*)$/, ' i $1')}`} onPress={() => router.push('/cos')} />}
         {c.photo && <Button small variant="secondary" title="📸 Foto" onPress={() => router.push('/fotos')} />}
       </Row>
     </Card>

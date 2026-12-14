@@ -75,6 +75,7 @@ export default function Revisio() {
         <H2>Les dades</H2>
         <Txt>📅 Sessions: {r.sessions.done} de {r.sessions.goal}</Txt>
         <Txt>📏 Cintura: {diffTxt(r.waist.before, r.waist.now, 'cm')}</Txt>
+        <Txt>📐 Pit: {diffTxt(r.chest.before, r.chest.now, 'cm')}</Txt>
         <Txt>⚖️ Pes mitjà: {diffTxt(r.weight.before, r.weight.now, 'kg')}</Txt>
         <Txt>
           💪 Força: {r.strengthAvg == null ? 'encara no hi ha dos mesos per a comparar' : `${r.strengthAvg > 0 ? '+' : ''}${Math.round(r.strengthAvg)} % de mitjana`}

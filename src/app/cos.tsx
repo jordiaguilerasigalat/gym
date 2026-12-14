@@ -40,6 +40,7 @@ export default function Cos() {
   const formFor = (e?: typeof entry) => ({
     weight: str(e?.weight),
     waist: str(e?.waist),
+    chest: str(e?.chest),
     steps: str(e?.steps),
     sleep: str(e?.sleep),
     protein: str(e?.protein),
@@ -59,14 +60,13 @@ export default function Cos() {
 
   const save = () => {
     const n = (t: string) => parseNum(t.replace(/\.(?=\d{3})/g, '')) ?? undefined;
-    saveBody(date, { weight: n(form.weight), waist: n(form.waist), steps: n(form.steps), sleep: n(form.sleep), protein: n(form.protein) });
+    saveBody(date, { weight: n(form.weight), waist: n(form.waist), chest: n(form.chest), steps: n(form.steps), sleep: n(form.sleep), protein: n(form.protein) });
     setSaved(true);
   };
 
   const ws = weightStats(state.body, todayKey);
   const rolling = rollingWeight(state.body).slice(-60);
   const waistDueDay = measureDayOf(state.settings) == null ? waistDue(state, todayKey) : null;
-  const waists = state.body.filter((b) => b.waist != null);
   const steps7 = avgBetween(state.body, 'steps', addDays(todayKey, -6), todayKey);
   const sleep7 = avgBetween(state.body, 'sleep', addDays(todayKey, -6), todayKey);
   const protein7 = avgBetween(state.body, 'protein', addDays(todayKey, -6), todayKey);
@@ -94,9 +94,14 @@ export default function Cos() {
           <Field label="Cintura (cm)" value={form.waist} onChange={(t) => setForm({ ...form, waist: t })} />
         </Row>
         <Row>
+          <Field label="Pit (cm)" value={form.chest} onChange={(t) => setForm({ ...form, chest: t })} />
           <Field label="Passos" value={form.steps} onChange={(t) => setForm({ ...form, steps: t })} />
-          <Field label="Son (hores)" value={form.sleep} onChange={(t) => setForm({ ...form, sleep: t })} />
         </Row>
+        <Row>
+          <Field label="Son (hores)" value={form.sleep} onChange={(t) => setForm({ ...form, sleep: t })} />
+          <View style={{ flex: 1 }} />
+        </Row>
+        <Txt muted style={{ fontSize: 12 }}>Cintura a l’altura del melic i pit a l’altura dels mugrons, amb els braços relaxats i sense inflar el pit.</Txt>
         <Row>
           <Field label={`Proteïna (g · objectiu ${state.settings.proteinTarget})`} value={form.protein} onChange={(t) => setForm({ ...form, protein: t })} />
           <View style={{ flex: 1, justifyContent: 'flex-end' }}>
@@ -150,24 +155,8 @@ export default function Cos() {
         {rolling.length >= 2 && <Txt muted style={{ fontSize: 12 }}>La línia és la mitjana dels últims 7 dies.</Txt>}
       </Card>
 
-      <Card>
-        <H2>Cintura</H2>
-        {waists.length === 0 ? (
-          <Txt muted>Mesura-la els dies 1, 15 i 29 del bloc.</Txt>
-        ) : (
-          waists.slice(-6).map((b, i, arr) => {
-            const prev = i > 0 ? arr[i - 1].waist! : null;
-            return (
-              <Row key={b.date} style={{ justifyContent: 'space-between' }}>
-                <Txt muted style={{ textTransform: 'capitalize' }}>{formatDate(b.date + 'T12:00:00')}</Txt>
-                <Txt style={{ fontWeight: '700' }}>
-                  {f1(b.waist!)} cm{prev != null ? `  (${b.waist! - prev > 0 ? '+' : ''}${f1(b.waist! - prev)})` : ''}
-                </Txt>
-              </Row>
-            );
-          })
-        )}
-      </Card>
+      <TapeHistory title="Cintura" field="waist" empty="Mesura-la cada setmana (el dia de les mesures)." goodDown />
+      <TapeHistory title="Pit" field="chest" empty="Mesura’l cada setmana, el mateix dia que la cintura." />
 
       <Measures />
 
@@ -366,8 +355,41 @@ function Macro({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** Historial d'una mesura amb cinta (cm), amb la diferència respecte a l'anterior i des del principi. */
+function TapeHistory({ title, field, empty, goodDown }: { title: string; field: 'waist' | 'chest'; empty: string; goodDown?: boolean }) {
+  const c = useColors();
+  const { state } = useStore();
+  const list = state.body.filter((b) => b[field] != null).sort((a, b) => a.date.localeCompare(b.date));
+  const total = list.length >= 2 ? list.at(-1)![field]! - list[0][field]! : null;
+  const good = total != null && (goodDown ? total < 0 : total > 0);
+  return (
+    <Card>
+      <H2>{title}</H2>
+      {list.length === 0 ? (
+        <Txt muted>{empty}</Txt>
+      ) : (
+        list.slice(-6).map((b, i, arr) => {
+          const prev = i > 0 ? arr[i - 1][field]! : null;
+          return (
+            <Row key={b.date} style={{ justifyContent: 'space-between' }}>
+              <Txt muted style={{ textTransform: 'capitalize' }}>{formatDate(b.date + 'T12:00:00')}</Txt>
+              <Txt style={{ fontWeight: '700' }}>
+                {f1(b[field]!)} cm{prev != null ? `  (${b[field]! - prev > 0 ? '+' : ''}${f1(b[field]! - prev)})` : ''}
+              </Txt>
+            </Row>
+          );
+        })
+      )}
+      {total != null && Math.abs(total) >= 0.1 && (
+        <Txt style={{ color: good ? c.success : c.warning, fontWeight: '700' }}>
+          {`Des del principi: ${total > 0 ? '+' : ''}${f1(total)} cm`}
+        </Txt>
+      )}
+    </Card>
+  );
+}
+
 const MEASURES = [
-  { key: 'chest', label: 'Pit' },
   { key: 'arm', label: 'Braç (relaxat)' },
   { key: 'hip', label: 'Maluc' },
   { key: 'thigh', label: 'Cuixa' },
@@ -381,7 +403,6 @@ function Measures() {
   const prev = [...state.measures].reverse().find((m) => m.date !== today);
   const str = (n?: number) => (n == null ? '' : fmtNum(n));
   const [form, setForm] = useState(() => ({
-    chest: str(current?.chest),
     arm: str(current?.arm),
     hip: str(current?.hip),
     thigh: str(current?.thigh),
@@ -389,7 +410,7 @@ function Measures() {
   const [saved, setSaved] = useState(false);
   const save = () => {
     const n = (t: string) => parseNum(t) ?? undefined;
-    saveMeasures(today, { chest: n(form.chest), arm: n(form.arm), hip: n(form.hip), thigh: n(form.thigh) });
+    saveMeasures(today, { arm: n(form.arm), hip: n(form.hip), thigh: n(form.thigh) });
     setSaved(true);
   };
   return (

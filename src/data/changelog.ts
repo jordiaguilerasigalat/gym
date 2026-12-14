@@ -5,6 +5,16 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14e',
+    date: '2026-12-14',
+    title: 'El pit, amb el pes i la cintura',
+    items: [
+      'La mesura del pit ara està en el registre del dia (Cos), al costat de la cintura. Les que ja tenies s’hi han passat.',
+      'Té el seu historial com la cintura, amb el canvi des del principi, i entra en les mesures de cada diumenge i en la revisió del mes.',
+      'Mesura’l a l’altura dels mugrons, amb els braços relaxats i sense inflar el pit.',
+    ],
+  },
+  {
     id: '2026-12-14d',
     date: '2026-12-14',
     title: 'Buscar exercicis segons on estàs',
