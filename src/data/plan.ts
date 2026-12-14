@@ -384,7 +384,7 @@ export const KNEE_SWAPS: Record<string, string[]> = {
   gambades: ['lib-pujades-calaix', 'lib-esquat-goblet', 'premsa'],
 };
 
-function kneeFriendly(list: Exercise[], place: Place | null): Exercise[] {
+export function kneeFriendly(list: Exercise[], place: Place | null): Exercise[] {
   if (!kneeCare) return list;
   const all = catalog();
   const used = new Set(list.map((e) => e.id));

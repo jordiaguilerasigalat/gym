@@ -14,7 +14,7 @@ import { WhatsNew } from '@/components/whats-new';
 import { WalkCard } from '@/components/walk-card';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
-import { adaptToPlace, catalog, getBaseDays, getDays, getDay, getExercise, getPlace, muscleOf, type DayKey } from '@/data/plan';
+import { adaptToPlace, catalog, getBaseDays, getDays, getDay, getExercise, getPlace, kneeFriendly, muscleOf, type DayKey, type Exercise } from '@/data/plan';
 import { expressSession, extraSession, joinCa, SHORT } from '@/logic/extra';
 import { mondayKey } from '@/logic/stats';
 import { planRestOfWeek } from '@/logic/week';
@@ -95,10 +95,15 @@ export default function Home() {
   const fitMin = long ? null : minutes;
   const today_ = planTodayInfo(listEx, { quick: false, deload, minutes: fitMin, long }, state);
   // Temps previst de la sessió de hui sencera (sense retallar) en cada lloc
-  const baseDay = getBaseDays().find((d) => d.key === dayKey);
   const placeTime = (pl: (typeof state.places)[number]) => {
-    if (adapted || !baseDay) return '';
-    const sec = planTodayInfo(adaptToPlace(baseDay.exercises, pl), { quick: false, deload, minutes: null }, state).estimateSec;
+    let list: Exercise[] | undefined = listEx;
+    if (pl.id !== state.placeId) {
+      // El pla com seria en l'altre lloc (i, si esta setmana vas més o menys dies, la sessió redissenyada)
+      const days = getBaseDays().map((d) => ({ ...d, exercises: kneeFriendly(adaptToPlace(d.exercises, pl), pl) }));
+      list = weekPlan && weekDays != null ? planRestOfWeek(days, weekDone, weekDays, muscleOf).sessions[0]?.exercises : days.find((d) => d.key === dayKey)?.exercises;
+    }
+    if (!list?.length) return '';
+    const sec = planTodayInfo(list, { quick: false, deload, minutes: null }, state).estimateSec;
     return ` · ${Math.max(1, Math.round(sec / 60))} min`;
   };
   const plannedOf = new Map(today_.items.map((it) => [it.ex.id, it]));
@@ -301,7 +306,7 @@ export default function Home() {
         finished) && <BlockCard week={week} lost={bw.lost} gapDays={gapDays} advice={advice} done={done} weekGoal={weekGoal} />}
 
       {simpleRest && (
-        <Button small variant="ghost" title={showSession ? '▾ Amagar el pròxim entrenament' : `▸ Veure el pròxim entrenament (${dayName(next)})`} onPress={() => setShowSession((v) => !v)} />
+        <Button small variant="ghost" title={showSession ? '▾ Amagar el pròxim entrenament' : `▸ Veure el pròxim entrenament (${dayName(next)}${curPlace ? ` · ${curPlace.emoji}${placeTime(curPlace).replace(' ·', '')}` : ''})`} onPress={() => setShowSession((v) => !v)} />
       )}
       {!state.active && (!(simpleToday || simpleRest) || showSession) && (
         <Card>
