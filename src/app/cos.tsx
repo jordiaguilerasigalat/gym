@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { confirm } from '@/logic/confirm';
 import { PhotoQuick } from '@/components/photo-quick';
 import { measureDayOf } from '@/logic/checkin';
 import { useState } from 'react';
@@ -120,6 +121,19 @@ export default function Cos() {
           </View>
         </Row>
         <Button title={saved ? 'Guardat ✓' : 'Guardar'} onPress={save} />
+        {entry && (
+          <Button
+            small
+            variant="ghost"
+            title="🗑️ Esborrar les dades d’este dia"
+            onPress={() =>
+              confirm('Esborrar', `S’esborraran el pes, les mesures i els hàbits apuntats ${date === todayKey ? 'hui' : 'eixe dia'}.`, 'Esborrar', () => {
+                saveBody(date, { weight: undefined, waist: undefined, chest: undefined, steps: undefined, sleep: undefined, protein: undefined });
+                setForm(formFor(undefined));
+              })
+            }
+          />
+        )}
         <Txt muted style={{ fontSize: 12 }}>Només cal el dia de les mesures (pes en dejú, cintura, pit i foto). Tota la resta és opcional: si et peses algun matí més, la mitjana serà més fiable.</Txt>
       </Card>
 

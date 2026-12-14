@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14h',
+    date: '2026-12-14',
+    title: 'Esborrar pesos i mesures',
+    items: [
+      'En el registre de Cos, «🗑️ Esborrar les dades d’este dia» esborra el que havies apuntat eixe dia.',
+      'A Ajustos, «Esborrar el pes i les mesures» ho esborra tot d’una vegada, sense tocar els entrenaments.',
+    ],
+  },
+  {
     id: '2026-12-14g',
     date: '2026-12-14',
     title: 'La foto, amb les mesures',

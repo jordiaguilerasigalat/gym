@@ -69,6 +69,8 @@ type Store = {
   resetBlock: () => void;
   /** Esborra l'historial (entrenaments, cos, activitats, revisions) i el bloc comença hui. Es queden el pla i els ajustos. */
   resetAll: () => void;
+  /** Esborra només el pes, les mesures i els hàbits apuntats (els entrenaments es queden). */
+  clearBody: () => void;
   saveBody: (date: string, patch: Omit<BodyEntry, 'date'>) => void;
   saveMeasures: (date: string, patch: Omit<MeasureEntry, 'date'>) => void;
   setKcalTarget: (kcal: number) => void;
@@ -299,6 +301,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const resetBlock = useCallback(() => {
     setState((s) => ({ ...s, startDate: localDateKey(new Date()) }));
+  }, []);
+
+  const clearBody = useCallback(() => {
+    setState((s) => ({ ...s, body: [], measures: [] }));
   }, []);
 
   const resetAll = useCallback(() => {
@@ -584,6 +590,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       deleteWorkout,
       resetBlock,
       resetAll,
+      clearBody,
       saveBody,
       saveMeasures,
       setKcalTarget,
@@ -615,7 +622,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       startTrial,
       endTrial,
     }),
-    [ready, saveError, loadError, storageProtected, markBackup, rateKnee, markAutoBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, resetAll, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity, saveGoal, deleteGoal, setPlace, savePlace, deletePlace, setPlaceSwap, setPlaceAlternate, noteSwap, trial, startTrial, endTrial],
+    [ready, saveError, loadError, storageProtected, markBackup, rateKnee, markAutoBackup, markReleaseSeen, undoActive, undoCount, setExerciseNote, startNextBlock, state, startWorkout, updateActive, finishWorkout, discardActive, deleteWorkout, resetBlock, resetAll, clearBody, saveBody, saveMeasures, setKcalTarget, markReview, replaceState, updateSettings, setDayExercises, applySplit, setWeekDays, resetPlan, addExerciseToActive, swapActiveExercise, saveCustomExercise, deleteCustomExercise, saveActivity, deleteActivity, saveActivityType, deleteActivityType, setActiveActivity, saveGoal, deleteGoal, setPlace, savePlace, deletePlace, setPlaceSwap, setPlaceAlternate, noteSwap, trial, startTrial, endTrial],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -40,7 +40,7 @@ const WEEKDAYS = [
 
 export default function Ajustos() {
   const c = useColors();
-  const { state, updateSettings, replaceState, resetBlock, resetAll, storageProtected, startNextBlock, trial, startTrial } = useStore();
+  const { state, updateSettings, replaceState, resetBlock, resetAll, clearBody, storageProtected, startNextBlock, trial, startTrial } = useStore();
   const days = getDays();
   const backup = useBackup();
   const { settings } = state;
@@ -473,6 +473,18 @@ export default function Ajustos() {
               },
             )
           }
+        />
+      </Card>
+      <Card>
+        <H2>Esborrar el pes i les mesures</H2>
+        <Txt muted style={{ fontSize: 13 }}>
+          Esborra tot el pes, la cintura, el pit, les altres mesures i els hàbits apuntats. Els entrenaments, les fotos i el pla es queden. Si
+          només vols esborrar un dia, fes-ho des del registre de Cos.
+        </Txt>
+        <Button
+          variant="secondary"
+          title="🗑️ Esborrar el pes i les mesures"
+          onPress={() => confirm('Esborrar el pes i les mesures', 'S’esborraran tots els pesos, mesures i hàbits apuntats. No es pot desfer. Segur?', 'Esborrar', clearBody)}
         />
       </Card>
       <Card>
