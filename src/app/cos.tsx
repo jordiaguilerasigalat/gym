@@ -114,7 +114,7 @@ export default function Cos() {
           </View>
         </Row>
         <Button title={saved ? 'Guardat ✓' : 'Guardar'} onPress={save} />
-        <Txt muted style={{ fontSize: 12 }}>Pesa’t 3–4 matins per setmana en dejú. Compta la mitjana, no el pes d’un dia.</Txt>
+        <Txt muted style={{ fontSize: 12 }}>Només cal el dia de les mesures (pes en dejú, cintura i pit). Tota la resta és opcional: si et peses algun matí més, la mitjana serà més fiable.</Txt>
       </Card>
 
       <Card>

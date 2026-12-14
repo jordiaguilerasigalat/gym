@@ -113,7 +113,7 @@ export function monthlyReview(state: AppState, today: string, mains: Exercise[],
       ...base,
       verdict: 'falten-dades',
       title: 'Falten mesures',
-      text: 'Per a saber si perds greix, apunta en «Cos» el pes 2–3 vegades per setmana i la cintura una vegada per setmana (en dejú, a l’altura del melic).',
+      text: 'Per a saber si perds greix, apunta en «Cos» el pes (en dejú), la cintura i el pit una vegada per setmana, el dia de les mesures.',
     };
   // Massa ràpid: baixar més de ~2 kg al mes perdent força és perdre múscul
   if (weightDiff != null && weightDiff < -2.2 && weaker)

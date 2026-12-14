@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14f',
+    date: '2026-12-14',
+    title: 'Menys coses a apuntar i començar de zero',
+    items: [
+      'Ja no cal apuntar res cada dia: el pes, la cintura i el pit només es demanen el dia de les mesures (diumenge). Passos, son i proteïna són opcionals.',
+      'A Ajustos → «Començar de zero» pots esborrar l’historial i que el bloc 1 comence hui. El pla i els ajustos es queden.',
+    ],
+  },
+  {
     id: '2026-12-14e',
     date: '2026-12-14',
     title: 'El pit, amb el pes i la cintura',

@@ -26,7 +26,7 @@ import { useDayName, useStore } from '@/data/store';
 import { currentReview, waistDue } from '@/logic/body';
 import { effectiveBlockWeek, formatDate, localDateKey, weekdayName } from '@/logic/dates';
 import { monthlyDue } from '@/logic/monthly';
-import { measureDayOf, weeklyCheckin } from '@/logic/checkin';
+import { measureDayOf } from '@/logic/checkin';
 import { dayAfter, isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/schedule';
 
 export default function Home() {
@@ -74,8 +74,8 @@ export default function Home() {
   const last = [...state.workouts].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))[0];
   const lastPlan = [...state.workouts].filter((w) => !w.extra).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))[0];
   const trainedToday = last && localDateKey(new Date(last.finishedAt)) === todayKey;
-  // El dia de les mesures el pes ja el demana la targeta de mesures: no es repeteix
-  const weighedToday = state.body.some((b) => b.date === todayKey && b.weight != null) || !!weeklyCheckin(state, todayKey, undefined)?.weight;
+  // Amb dia de mesures, el pes només es demana eixe dia (ho fa la targeta de mesures): no cal apuntar res cada dia
+  const weighedToday = measureDayOf(state.settings) != null || state.body.some((b) => b.date === todayKey && b.weight != null);
   // Amb mesures setmanals, la cintura ja es demana cada setmana (CheckinCard)
   const waist = measureDayOf(state.settings) == null ? waistDue(state, todayKey) : null;
   const review = currentReview(state, todayKey);

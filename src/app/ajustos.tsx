@@ -1,6 +1,7 @@
 // El pla es llegeix de fora de React (es pot canviar en qualsevol moment): sense memoització automàtica
 'use no memo';
 
+import { deleteAllProgressPhotos, photosSupported } from '@/logic/photos';
 import { measureDayOf } from '@/logic/checkin';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -39,7 +40,7 @@ const WEEKDAYS = [
 
 export default function Ajustos() {
   const c = useColors();
-  const { state, updateSettings, replaceState, resetBlock, storageProtected, startNextBlock, trial, startTrial } = useStore();
+  const { state, updateSettings, replaceState, resetBlock, resetAll, storageProtected, startNextBlock, trial, startTrial } = useStore();
   const days = getDays();
   const backup = useBackup();
   const { settings } = state;
@@ -449,6 +450,29 @@ export default function Ajustos() {
           variant="secondary"
           title="Tornar a la setmana 1 del mateix bloc"
           onPress={() => confirm('Reiniciar setmanes', 'La setmana 1 començarà hui, amb el mateix pla. L’historial es manté.', 'Reiniciar', resetBlock)}
+        />
+      </Card>
+      <Card>
+        <H2>Començar de zero</H2>
+        <Txt muted style={{ fontSize: 13 }}>
+          Esborra els entrenaments, el pes i les mesures, les fotos de progrés, les activitats i els objectius, i el bloc 1 comença hui. Es queden el
+          pla, els llocs, els exercicis propis i els ajustos. Si vols guardar el que tens, fes abans una còpia de seguretat.
+        </Txt>
+        <Button
+          variant="secondary"
+          title="🗑️ Esborrar l’historial i començar hui"
+          onPress={() =>
+            confirm(
+              'Començar de zero',
+              'S’esborraran tots els entrenaments, el pes, les mesures, les fotos de progrés i les activitats. No es pot desfer. Segur?',
+              'Esborrar-ho tot',
+              () => {
+                resetAll();
+                if (photosSupported()) deleteAllProgressPhotos().catch(() => {});
+                router.replace('/');
+              },
+            )
+          }
         />
       </Card>
       <Card>
