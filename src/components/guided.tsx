@@ -27,7 +27,7 @@ export const COOLDOWN_STEPS: Step[] = [
   { text: 'Isquiotibials: cama dreta estirada en un banc, inclina’t amb l’esquena recta', sec: 30 },
   { text: 'Isquiotibials: cama esquerra', sec: 30 },
   {
-    text: 'Glutis dret (figura 4): assegut, posa el turmell dret sobre el genoll esquerre (les cames fan un 4) i inclina’t avant amb l’esquena recta',
+    text: 'Glutis dret (figura 4): tombat panxa amunt, posa el turmell dret sobre el genoll esquerre (les cames fan un 4) i porta la cuixa esquerra cap al pit. També es pot fer assegut en un banc, inclinant-te avant',
     sec: 30,
     img: FIGURE_4,
   },
@@ -128,7 +128,7 @@ export function GuidedRoutine({ title, steps }: { title: string; steps: Step[] }
 function StepImage({ src }: { src: ImageSourcePropType }) {
   return (
     <View style={{ width: '100%', maxWidth: 360, aspectRatio: 3 / 2, alignSelf: 'center', borderRadius: 10, overflow: 'hidden' }}>
-      <Image source={src} resizeMode="contain" accessibilityLabel="Dibuix de l’estirament" style={{ width: '100%', height: '100%' }} />
+      <Image source={src} resizeMode="contain" accessibilityLabel="Foto de l’estirament" style={{ width: '100%', height: '100%' }} />
     </View>
   );
 }

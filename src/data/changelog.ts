@@ -10,7 +10,7 @@ export const CHANGELOG: Release[] = [
     title: 'Sèries més ràpides i estirament amb dibuix',
     items: [
       'En acabar una sèrie, la següent ja porta les mateixes repeticions i el mateix pes: si és igual, només has de tocar «Fet».',
-      'L’estirament de glutis «figura 4» ara té un dibuix i s’explica pas a pas.',
+      'L’estirament de glutis «figura 4» ara té una foto i s’explica pas a pas.',
     ],
   },
   {
