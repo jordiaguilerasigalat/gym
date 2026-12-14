@@ -167,3 +167,51 @@ export function BuildStamp() {
     </View>
   );
 }
+
+/** Gimnàs i casa un al costat de l'altre (sempre en una fila), amb el temps previst davall del nom. */
+export function PlacePicker({
+  places,
+  value,
+  onPick,
+  timeOf,
+}: {
+  places: { id: string; name: string; emoji: string }[];
+  value: string | null | undefined;
+  onPick: (id: string) => void;
+  timeOf: (id: string) => string;
+}) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', gap: 6 }}>
+      {places.map((pl) => {
+        const on = value === pl.id;
+        const time = timeOf(pl.id);
+        return (
+          <Pressable
+            key={pl.id}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={`${pl.name}${time ? `, ${time}` : ''}`}
+            onPress={() => onPick(pl.id)}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              alignItems: 'center',
+              borderWidth: 1.5,
+              borderRadius: 14,
+              paddingVertical: 6,
+              paddingHorizontal: 6,
+              borderColor: on ? c.accent : c.border,
+              backgroundColor: on ? c.accent + '22' : 'transparent',
+            }}>
+            <Text numberOfLines={1} style={{ color: on ? c.accent : c.textSecondary, fontWeight: '700', fontSize: 13 }}>
+              {on ? '✓ ' : ''}
+              {pl.emoji} {pl.name}
+            </Text>
+            {!!time && <Text style={{ color: on ? c.accent : c.textSecondary, fontSize: 12, fontWeight: '600' }}>{time}</Text>}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
