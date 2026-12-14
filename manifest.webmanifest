@@ -1,0 +1,72 @@
+{
+  "name": "Gym",
+  "short_name": "Gym",
+  "description": "Registre d’entrenaments i progrés al gimnàs",
+  "lang": "ca",
+  "start_url": "/gym/",
+  "scope": "/gym/",
+  "display": "standalone",
+  "shortcuts": [
+    {
+      "name": "Començar l’entrenament",
+      "short_name": "Entrenar",
+      "url": "/gym/?accio=entrenar",
+      "icons": [
+        {
+          "src": "/gym/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Apuntar el pes",
+      "short_name": "Pes",
+      "url": "/gym/cos",
+      "icons": [
+        {
+          "src": "/gym/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Altra activitat (córrer, bici…)",
+      "short_name": "Activitat",
+      "url": "/gym/activitats",
+      "icons": [
+        {
+          "src": "/gym/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Veure el progrés",
+      "short_name": "Progrés",
+      "url": "/gym/progres",
+      "icons": [
+        {
+          "src": "/gym/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "orientation": "portrait",
+  "background_color": "#F4F5F7",
+  "theme_color": "#2F5D50",
+  "icons": [
+    {
+      "src": "/gym/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/gym/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
