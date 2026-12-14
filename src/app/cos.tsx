@@ -177,6 +177,7 @@ export default function Cos() {
 
       <TapeHistory title="Cintura" field="waist" empty="Mesura-la cada setmana (el dia de les mesures)." goodDown />
       <TapeHistory title="Pit" field="chest" empty="Mesura’l cada setmana, el mateix dia que la cintura." />
+      <ChestWaist />
 
       <Measures />
 
@@ -404,6 +405,51 @@ function TapeHistory({ title, field, empty, goodDown }: { title: string; field: 
         <Txt style={{ color: good ? c.success : c.warning, fontWeight: '700' }}>
           {`Des del principi: ${total > 0 ? '+' : ''}${f1(total)} cm`}
         </Txt>
+      )}
+    </Card>
+  );
+}
+
+/** Diferència pit − cintura (la «V»): com més gran, més es nota el pit i menys la panxa. */
+function ChestWaist() {
+  const c = useColors();
+  const { state } = useStore();
+  const list = state.body
+    .filter((b) => b.chest != null && b.waist != null)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((b) => ({ date: b.date, diff: b.chest! - b.waist! }));
+  const last = list.at(-1);
+  const total = list.length >= 2 ? last!.diff - list[0].diff : null;
+  const color = (d: number) => (d >= 20 ? c.success : d >= 15 ? c.text : c.warning);
+  return (
+    <Card>
+      <H2>📐 Pit − cintura</H2>
+      {!last ? (
+        <Txt muted>Apunta el pit i la cintura el mateix dia i ací voràs la diferència.</Txt>
+      ) : (
+        <>
+          <Txt style={{ fontSize: 28, fontWeight: '800', color: color(last.diff) }}>{`${f1(last.diff)} cm`}</Txt>
+          <Txt muted style={{ fontSize: 13 }}>
+            Objectiu: 20–25 cm. Si puja, vas bé encara que els dos números baixen.
+          </Txt>
+          {list.length >= 2 &&
+            list.slice(-6).map((p, i, arr) => {
+              const prev = i > 0 ? arr[i - 1].diff : null;
+              return (
+                <Row key={p.date} style={{ justifyContent: 'space-between' }}>
+                  <Txt muted style={{ textTransform: 'capitalize' }}>{formatDate(p.date + 'T12:00:00')}</Txt>
+                  <Txt style={{ fontWeight: '700' }}>
+                    {f1(p.diff)} cm{prev != null ? `  (${p.diff - prev > 0 ? '+' : ''}${f1(p.diff - prev)})` : ''}
+                  </Txt>
+                </Row>
+              );
+            })}
+          {total != null && Math.abs(total) >= 0.1 && (
+            <Txt style={{ color: total > 0 ? c.success : c.warning, fontWeight: '700' }}>
+              {`Des del principi: ${total > 0 ? '+' : ''}${f1(total)} cm`}
+            </Txt>
+          )}
+        </>
       )}
     </Card>
   );

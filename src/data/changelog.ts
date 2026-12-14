@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14i',
+    date: '2026-12-14',
+    title: 'Diferència pit − cintura',
+    items: [
+      'A Cos hi ha una targeta nova «📐 Pit − cintura» amb la diferència i com evoluciona.',
+      'L’objectiu és arribar a 20–25 cm: si puja, vas bé encara que el pit i la cintura baixen.',
+    ],
+  },
+  {
     id: '2026-12-14h',
     date: '2026-12-14',
     title: 'Esborrar pesos i mesures',
