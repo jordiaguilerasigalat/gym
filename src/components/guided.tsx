@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Image, Text, View, type ImageSourcePropType } from 'react-native';
 
 import { Button, Row, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
@@ -7,7 +7,9 @@ import { useStore } from '@/data/store';
 import { beep, unlockAudio, vibrate } from '@/logic/alerts';
 import { fmtSeconds } from '@/logic/format';
 
-export type Step = { text: string; sec: number };
+export type Step = { text: string; sec: number; img?: ImageSourcePropType };
+
+const FIGURE_4 = require('../../assets/stretches/figura-4.webp');
 
 export const WARMUP_STEPS: Step[] = [
   { text: 'Bici, cinta o el·líptica suau, a ritme còmode (o caminar per casa)', sec: 180 },
@@ -24,8 +26,12 @@ export const COOLDOWN_STEPS: Step[] = [
   { text: 'Quàdriceps cama esquerra', sec: 30 },
   { text: 'Isquiotibials: cama dreta estirada en un banc, inclina’t amb l’esquena recta', sec: 30 },
   { text: 'Isquiotibials: cama esquerra', sec: 30 },
-  { text: 'Glutis dret: assegut, turmell sobre el genoll contrari (figura 4)', sec: 30 },
-  { text: 'Glutis esquerre', sec: 30 },
+  {
+    text: 'Glutis dret (figura 4): assegut, posa el turmell dret sobre el genoll esquerre (les cames fan un 4) i inclina’t avant amb l’esquena recta',
+    sec: 30,
+    img: FIGURE_4,
+  },
+  { text: 'Glutis esquerre (figura 4): ara el turmell esquerre sobre el genoll dret', sec: 30, img: FIGURE_4 },
   { text: 'Pit: avantbraç en el marc d’una porta i gira el cos cap a fora (cada costat 15 s)', sec: 30 },
   { text: 'Esquena: agafa’t a una barra o columna i tira el maluc arrere', sec: 30 },
   { text: 'Respiració lenta: 4 s agafant aire, 6 s traient-lo', sec: 60 },
@@ -83,10 +89,13 @@ export function GuidedRoutine({ title, steps }: { title: string; steps: Step[] }
   if (!run) {
     return (
       <View style={{ gap: 4 }}>
-        {steps.map((s) => (
-          <Txt key={s.text} muted style={{ fontSize: 13 }}>
-            • {s.text} ({fmtSeconds(s.sec)})
-          </Txt>
+        {steps.map((s, i) => (
+          <View key={s.text} style={{ gap: 4 }}>
+            <Txt muted style={{ fontSize: 13 }}>
+              • {s.text} ({fmtSeconds(s.sec)})
+            </Txt>
+            {s.img && s.img !== steps[i - 1]?.img && <StepImage src={s.img} />}
+          </View>
         ))}
         <Button small title={`▶ ${title} (${Math.round(total / 60)} min)`} onPress={() => go(0)} />
       </View>
@@ -95,19 +104,31 @@ export function GuidedRoutine({ title, steps }: { title: string; steps: Step[] }
   const step = steps[run.i];
   return (
     <View style={{ gap: 8, backgroundColor: c.input, borderRadius: 12, padding: 12 }}>
-      <Txt muted style={{ fontSize: 12 }}>
-        Pas {run.i + 1} de {steps.length}
-      </Txt>
+      {/* El compte enrere dalt de tot, perquè es veja sense haver de baixar */}
+      <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <Txt muted style={{ fontSize: 13 }}>
+          Pas {run.i + 1} de {steps.length}
+        </Txt>
+        <Text accessibilityRole="timer" style={{ color: c.accent, fontSize: 40, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+          {fmtSeconds(left)}
+        </Text>
+      </Row>
       <Txt style={{ fontWeight: '700', fontSize: 16 }}>{step.text}</Txt>
-      <Text accessibilityRole="timer" style={{ color: c.accent, fontSize: 40, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'center' }}>
-        {fmtSeconds(left)}
-      </Text>
+      {step.img && <StepImage src={step.img} />}
       {steps[run.i + 1] && <Txt muted style={{ fontSize: 13 }}>Després: {steps[run.i + 1].text}</Txt>}
       <Row>
         <Button small variant="secondary" title="‹ Anterior" disabled={run.i === 0} onPress={() => go(run.i - 1)} />
         <Button small variant="secondary" title="Següent ›" onPress={() => go(run.i + 1)} />
         <Button small variant="ghost" title="Parar" onPress={() => go(-1)} />
       </Row>
+    </View>
+  );
+}
+
+function StepImage({ src }: { src: ImageSourcePropType }) {
+  return (
+    <View style={{ width: '100%', maxWidth: 360, aspectRatio: 3 / 2, alignSelf: 'center', borderRadius: 10, overflow: 'hidden' }}>
+      <Image source={src} resizeMode="contain" accessibilityLabel="Dibuix de l’estirament" style={{ width: '100%', height: '100%' }} />
     </View>
   );
 }

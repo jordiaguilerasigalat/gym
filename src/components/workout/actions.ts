@@ -55,19 +55,25 @@ export function useSetActions() {
       const exercises = a.exercises.map((e, i) => {
         if (i !== exIdx) return e;
         const src = e.sets[setIdx];
+        let reps = src.reps.trim();
+        // En exercicis per temps, el cronòmetre de la sèrie apunta els segons
+        if (!reps && ex.kind === 'time' && src.startedAt) reps = String(Math.round((t - src.startedAt) / 1000));
+        if (!reps) reps = targetReps(ex, history, e.sets, setIdx);
+        const right = e.splitSides ? src.right?.trim() || reps : src.right;
         const sets = e.sets.map((s, j): DraftSet => {
           if (j === setIdx) {
-            let reps = s.reps.trim();
-            // En exercicis per temps, el cronòmetre de la sèrie apunta els segons
-            if (!reps && ex.kind === 'time' && s.startedAt) reps = String(Math.round((t - s.startedAt) / 1000));
-            if (!reps) reps = targetReps(ex, history, e.sets, j);
-            const right = e.splitSides ? s.right?.trim() || reps : s.right;
             // Si no arribes al mínim del rang, és que has anat al límit: l'esforç s'apunta sol (0 en recambra)
             const rir = s.rir == null && belowMin(ex, s.kind, reps) ? 0 : s.rir;
             return { ...s, reps, right, rir, done: true, doneAt: t };
           }
-          // Copia el pes a les sèries de treball següents que encara estan buides
-          if (j > setIdx && !s.done && s.weight.trim() === '' && src.kind !== 'warmup') return { ...s, weight: src.weight };
+          // Copia el pes (i les repeticions, si és el mateix tipus de sèrie) a les sèries següents que encara estan buides
+          if (j > setIdx && !s.done && src.kind !== 'warmup') {
+            let out = s;
+            if (s.weight.trim() === '') out = { ...out, weight: src.weight };
+            // (en els exercicis per temps no: els segons els apunta el cronòmetre)
+            if (ex.kind !== 'time' && s.kind === src.kind && s.reps.trim() === '') out = { ...out, reps, right: e.splitSides ? right : s.right };
+            return out;
+          }
           return s;
         });
         return { ...e, sets, skipped: false };

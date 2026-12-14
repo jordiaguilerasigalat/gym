@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14j',
+    date: '2026-12-14',
+    title: 'Sèries més ràpides i estirament amb dibuix',
+    items: [
+      'En acabar una sèrie, la següent ja porta les mateixes repeticions i el mateix pes: si és igual, només has de tocar «Fet».',
+      'L’estirament de glutis «figura 4» ara té un dibuix i s’explica pas a pas.',
+    ],
+  },
+  {
     id: '2026-12-14i',
     date: '2026-12-14',
     title: 'Diferència pit − cintura',
