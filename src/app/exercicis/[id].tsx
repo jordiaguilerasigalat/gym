@@ -2,6 +2,7 @@
 'use no memo';
 
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Linking, Pressable, TextInput, View } from 'react-native';
 
 import { BodyMap } from '@/components/body-map';
@@ -9,9 +10,11 @@ import { BodyMap } from '@/components/body-map';
 import { ExerciseImage, ExerciseThumb } from '@/components/exercise-image';
 import { isPushup, PushupGuide } from '@/components/pushup-guide';
 import { TechniqueBox } from '@/components/technique';
-import { Button, Card, H2, Label, Notice, Screen, Txt } from '@/components/ui';
+import { Button, Card, H2, Label, Notice, Screen, Toggle, Txt } from '@/components/ui';
 import { useColors } from '@/constants/theme';
-import { catalog, getDays, getExercise, LOAD_LABEL, muscleOf } from '@/data/plan';
+import { catalog, getDays, getExercise, getPlace, LOAD_LABEL, muscleOf } from '@/data/plan';
+import { canDo } from '@/data/equipment';
+import { confirm } from '@/logic/confirm';
 import { useDayName, useStore } from '@/data/store';
 import { formatDate } from '@/logic/dates';
 import { fmtSeconds } from '@/logic/format';
@@ -24,8 +27,9 @@ import { videoSearchUrl } from '@/data/videos';
 export default function ExerciciFitxa() {
   const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state, setExerciseNote } = useStore();
+  const { state, setExerciseNote, setPlaceSwap } = useStore();
   const dayName = useDayName();
+  const [showAll, setShowAll] = useState(false);
   const ex = getExercise(id);
   if (!ex) {
     return (
@@ -40,9 +44,27 @@ export default function ExerciciFitxa() {
   const last = history[0];
   const suggestion = suggestFor(planned, history);
   const muscle = muscleOf(ex.id);
-  const similar = catalog()
-    .filter((e) => e.id !== ex.id && muscle && muscleOf(e.id) === muscle)
-    .slice(0, 6);
+  // Només els que es poden fer on entrenes ara (amb l'opció de veure també els altres)
+  const place = getPlace();
+  const sameMuscle = catalog().filter((e) => e.id !== ex.id && muscle && muscleOf(e.id) === muscle);
+  const here = place ? sameMuscle.filter((e) => canDo(e.id, place)) : sameMuscle;
+  const hidden = sameMuscle.length - here.length;
+  const similar = showAll ? sameMuscle : here;
+  // Si està en el pla, es pot canviar per un altre en este lloc
+  const swapFrom = place && days.length > 0 ? (planned.from ?? ex.id) : null;
+  const swapTo = (to: { id: string; name: string }) => {
+    if (!place || !swapFrom) return;
+    confirm(
+      `Canviar per «${to.name}»?`,
+      `A ${place.emoji} ${place.name}, el pla farà «${to.name}» en lloc de «${ex.name}». Ho pots desfer a «Material i exercicis de cada lloc».`,
+      'Canviar',
+      () => {
+        setPlaceSwap(place.id, swapFrom, to.id);
+        router.replace({ pathname: '/exercicis/[id]', params: { id: to.id } });
+      },
+    );
+  };
+  const ofMuscle = !muscle ? '' : /^[aeiouàèéíòóú]/i.test(muscle) ? `d’${muscle.toLowerCase()}` : `de ${muscle.toLowerCase()}`;
   const mm = musclesFor(ex.id);
   const levels = Object.fromEntries([...mm.secondary.map((m) => [m, 0.4]), ...(mm.primary ? [[mm.primary, 1]] : [])]);
   const own = ex.id.startsWith('custom-');
@@ -125,23 +147,34 @@ export default function ExerciciFitxa() {
           )}
         </Card>
 
-        {similar.length > 0 && (
+        {(similar.length > 0 || hidden > 0) && (
           <Card>
-            <Label>Altres de {muscle?.toLowerCase()}</Label>
+            <Label>{place && !showAll ? `Altres ${ofMuscle} per a ${place.emoji} ${place.name}` : `Altres ${ofMuscle}`}</Label>
+            {swapFrom && <Txt muted style={{ fontSize: 13 }}>Toca «⇄ Canviar» per a fer-lo en lloc d’este en el pla.</Txt>}
+            {similar.length === 0 && <Txt muted>Cap altre es pot fer amb el material d’ací.</Txt>}
             {similar.map((e) => (
-              <Pressable
-                key={e.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Veure ${e.name}`}
-                onPress={() => router.push({ pathname: '/exercicis/[id]', params: { id: e.id } })}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>
-                <ExerciseThumb id={e.id} size={40} />
-                <View style={{ flex: 1 }}>
-                  <Txt numberOfLines={1}>{e.name}</Txt>
-                </View>
-                <Txt muted>›</Txt>
-              </Pressable>
+              <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Veure ${e.name}`}
+                  onPress={() => router.push({ pathname: '/exercicis/[id]', params: { id: e.id } })}
+                  style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>
+                  <ExerciseThumb id={e.id} size={40} />
+                  <View style={{ flex: 1 }}>
+                    <Txt numberOfLines={2}>{e.name}</Txt>
+                  </View>
+                  {!swapFrom && <Txt muted>›</Txt>}
+                </Pressable>
+                {swapFrom && canDo(e.id, place) && <Button small variant="secondary" title="⇄ Canviar" onPress={() => swapTo(e)} />}
+              </View>
             ))}
+            {place && hidden > 0 && (
+              <Toggle
+                label={showAll ? `Mostrant també els que no es poden fer a ${place.name}` : `Mostrar també els altres (${hidden})`}
+                value={showAll}
+                onChange={setShowAll}
+              />
+            )}
           </Card>
         )}
       </Screen>

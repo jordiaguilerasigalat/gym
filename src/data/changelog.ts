@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14m',
+    date: '2026-12-14',
+    title: 'Alternatives segons on entrenes',
+    items: [
+      'En la fitxa d’un exercici, «Altres del mateix múscul» només mostra els que pots fer on entrenes (casa o gimnàs). Els altres, amb «Mostrar també els altres».',
+      'Si l’exercici és del teu pla, «⇄ Canviar» el substitueix en eixe lloc d’un toc.',
+    ],
+  },
+  {
     id: '2026-12-14l',
     date: '2026-12-14',
     title: 'Caminades de la setmana a dalt',
