@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14g',
+    date: '2026-12-14',
+    title: 'La foto, amb les mesures',
+    items: [
+      'En el registre de Cos, davall de la cintura i el pit, ara pots fer la foto de davant i la de perfil amb un toc cada una.',
+      'Dalt hi ha el que cal el diumenge (pes, cintura, pit i foto) i davall, a part, el que és opcional.',
+    ],
+  },
+  {
     id: '2026-12-14f',
     date: '2026-12-14',
     title: 'Menys coses a apuntar i començar de zero',

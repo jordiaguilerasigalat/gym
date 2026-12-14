@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { PhotoQuick } from '@/components/photo-quick';
 import { measureDayOf } from '@/logic/checkin';
 import { useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
@@ -95,13 +96,18 @@ export default function Cos() {
         </Row>
         <Row>
           <Field label="Pit (cm)" value={form.chest} onChange={(t) => setForm({ ...form, chest: t })} />
-          <Field label="Passos" value={form.steps} onChange={(t) => setForm({ ...form, steps: t })} />
-        </Row>
-        <Row>
-          <Field label="Son (hores)" value={form.sleep} onChange={(t) => setForm({ ...form, sleep: t })} />
           <View style={{ flex: 1 }} />
         </Row>
-        <Txt muted style={{ fontSize: 12 }}>Cintura a l’altura del melic i pit a l’altura dels mugrons, amb els braços relaxats i sense inflar el pit.</Txt>
+        <PhotoQuick date={date} />
+        <Txt muted style={{ fontSize: 12 }}>
+          Cintura a l’altura del melic i pit a l’altura dels mugrons, amb els braços relaxats i sense inflar el pit. Fotos amb la mateixa llum i
+          postura cada vegada.
+        </Txt>
+        <Label>Opcional</Label>
+        <Row>
+          <Field label="Passos" value={form.steps} onChange={(t) => setForm({ ...form, steps: t })} />
+          <Field label="Son (hores)" value={form.sleep} onChange={(t) => setForm({ ...form, sleep: t })} />
+        </Row>
         <Row>
           <Field label={`Proteïna (g · objectiu ${state.settings.proteinTarget})`} value={form.protein} onChange={(t) => setForm({ ...form, protein: t })} />
           <View style={{ flex: 1, justifyContent: 'flex-end' }}>
@@ -114,7 +120,7 @@ export default function Cos() {
           </View>
         </Row>
         <Button title={saved ? 'Guardat ✓' : 'Guardar'} onPress={save} />
-        <Txt muted style={{ fontSize: 12 }}>Només cal el dia de les mesures (pes en dejú, cintura i pit). Tota la resta és opcional: si et peses algun matí més, la mitjana serà més fiable.</Txt>
+        <Txt muted style={{ fontSize: 12 }}>Només cal el dia de les mesures (pes en dejú, cintura, pit i foto). Tota la resta és opcional: si et peses algun matí més, la mitjana serà més fiable.</Txt>
       </Card>
 
       <Card>

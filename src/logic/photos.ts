@@ -79,6 +79,12 @@ export async function lastPhotoDate(): Promise<string | null> {
   return rows.filter((r) => !r.id.startsWith(EX_PREFIX)).reduce<string | null>((m, r) => (m == null || r.date > m ? r.date : m), null);
 }
 
+/** Postures que ja tenen foto en un dia. */
+export async function posesOn(date: string): Promise<Pose[]> {
+  const rows = await tx<PhotoRow[]>('readonly', (s) => s.getAll() as IDBRequest<PhotoRow[]>);
+  return rows.filter((r) => !r.id.startsWith(EX_PREFIX) && r.date === date).map((r) => r.pose);
+}
+
 /** Esborra totes les fotos de progrés (no les dels exercicis propis). */
 export async function deleteAllProgressPhotos(): Promise<void> {
   const rows = await tx<PhotoRow[]>('readonly', (s) => s.getAll() as IDBRequest<PhotoRow[]>);

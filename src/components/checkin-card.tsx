@@ -29,8 +29,7 @@ export function CheckinCard({ today }: { today: string }) {
     <Card>
       <Notice tone="first">{checkinText(c)}</Notice>
       <Row style={{ flexWrap: 'wrap' }}>
-        {(c.weight || c.waist || c.chest) && <Button small title={`📏 ${[c.weight && 'Pes', c.waist && 'cintura', c.chest && 'pit'].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase()).replace(/, ([^,]*)$/, ' i $1')}`} onPress={() => router.push('/cos')} />}
-        {c.photo && <Button small variant="secondary" title="📸 Foto" onPress={() => router.push('/fotos')} />}
+        <Button small title={c.weight || c.waist || c.chest ? '📏 Apuntar mesures i foto' : '📸 Fer la foto'} onPress={() => router.push('/cos')} />
       </Row>
     </Card>
   );
