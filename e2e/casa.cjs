@@ -124,7 +124,7 @@ let casaMode = false;
   await p.goto(B); await p.waitForTimeout(800);
   await p.evaluate(() => localStorage.clear());
   await day('2026-12-14T11:30:00', 'Dl1 casa A');
-  await p.getByRole('switch', { name: /Casa/ }).first().click(); await p.waitForTimeout(400); casaMode = true;
+  await p.locator('[role=radio],[role=switch]').filter({ hasText: /Casa/ }).first().click(); await p.waitForTimeout(400); casaMode = true;
   const dates = ['2026-12-14T11:30:00','2026-12-16T11:30:00','2026-12-18T11:30:00','2026-12-21T11:30:00','2026-12-23T11:30:00','2026-12-25T11:30:00','2026-12-28T11:30:00','2026-12-30T11:30:00','2027-01-01T11:30:00'];
   for (let i = 0; i < dates.length; i++) {
     if (i) await day(dates[i], `S${i} casa`);

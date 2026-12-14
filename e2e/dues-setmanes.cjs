@@ -122,14 +122,14 @@ const log = (...a) => console.log(...a);
   log('  caminada:', (await txt()).match(/✓ Feta:[^\n]*/)?.[0]);
 
   await day('2026-12-16T11:30:00', 'Dc 1 · Dia B a casa (canvi només hui + sèrie extra)');
-  await p.getByRole('switch', { name: /Casa/ }).first().click(); await p.waitForTimeout(400);
+  await p.locator('[role=radio],[role=switch]').filter({ hasText: /Casa/ }).first().click(); await p.waitForTimeout(400);
   await homeInfo();
   await p.getByText(/Començar: /).first().click(); await p.waitForTimeout(1200);
   await doWorkout({ reps: 'max', swapAt: 2, extraOn: 'Curl', weights: {} });
   await save();
   await p.goto(B); await p.waitForTimeout(800);
   await p.getByText(/Veure el pròxim entrenament/).click(); await p.waitForTimeout(300);
-  await p.getByRole('switch', { name: /Gimnàs/ }).first().click(); await p.waitForTimeout(300);
+  await p.locator('[role=radio],[role=switch]').filter({ hasText: /Gimnàs/ }).first().click(); await p.waitForTimeout(300);
 
   await day('2026-12-17T11:30:00', 'Dj 1 · descans → sessió extra');
   await btn('🏋️ Gimnàs').click(); await p.waitForTimeout(300);
@@ -163,7 +163,7 @@ const log = (...a) => console.log(...a);
   const before = (await state()).workouts.length;
   await btn('🧪 Fer una prova sense guardar').click(); await p.waitForTimeout(300);
   await btn('🏋️ Gimnàs').click().catch(() => {}); await p.waitForTimeout(200);
-  await p.getByRole('switch', { name: /Casa/ }).first().click(); await p.waitForTimeout(300);
+  await p.locator('[role=radio],[role=switch]').filter({ hasText: /Casa/ }).first().click(); await p.waitForTimeout(300);
   await p.getByText(/Començar: /).first().click(); await p.waitForTimeout(1000);
   await doWorkout({ reps: 'max', stopAfter: 4 });
   await save(true);
