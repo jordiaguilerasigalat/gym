@@ -65,7 +65,7 @@ describe('sessió llarga (75 min)', () => {
     for (let i = 0; i < b.length; i++)
       expect(long.items[i].sets - normal.items[i].sets, b[i].id).toBe(muscleOf(b[i].id) === 'Pit' ? 1 : 0);
     expect(long.estimateSec).toBeGreaterThan(normal.estimateSec);
-    expect(long.estimateSec / 60).toBeLessThanOrEqual(70);
+    expect(long.estimateSec / 60).toBeLessThanOrEqual(80);
     const deload = planTodayInfo(b, { quick: false, deload: true, minutes: null, long: true }, EMPTY_STATE);
     const deloadN = planTodayInfo(b, { quick: false, deload: true, minutes: null }, EMPTY_STATE);
     expect(deload.items.map((x) => x.sets)).toEqual(deloadN.items.map((x) => x.sets));

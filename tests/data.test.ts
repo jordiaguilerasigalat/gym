@@ -87,14 +87,14 @@ describe('recomposició amb manuelles lleugeres a casa', () => {
     expect(r7.state.customDays!.B!.map((e) => `${e.id}:${e.sets}`)).toEqual(['press-inclinat:4', 'lib-obertures:2']);
   });
 
-  it('dies amb pit i el temps de cada sessió continua cabent en 70 min', async () => {
+  it('dies amb pit i el temps de cada sessió (amb l’escalfament) cap en uns 75 min', async () => {
     const { planTodayInfo } = await import('@/data/today');
     const { EMPTY_STATE } = await import('@/data/types');
     for (const place of [null, DEFAULT_PLACES.find((p) => p.id === 'casa')!]) {
       setActivePlan(null, [], place, []);
       for (const d of getDays()) {
         const sec = planTodayInfo(d.exercises, { quick: false, deload: false, minutes: null }, EMPTY_STATE).estimateSec;
-        expect(sec / 60, `${place?.id ?? 'gym'} ${d.key}`).toBeLessThanOrEqual(70);
+        expect(sec / 60, `${place?.id ?? 'gym'} ${d.key}`).toBeLessThanOrEqual(75);
       }
     }
     setActivePlan(null);

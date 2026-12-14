@@ -9,6 +9,9 @@ import { estimateSec, fitToTime, paceFactor, workoutEstimateSec, type PlanItem }
 /** long: sessió de 75 min (pit extra, descansos més llargs). */
 export type TodayOpts = { quick: boolean; deload: boolean; minutes?: number | null; long?: boolean };
 
+/** Escalfament general abans de començar (el·líptica, mobilitat...): també compta en la durada. */
+export const GENERAL_WARMUP_SEC = 6 * 60;
+
 /** Segons de descans de més en els exercicis principals d'una sessió llarga. */
 export const LONG_EXTRA_REST = 30;
 export type TodayItem = {
@@ -60,26 +63,32 @@ export function planTodayInfo(
     if (s.settings.kneeCare && kneeSore && suggestion.weight && loadsKnee(ex, muscleOf)) suggestion.weight = kneeEase(suggestion.weight, ex.increment);
     let warmups = s.settings.warmupSets && suggestion.weight ? warmupRamp(ex, suggestion.weight, s.settings.plates) : [];
     const muscle = ex.muscle ?? muscleOf(ex.id);
-    if (muscle && warmups.length) {
+    // Sense pes previ no se saben les sèries d'aproximació, però es faran: per al temps se'n compten les típiques
+    const guessWarm = s.settings.warmupSets && !suggestion.weight && ex.kind === 'reps' && ex.load !== 'corporal' && !ex.accessory;
+    let estWarm = guessWarm ? (muscle && warmed.has(muscle) ? 1 : 2) : 0;
+    if (muscle && (warmups.length || guessWarm)) {
       if (warmed.has(muscle)) warmups = warmups.slice(-1);
       warmed.add(muscle);
     }
+    estWarm = warmups.length || estWarm;
     // Amb un temps límit no es retalla per «pressa»: ho decideix el càlcul de temps
     let sets = plannedSets(ex, { quick: opts.minutes != null ? false : opts.quick, deload: opts.deload });
     // Al màxim de pes que tens, un dels passos per a seguir progressant és fer una sèrie més
     if (!opts.deload && !opts.quick && (ladder?.extraSet || stall?.extraSet)) sets += 1;
     // Sessió llarga: una sèrie més de pit (la prioritat), sense passar de 5
     if (opts.long && !opts.deload && muscle === 'Pit' && sets < 5) sets += 1;
-    return { ex, sets, warmups, weight: suggestion.weight != null ? fmtInput(suggestion.weight) : '' };
+    return { ex, sets, warmups, estWarm, weight: suggestion.weight != null ? fmtInput(suggestion.weight) : '' };
   });
-  const asPlan = (list: typeof base): PlanItem[] => list.map((b) => ({ ex: b.ex, sets: b.sets, warmups: b.warmups.length }));
+  const asPlan = (list: typeof base): PlanItem[] => list.map((b) => ({ ex: b.ex, sets: b.sets, warmups: b.estWarm }));
+  const strip = ({ estWarm: _e, ...b }: (typeof base)[number]): TodayItem => b;
   if (opts.minutes == null) {
     const extraRest = opts.long ? base.filter((b) => !b.ex.accessory).reduce((t, b) => t + Math.max(0, b.sets - 1) * LONG_EXTRA_REST, 0) : 0;
-    return { items: base, estimateSec: (estimateSec(asPlan(base), scale) + extraRest) * pace, changes: [], fits: true, pace };
+    return { items: base.map(strip), estimateSec: (estimateSec(asPlan(base), scale) + extraRest) * pace + GENERAL_WARMUP_SEC, changes: [], fits: true, pace };
   }
-  const fit = fitToTime(asPlan(base), opts.minutes / pace, scale);
-  const items = base.map((b, i) =>
+  // L'escalfament general també cap dins dels minuts que tens
+  const fit = fitToTime(asPlan(base), Math.max(10, opts.minutes - GENERAL_WARMUP_SEC / 60) / pace, scale);
+  const items = base.map(strip).map((b, i) =>
     fit.items[i].sets === 0 ? { ...b, warmups: [], dropped: true } : { ...b, sets: fit.items[i].sets, warmups: fit.items[i].warmups ? b.warmups : [] },
   );
-  return { items, estimateSec: estimateSec(fit.items, scale) * pace, changes: fit.changes, fits: fit.fits, pace };
+  return { items, estimateSec: estimateSec(fit.items, scale) * pace + GENERAL_WARMUP_SEC, changes: fit.changes, fits: fit.fits, pace };
 }

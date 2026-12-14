@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14q',
+    date: '2026-12-14',
+    title: 'Temps previst més real',
+    items: [
+      'La durada ara compta l’escalfament general (6 min) i, encara que no hages apuntat pesos, les sèries d’aproximació dels exercicis principals.',
+      'Si tries un temps (30, 45 o 60 min), l’escalfament també hi cap.',
+    ],
+  },
+  {
     id: '2026-12-14p',
     date: '2026-12-14',
     title: 'Temps previst a cada lloc',
