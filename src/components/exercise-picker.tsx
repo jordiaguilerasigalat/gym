@@ -126,9 +126,17 @@ export function ExercisePicker({
           {muscles.map((m) => {
             const items = list.filter((e) => (muscleOf(e.id) ?? 'Abdomen') === m);
             if (!items.length) return null;
+            // Separació entre el múscul de l'exercici que canvies i la resta
+            const firstOther = !!first && m !== first && muscles.slice(0, muscles.indexOf(m)).every((x) => x === first || !list.some((e) => (muscleOf(e.id) ?? 'Abdomen') === x));
             return (
               <View key={m} style={{ gap: 2 }}>
-                <Label>{m}</Label>
+                {firstOther && (
+                  <View style={{ marginTop: 14, marginBottom: 6, gap: 8 }}>
+                    <View style={{ height: 3, borderRadius: 2, backgroundColor: c.border }} />
+                    <Txt muted style={{ fontSize: 13, fontWeight: '700', textAlign: 'center' }}>Altres músculs</Txt>
+                  </View>
+                )}
+                <Label>{m === first ? `${m} · el mateix múscul` : m}</Label>
                 {items.map((e) => (
                   <Pressable
                     key={e.id}
