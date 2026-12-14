@@ -1,5 +1,6 @@
 // Què toca fer hui: sèries, escalfament i pes proposat, ajustat als modes i al temps disponible.
 import { getExercise, getPlace, muscleOf, plannedSets, type Exercise } from './plan';
+import { COOLDOWN_STEPS, routineSec, WARMUP_STEPS } from './routines';
 import type { AppState } from './types';
 import { warmupRamp } from '@/logic/plates';
 import { kneeEase, lastKnee, loadsKnee } from '@/logic/knee';
@@ -9,8 +10,10 @@ import { estimateSec, fitToTime, paceFactor, workoutEstimateSec, type PlanItem }
 /** long: sessió de 75 min (pit extra, descansos més llargs). */
 export type TodayOpts = { quick: boolean; deload: boolean; minutes?: number | null; long?: boolean };
 
-/** Escalfament general abans de començar (el·líptica, mobilitat...): també compta en la durada. */
-export const GENERAL_WARMUP_SEC = 6 * 60;
+/** Escalfament general (abans) i estiraments (després): també compten en la durada de la sessió. */
+export const GENERAL_WARMUP_SEC = routineSec(WARMUP_STEPS);
+export const COOLDOWN_SEC = routineSec(COOLDOWN_STEPS);
+const AROUND_SEC = GENERAL_WARMUP_SEC + COOLDOWN_SEC;
 
 /** Segons de descans de més en els exercicis principals d'una sessió llarga. */
 export const LONG_EXTRA_REST = 30;
@@ -83,12 +86,12 @@ export function planTodayInfo(
   const strip = ({ estWarm: _e, ...b }: (typeof base)[number]): TodayItem => b;
   if (opts.minutes == null) {
     const extraRest = opts.long ? base.filter((b) => !b.ex.accessory).reduce((t, b) => t + Math.max(0, b.sets - 1) * LONG_EXTRA_REST, 0) : 0;
-    return { items: base.map(strip), estimateSec: (estimateSec(asPlan(base), scale) + extraRest) * pace + GENERAL_WARMUP_SEC, changes: [], fits: true, pace };
+    return { items: base.map(strip), estimateSec: (estimateSec(asPlan(base), scale) + extraRest) * pace + AROUND_SEC, changes: [], fits: true, pace };
   }
-  // L'escalfament general també cap dins dels minuts que tens
-  const fit = fitToTime(asPlan(base), Math.max(10, opts.minutes - GENERAL_WARMUP_SEC / 60) / pace, scale);
+  // L'escalfament i els estiraments també han de cabre en els minuts que tens
+  const fit = fitToTime(asPlan(base), Math.max(10, opts.minutes - AROUND_SEC / 60) / pace, scale);
   const items = base.map(strip).map((b, i) =>
     fit.items[i].sets === 0 ? { ...b, warmups: [], dropped: true } : { ...b, sets: fit.items[i].sets, warmups: fit.items[i].warmups ? b.warmups : [] },
   );
-  return { items, estimateSec: estimateSec(fit.items, scale) * pace + GENERAL_WARMUP_SEC, changes: fit.changes, fits: fit.fits, pace };
+  return { items, estimateSec: estimateSec(fit.items, scale) * pace + AROUND_SEC, changes: fit.changes, fits: fit.fits, pace };
 }

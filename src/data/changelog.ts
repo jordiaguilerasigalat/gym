@@ -5,12 +5,12 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
-    id: '2026-12-14q',
+    id: '2026-12-14r',
     date: '2026-12-14',
     title: 'Temps previst més real',
     items: [
-      'La durada ara compta l’escalfament general (6 min) i, encara que no hages apuntat pesos, les sèries d’aproximació dels exercicis principals.',
-      'Si tries un temps (30, 45 o 60 min), l’escalfament també hi cap.',
+      'La durada ara ho compta tot: escalfament general (6 min), totes les sèries (també les d’aproximació, encara que no hages apuntat pesos) i els estiraments finals (5 min).',
+      'Si tries un temps (30, 45 o 60 min), l’escalfament i els estiraments també hi caben.',
     ],
   },
   {
