@@ -5,6 +5,12 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14n',
+    date: '2026-12-14',
+    title: 'Temps previst a cada lloc',
+    items: ['Al costat de 🏋️ Gimnàs i 🏠 Casa veus quant durarà la sessió de hui sencera en cada lloc, sense retallar res.'],
+  },
+  {
     id: '2026-12-14m',
     date: '2026-12-14',
     title: 'Alternatives segons on entrenes',

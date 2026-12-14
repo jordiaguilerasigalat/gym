@@ -14,7 +14,7 @@ import { WhatsNew } from '@/components/whats-new';
 import { WalkCard } from '@/components/walk-card';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
-import { catalog, getBaseDays, getDays, getDay, getExercise, getPlace, muscleOf, type DayKey } from '@/data/plan';
+import { adaptToPlace, catalog, getBaseDays, getDays, getDay, getExercise, getPlace, muscleOf, type DayKey } from '@/data/plan';
 import { expressSession, extraSession, joinCa, SHORT } from '@/logic/extra';
 import { mondayKey } from '@/logic/stats';
 import { planRestOfWeek } from '@/logic/week';
@@ -94,6 +94,13 @@ export default function Home() {
   const long = minutes === 75;
   const fitMin = long ? null : minutes;
   const today_ = planTodayInfo(listEx, { quick: false, deload, minutes: fitMin, long }, state);
+  // Temps previst de la sessió de hui sencera (sense retallar) en cada lloc
+  const baseDay = getBaseDays().find((d) => d.key === dayKey);
+  const placeTime = (pl: (typeof state.places)[number]) => {
+    if (adapted || !baseDay) return '';
+    const sec = planTodayInfo(adaptToPlace(baseDay.exercises, pl), { quick: false, deload, minutes: null }, state).estimateSec;
+    return ` · ${Math.max(1, Math.round(sec / 60))} min`;
+  };
   const plannedOf = new Map(today_.items.map((it) => [it.ex.id, it]));
 
   const start = () => {
@@ -161,7 +168,7 @@ export default function Home() {
           {simple && state.places.length > 1 && (
             <Row style={{ flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
               {state.places.map((pl) => (
-                <Toggle key={pl.id} label={`${pl.emoji} ${pl.name}`} value={state.placeId === pl.id} onChange={() => setPlace(pl.id)} />
+                <Toggle key={pl.id} label={`${pl.emoji} ${pl.name}${placeTime(pl)}`} value={state.placeId === pl.id} onChange={() => setPlace(pl.id)} />
               ))}
             </Row>
           )}
@@ -303,7 +310,7 @@ export default function Home() {
               <Label>On entrenes hui?</Label>
               <Row style={{ flexWrap: 'wrap', gap: 6 }}>
                 {state.places.map((pl) => (
-                  <Toggle key={pl.id} label={`${pl.emoji} ${pl.name}`} value={state.placeId === pl.id} onChange={() => setPlace(pl.id)} />
+                  <Toggle key={pl.id} label={`${pl.emoji} ${pl.name}${placeTime(pl)}`} value={state.placeId === pl.id} onChange={() => setPlace(pl.id)} />
                 ))}
               </Row>
               <Button small variant="ghost" title="🧰 Material i exercicis de cada lloc ›" onPress={() => router.push('/llocs')} />
