@@ -5,6 +5,12 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-14k',
+    date: '2026-12-14',
+    title: 'La foto, només a Cos',
+    items: ['L’inici ja no demana la foto de la setmana: la pots fer quan vulgues des del registre de Cos, on apuntes el pes i les mesures.'],
+  },
+  {
     id: '2026-12-14j',
     date: '2026-12-14',
     title: 'Sèries més ràpides i estirament amb dibuix',

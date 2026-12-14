@@ -38,5 +38,5 @@ export function weeklyCheckin(state: AppState, today: string, lastPhoto: string 
 export function checkinText(c: Checkin): string {
   const parts = [c.weight && 'pes', c.waist && 'cintura', c.chest && 'pit', c.photo && 'foto (davant i perfil)'].filter(Boolean) as string[];
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} i ${parts.at(-1)}` : parts[0];
-  return `📸 Mesures de la setmana: falta ${list}. Amb el mateix pes, la cintura, el pit i les fotos són els que diuen si perds greix i guanyes múscul.`;
+  return `📏 Mesures de la setmana: falta ${list}. Amb el mateix pes, la cintura i el pit són els que diuen si perds greix i guanyes múscul.`;
 }
