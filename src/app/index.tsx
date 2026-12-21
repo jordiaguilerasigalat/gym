@@ -27,7 +27,7 @@ import { currentReview, waistDue } from '@/logic/body';
 import { effectiveBlockWeek, formatDate, localDateKey, weekdayName } from '@/logic/dates';
 import { monthlyDue } from '@/logic/monthly';
 import { measureDayOf } from '@/logic/checkin';
-import { dayAfter, isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/schedule';
+import { catchUpInfo, dayAfter, isTrainingDay, nextDayKey, workoutsThisWeek } from '@/logic/schedule';
 
 export default function Home() {
   const c = useColors();
@@ -42,7 +42,7 @@ export default function Home() {
   const week = bw.week;
   const info = weekInfo(week, state.block);
   const next = nextDayKey(state.workouts);
-  const trainingToday = isTrainingDay(state.settings.trainingWeekdays, today);
+  const scheduledToday = isTrainingDay(state.settings.trainingWeekdays, today);
   const goal = Math.max(1, state.settings.trainingWeekdays.length);
 
   const [picked, setPicked] = useState<DayKey | null>(null);
@@ -50,6 +50,8 @@ export default function Home() {
   const [deloadChoice, setDeload] = useState<boolean | null>(null);
   const [extraOpen, setExtraOpen] = useState(false);
   const [showSession, setShowSession] = useState(false);
+  // Dia saltat: quina sessió has triat fer hui (la que et vas saltar o la següent)
+  const [catchChoice, setCatchChoice] = useState<'missed' | 'later' | null>(null);
   const dayKey = picked ?? next;
   const day = getDay(dayKey)!;
   const deload = deloadChoice ?? isDeloadWeek(week, state.block);
@@ -85,6 +87,14 @@ export default function Home() {
   const monday = mondayKey(today);
   const planDays = getDays().length;
   const weekDays = state.weekOverride?.week === monday ? state.weekOverride.days : null;
+  // T'has saltat un dia d'esta setmana: hui també es pot entrenar (i es pregunta quina sessió fer)
+  const catchUp = state.active ? null : catchUpInfo(state.settings.trainingWeekdays, state.workouts, today);
+  const trainingToday = scheduledToday || !!catchUp;
+  const missedName = catchUp ? weekdayName(catchUp.missed).toLowerCase() : '';
+  const laterIsToday = !!catchUp?.later && localDateKey(catchUp.later) === todayKey;
+  const laterName = catchUp?.later ? weekdayName(catchUp.later).toLowerCase() : '';
+  const askCatch = !!catchUp?.later && weekDays == null && catchChoice == null && getDays().length > 1;
+  const canCombine = !!catchUp && catchUp.doneWeek + 1 < getDays().length;
   const weekDone = state.workouts.filter((w) => localDateKey(new Date(w.finishedAt)) >= monday);
   const weekPlan = weekDays != null && weekDays !== planDays ? planRestOfWeek(getDays(), weekDone, weekDays, muscleOf) : null;
   const adapted = weekPlan?.sessions[0] ?? null;
@@ -165,7 +175,7 @@ export default function Home() {
     <Screen>
       <View style={{ gap: 2 }}>
         <Txt muted style={{ textTransform: 'capitalize' }}>{weekdayName(today)}</Txt>
-        <H1>{trainedToday ? 'Entrenament fet! 💪' : trainingToday ? 'Hui toca entrenar' : 'Hui no és dia de gimnàs'}</H1>
+        <H1>{trainedToday ? 'Entrenament fet! 💪' : scheduledToday ? 'Hui toca entrenar' : catchUp ? `Hui pots recuperar el ${missedName}` : 'Hui no és dia de gimnàs'}</H1>
         {!trainedToday && !trainingToday && (
           <Txt muted>Però si et ve de gust, pots entrenar igualment. Els teus dies es canvien en Ajustos.</Txt>
         )}
@@ -174,6 +184,34 @@ export default function Home() {
       {/* Dia d'entrenament: el botó principal, dalt de tot (el detall i les opcions, més avall) */}
       {!state.active && trainingToday && !trainedToday && (
         <Card style={{ borderColor: c.accent, borderWidth: 1.5 }}>
+          {askCatch && (
+            <View style={{ gap: 6 }}>
+              <Notice tone="first">{`📅 El ${missedName} no vas entrenar. Quina sessió vols fer hui?`}</Notice>
+              <Button small variant="secondary" title={`La del ${missedName} (${dayName(next)})`} onPress={() => { setPicked(null); setCatchChoice('missed'); }} />
+              <Button
+                small
+                variant="secondary"
+                title={`La ${laterIsToday ? 'd’hui' : `del ${laterName}`} (${dayName(dayAfter(next))})`}
+                onPress={() => { setPicked(dayAfter(next)); setCatchChoice('later'); }}
+              />
+              {canCombine && (
+                <Button
+                  small
+                  variant="secondary"
+                  title={`🔀 Combinar-les en una (${laterIsToday ? 'esta setmana no en faré més' : `el ${laterName} no entrenaré`})`}
+                  onPress={() => setWeekDays(monday, catchUp!.doneWeek + 1)}
+                />
+              )}
+            </View>
+          )}
+          {catchChoice && !askCatch && catchUp?.later && weekDays == null && (
+            <Pressable accessibilityRole="button" onPress={() => { setCatchChoice(null); setPicked(null); }}>
+              <Txt muted style={{ fontSize: 13, textAlign: 'center' }}>
+                {`📅 Hui fas la ${catchChoice === 'missed' ? `del ${missedName}` : laterIsToday ? 'que tocava hui' : `del ${laterName}`} · `}
+                <Txt style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>canviar</Txt>
+              </Txt>
+            </Pressable>
+          )}
           {simple && state.places.length > 1 && (
             <PlacePicker places={state.places} value={state.placeId} onPick={setPlace} timeOf={(id) => placeTimeOf(id)} />
           )}

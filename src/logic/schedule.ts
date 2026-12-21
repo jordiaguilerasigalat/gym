@@ -36,3 +36,38 @@ export function workoutsThisWeek(workouts: Workout[], date = new Date()): number
     return diff >= 0 && diff < 7;
   }).length;
 }
+
+export type CatchUp = {
+  /** Últim dia d'entrenament de la setmana que no es va fer */
+  missed: Date;
+  /** El pròxim dia d'entrenament d'esta setmana (hui, si toca); null si ja no en queda cap */
+  later: Date | null;
+  /** Sessions del pla ja fetes esta setmana */
+  doneWeek: number;
+};
+
+/**
+ * Si esta setmana t'has saltat un dia d'entrenament i hui encara no has entrenat:
+ * quin dia et vas saltar i quin és el pròxim (per a triar quina sessió fer, o combinar-les).
+ */
+export function catchUpInfo(trainingWeekdays: number[], workouts: Workout[], date = new Date()): CatchUp | null {
+  if (!trainingWeekdays.length) return null;
+  const today = localDateKey(date);
+  const offset = (date.getDay() + 6) % 7; // 0 = dilluns
+  const dayAt = (i: number) => {
+    const d = new Date(date);
+    d.setDate(date.getDate() - offset + i);
+    return d;
+  };
+  const monday = localDateKey(dayAt(0));
+  const plan = workouts.filter((w) => !w.extra);
+  if (plan.some((w) => localDateKey(new Date(w.finishedAt)) === today)) return null;
+  const doneBefore = plan.filter((w) => {
+    const k = localDateKey(new Date(w.finishedAt));
+    return k >= monday && k < today;
+  }).length;
+  const before = Array.from({ length: offset }, (_, i) => dayAt(i)).filter((d) => trainingWeekdays.includes(d.getDay()));
+  if (before.length <= doneBefore) return null;
+  const rest = Array.from({ length: 7 - offset }, (_, i) => dayAt(offset + i)).filter((d) => trainingWeekdays.includes(d.getDay()));
+  return { missed: before[before.length - 1], later: rest[0] ?? null, doneWeek: doneBefore };
+}

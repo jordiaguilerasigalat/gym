@@ -71,3 +71,27 @@ describe('caminades de la setmana', () => {
     expect(fmtWalkTime(45)).toBe('45 min');
   });
 });
+
+import { catchUpInfo } from '@/logic/schedule';
+
+describe('dia saltat', () => {
+  const mwf = [1, 3, 5];
+  const w = (iso: string, extra = false) => ({ id: iso, dayKey: 'A', startedAt: iso, finishedAt: iso, week: 1, exercises: [], ...(extra ? { extra: 'x' } : {}) }) as never;
+  it('dijous, després de saltar-se el dimecres: dimecres saltat i divendres pendent', () => {
+    const c = catchUpInfo(mwf, [w('2026-12-14T18:00:00')], new Date('2026-12-17T10:00:00'))!;
+    expect(c.missed.getDay()).toBe(3);
+    expect(c.later?.getDay()).toBe(5);
+    expect(c.doneWeek).toBe(1);
+  });
+  it('divendres (dia d’entrenament) després de saltar-se el dimecres: el pròxim és hui', () => {
+    const c = catchUpInfo(mwf, [w('2026-12-14T18:00:00')], new Date('2026-12-18T10:00:00'))!;
+    expect(c.later?.getDay()).toBe(5);
+  });
+  it('si ja has fet totes les d’abans, o ja has entrenat hui, no pregunta', () => {
+    expect(catchUpInfo(mwf, [w('2026-12-14T18:00:00'), w('2026-12-16T18:00:00')], new Date('2026-12-17T10:00:00'))).toBeNull();
+    expect(catchUpInfo(mwf, [w('2026-12-14T18:00:00'), w('2026-12-17T08:00:00')], new Date('2026-12-17T10:00:00'))).toBeNull();
+  });
+  it('les sessions extra no compten com a fetes', () => {
+    expect(catchUpInfo(mwf, [w('2026-12-14T18:00:00'), w('2026-12-16T18:00:00', true)], new Date('2026-12-17T10:00:00'))).not.toBeNull();
+  });
+});

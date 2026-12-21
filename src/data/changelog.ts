@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-21a',
+    date: '2026-12-21',
+    title: 'Si et saltes un dia',
+    items: [
+      'Si no entrenes un dia que tocava (per exemple dimecres) i entrenes després (dijous), l’app et pregunta quina sessió vols fer: la del dia que et vas saltar o la següent.',
+      'També pots combinar-les en una sola sessió si no penses fer la següent: l’app tria els exercicis que més falten d’esta setmana.',
+    ],
+  },
+  {
     id: '2026-12-14s',
     date: '2026-12-14',
     title: 'Recordatori de mesures sense foto',
