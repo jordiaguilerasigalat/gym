@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-28a',
+    date: '2026-12-28',
+    title: 'Flexions al final, a casa',
+    items: [
+      'A casa, els dies A i B (els de més pit) acaben amb 3 sèries de flexions, quasi al límit: les manuelles de casa no pugen prou per al pit.',
+      'Apunta les repeticions i puja 1–2 per setmana. Quan la primera sèrie passe de 20, l’app canvia a les flexions declinades (peus damunt del banc).',
+    ],
+  },
+  {
     id: '2026-12-21a',
     date: '2026-12-21',
     title: 'Si et saltes un dia',

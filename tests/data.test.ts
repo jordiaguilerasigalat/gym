@@ -116,3 +116,24 @@ describe('descans a la meua manera', () => {
     expect(restFor(main, undefined, 'propi')).toBe(120);
   });
 });
+
+describe('flexions al final a casa', () => {
+  it('a casa, A i B acaben amb flexions; al gimnàs no', () => {
+    const casa = DEFAULT_PLACES.find((p) => p.id === 'casa')!;
+    setActivePlan(null, [], casa, []);
+    const ends = getDays().map((d) => [d.key, d.exercises.at(-1)!.id]);
+    expect(ends).toEqual([['A', 'lib-flexions'], ['B', 'lib-flexions'], ['C', expect.not.stringMatching(/flexions/)]]);
+    setActivePlan(null, [], DEFAULT_PLACES.find((p) => p.id === 'gym')!, []);
+    expect(getDays().every((d) => !d.exercises.some((e) => e.id.includes('flexions')))).toBe(true);
+    setActivePlan(null);
+  });
+  it('quan la primera sèrie passa de 20, toquen les declinades', () => {
+    const casa = DEFAULT_PLACES.find((p) => p.id === 'casa')!;
+    const w = (reps: number) => ({ finishedAt: '2026-12-20T10:00:00', exercises: [{ exerciseId: 'lib-flexions', sets: [{ reps, weight: 0 }, { reps: 15, weight: 0 }] }] });
+    setActivePlan(null, [], casa, [w(20)]);
+    expect(getDays()[0].exercises.at(-1)!.id).toBe('lib-flexions');
+    setActivePlan(null, [], casa, [w(22)]);
+    expect(getDays()[0].exercises.at(-1)!.id).toBe('lib-flexions-declinades');
+    setActivePlan(null);
+  });
+});

@@ -14,7 +14,7 @@ import { WhatsNew } from '@/components/whats-new';
 import { WalkCard } from '@/components/walk-card';
 import { Button, Card, H1, H2, Label, Notice, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
-import { adaptToPlace, catalog, getBaseDays, getDays, getDay, getExercise, getPlace, kneeFriendly, muscleOf, type DayKey, type Exercise } from '@/data/plan';
+import { adaptToPlace, catalog, getBaseDays, getDays, getDay, getExercise, getPlace, kneeFriendly, muscleOf, withPushupFinisher, type DayKey, type Exercise } from '@/data/plan';
 import { expressSession, extraSession, joinCa, SHORT } from '@/logic/extra';
 import { mondayKey } from '@/logic/stats';
 import { planRestOfWeek } from '@/logic/week';
@@ -109,7 +109,7 @@ export default function Home() {
     let list: Exercise[] | undefined = listEx;
     if (pl.id !== state.placeId) {
       // El pla com seria en l'altre lloc (i, si esta setmana vas més o menys dies, la sessió redissenyada)
-      const days = getBaseDays().map((d) => ({ ...d, exercises: kneeFriendly(adaptToPlace(d.exercises, pl), pl) }));
+      const days = withPushupFinisher(getBaseDays().map((d) => ({ ...d, exercises: kneeFriendly(adaptToPlace(d.exercises, pl), pl) })), pl, state.workouts);
       list = weekPlan && weekDays != null ? planRestOfWeek(days, weekDone, weekDays, muscleOf).sessions[0]?.exercises : days.find((d) => d.key === dayKey)?.exercises;
     }
     if (!list?.length) return '';

@@ -423,10 +423,61 @@ export function setActivePlan(
   archive = archived;
   baseDays = base;
   activePlace = place;
-  activeDays = (place ? base.map((d) => ({ ...d, exercises: adaptToPlace(d.exercises, place) })) : base).map((d) => ({
-    ...d,
-    exercises: kneeFriendly(d.exercises, place),
-  }));
+  activeDays = withPushupFinisher(
+    (place ? base.map((d) => ({ ...d, exercises: adaptToPlace(d.exercises, place) })) : base).map((d) => ({
+      ...d,
+      exercises: kneeFriendly(d.exercises, place),
+    })),
+    place,
+    workouts,
+  );
+}
+
+/** Lloc sense màquines de pit ni politja (casa): el pit no pot pujar de pes i se li afigen flexions al final. */
+export function isHomeLike(place: Place | null): boolean {
+  return !!place && !place.equipment.includes('maq-pit') && !place.equipment.includes('politja');
+}
+
+/** Quan la primera sèrie de flexions passa d'estes repeticions, es passa a les declinades (peus en el banc). */
+export const PUSHUP_LEVEL_UP = 20;
+
+/**
+ * A casa: flexions al final dels dos dies amb més pit (A i B en el pla de 3 dies),
+ * 3 sèries quasi al límit. Quan la primera passa de 20, es canvien per les declinades si hi ha banc.
+ */
+export function withPushupFinisher(
+  days: TrainingDay[],
+  place: Place | null,
+  workouts: { finishedAt: string; exercises: { exerciseId: string; sets: unknown[] }[] }[] = [],
+): TrainingDay[] {
+  if (!isHomeLike(place) || days.length < 2) return days;
+  const chestSets = (d: TrainingDay) => d.exercises.filter((e) => (e.muscle ?? muscleOf(e.id)) === 'Pit').reduce((n, e) => n + e.sets, 0);
+  const top = [...days].sort((a, b) => chestSets(b) - chestSets(a) || a.key.localeCompare(b.key)).slice(0, 2).filter((d) => chestSets(d) > 0).map((d) => d.key);
+  // Nivell: les declinades si ja les fas o si en l'última sessió de flexions la primera sèrie va passar de 20
+  const firstReps = (id: string) => {
+    const w = [...workouts].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt)).find((x) => x.exercises.some((e) => e.exerciseId === id && e.sets.length));
+    const sets = (w?.exercises.find((e) => e.exerciseId === id)?.sets ?? []) as { reps?: number; kind?: string }[];
+    return sets.find((x) => x.kind !== 'warmup')?.reps ?? null;
+  };
+  const canDecline = canDo('lib-flexions-declinades', place);
+  const declined = canDecline && (firstReps('lib-flexions-declinades') != null || (firstReps('lib-flexions') ?? 0) > PUSHUP_LEVEL_UP);
+  const base = catalog().find((e) => e.id === (declined ? 'lib-flexions-declinades' : 'lib-flexions'));
+  if (!base) return days;
+  const finisher: Exercise = {
+    ...base,
+    sets: 3,
+    repMin: declined ? 8 : 10,
+    repMax: declined ? 20 : 25,
+    restSec: 75,
+    accessory: true,
+    start: declined
+      ? 'Peus damunt del banc: les que pugues ben fetes, deixant-ne 1–2 en reserva'
+      : 'Les que pugues ben fetes, deixant-ne 1–2 en reserva. Puja 1–2 per setmana; quan la primera passe de 20, tocaran les declinades',
+    cue: 'Cos recte, colzes a uns 45° del cos i baixa fins que el pit quasi toque a terra.',
+  };
+  return days.map((d) =>
+    top.includes(d.key) && !d.exercises.some((e) => e.id === finisher.id) ? { ...d, exercises: [...d.exercises, finisher] } : d,
+  );
 }
 
 /** Canvia els exercicis que no es poden fer en el lloc (o que has canviat per a este lloc). */
