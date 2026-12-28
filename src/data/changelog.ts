@@ -5,6 +5,15 @@ export type Release = { id: string; date: string; title: string; items: string[]
 
 export const CHANGELOG: Release[] = [
   {
+    id: '2026-12-28b',
+    date: '2026-12-28',
+    title: 'Pes orientatiu per a començar',
+    items: [
+      'La primera vegada que fas un exercici, el pes ja ve posat amb un valor orientatiu i prudent. El pots canviar.',
+      'Des de la segona vegada, l’app proposa el pes segons el que vas fer: puja quan arribes al sostre de repeticions i baixa si no arribes.',
+    ],
+  },
+  {
     id: '2026-12-28a',
     date: '2026-12-28',
     title: 'Flexions al final, a casa',

@@ -137,3 +137,29 @@ describe('flexions al final a casa', () => {
     setActivePlan(null);
   });
 });
+
+describe('pes orientatiu de la primera vegada', () => {
+  it('cada exercici amb pes del pla porta un pes inicial, i el corporal no', async () => {
+    const { suggestFor } = await import('@/logic/progression');
+    setActivePlan(null);
+    for (const d of getDays())
+      for (const e of d.exercises) {
+        const sg = suggestFor(e, []);
+        if (e.load === 'corporal' || e.kind === 'time') expect(sg.weight, e.id).toBeNull();
+        else {
+          expect(sg.weight, e.id).toBeGreaterThan(0);
+          expect(sg.text, e.id).toContain('orientatiu');
+        }
+      }
+  });
+  it('a casa no passa del màxim de les manuelles', async () => {
+    const { planTodayInfo } = await import('@/data/today');
+    const { EMPTY_STATE } = await import('@/data/types');
+    const casa = DEFAULT_PLACES.find((p) => p.id === 'casa')!;
+    setActivePlan(null, [], casa, []);
+    for (const d of getDays())
+      for (const it of planTodayInfo(d.exercises, { quick: false, deload: false }, EMPTY_STATE).items)
+        if (it.ex.load === 'manuelles' && it.weight) expect(Number(it.weight.replace(',', '.')), it.ex.id).toBeLessThanOrEqual(14);
+    setActivePlan(null);
+  });
+});

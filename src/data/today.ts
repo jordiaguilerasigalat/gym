@@ -64,6 +64,8 @@ export function planTodayInfo(
     if (stall?.weight != null) suggestion.weight = stall.weight;
     // Genoll delicat: si l'última vegada va molestar, un 10 % menys en els exercicis que el carreguen
     if (s.settings.kneeCare && kneeSore && suggestion.weight && loadsKnee(ex, muscleOf)) suggestion.weight = kneeEase(suggestion.weight, ex.increment);
+    // Genoll delicat: el pes orientatiu de la primera vegada, un poc més baix en els exercicis que el carreguen
+    else if (s.settings.kneeCare && suggestion.tone === 'first' && suggestion.weight && loadsKnee(ex, muscleOf)) suggestion.weight = kneeEase(suggestion.weight, ex.increment);
     let warmups = s.settings.warmupSets && suggestion.weight ? warmupRamp(ex, suggestion.weight, s.settings.plates) : [];
     const muscle = ex.muscle ?? muscleOf(ex.id);
     // Sense pes previ no se saben les sèries d'aproximació, però es faran: per al temps se'n compten les típiques

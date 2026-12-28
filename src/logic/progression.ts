@@ -1,3 +1,4 @@
+import { startWeight } from './start-weights';
 import type { Exercise } from '@/data/plan';
 import type { ExerciseLog, SetKind, SetLog, Workout } from '@/data/types';
 import { fmtKg, fmtNum } from './format';
@@ -125,10 +126,14 @@ export function suggestFor(ex: Exercise, history: LastEntry[], now = Date.now())
 function suggestBase(ex: Exercise, history: LastEntry[]): Suggestion {
   const last = history[0];
   if (!last) {
+    const kg = startWeight(ex);
     return {
-      weight: null,
+      weight: kg,
       tone: 'first',
-      text: `Primera vegada: tanteja amb tècnica neta. Inici recomanat: ${ex.start}.`,
+      text:
+        kg != null
+          ? `Primera vegada: comença amb uns ${String(kg).replace('.', ',')} kg (orientatiu). Si la primera sèrie et sembla massa fàcil o massa dura, canvia’l: des de la pròxima vegada, l’app s’ajusta al que hages fet.`
+          : `Primera vegada: tanteja amb tècnica neta. Inici recomanat: ${ex.start}.`,
       pain: false,
     };
   }
